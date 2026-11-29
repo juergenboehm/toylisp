@@ -1,6 +1,6 @@
 # MultiDocument: Oberfläche und Subeditoren
 
-Stand: 29. November 2026. Shell, Subeditoren/Dateiverwaltung, Gesamt- und Bildansicht implementiert.
+Stand: 29. November 2026. Shell, Subeditoren, Gesamt-/Bildansicht und Navigation implementiert.
 
 ## Ausprobieren
 
@@ -44,8 +44,8 @@ Jobs aber endgültig ab. Speichern leert keine Historie. Export schreibt den
 aktuellen Objektstand atomar und markiert das Archiv nicht als gespeichert.
 Umbenennen schreibt keine Verweise in anderen Texten um.
 
-**Overall view** öffnet seit M10 das komponierte Hauptdokument; **Refresh overall
-view** erzwingt einen Neubau ohne Seitenwechsel. Ungespeicherte Änderungen werden
+**Overall view** öffnet seit M10 das komponierte Hauptdokument; **Refresh view**
+erzwingt einen Neubau der aktuellen Inhaltsansicht ohne Seitenwechsel. Ungespeicherte Änderungen werden
 berücksichtigt, Fehler behalten den letzten guten Stand und erscheinen im Output.
 HTML-Objekte werden im Subeditor weiterhin als Quelltext bearbeitet.
 Wiederherstellung des Anzeigezustands nach Schließen
@@ -55,6 +55,8 @@ M08 ergänzt die [Include-/Ressourcenauflösung](resources.md) auf Bestandssnaps
 M09 ergänzt die [Darstellung gespeicherter Auswertungen](evaluations.md), ohne
 die vorhandenen Quelltexteditoren oder deren Auswertungsausgabe zu verändern.
 M10 verbindet dies mit der [sichtbaren Gesamtansicht und Aktualisierung](views.md).
+M12 ergänzt die [Linknavigation](navigation.md): Back/Forward auf der Haupttoolbar,
+Zum Hauptdokument und Objekt bearbeiten im lokalen Navigationsmenü.
 
 ## Öffnen und Fehler
 

@@ -4,6 +4,8 @@ Stand: 29. November 2026. M08 ist implementiert. Die Komposition aus einem
 MultiDocument-Wertsnapshot liefert jetzt einen aufgelösten, ressourcengeprüften
 Qt-Kandidaten. Die sichtbare [Gesamtansicht und ihr Aktualisierungszyklus](views.md)
 sind mit M10 angebunden.
+M12 nutzt die vorbereiteten Linkreferenzen für die [Navigation](navigation.md);
+Fragmente werden als bereits decodierte Komponenten in kanonische URLs eingesetzt.
 
 ## Include und Herkunft
 

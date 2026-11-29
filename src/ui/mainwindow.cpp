@@ -28,6 +28,7 @@
 #include <QSettings>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QStyle>
 #include <QTabWidget>
 #include <QTextCursor>
 #include <QToolBar>
@@ -216,6 +217,21 @@ MainWindow::MainWindow(const QString &macroDirectory, const QString &runtimeDire
     connect(find, &QAction::triggered, this, &MainWindow::findReplace);
 
     toolbar->addSeparator();
+    backAction = view->addAction(style()->standardIcon(QStyle::SP_ArrowBack), tr("Back"));
+    backAction->setObjectName("navigateBackAction");
+    forwardAction = view->addAction(style()->standardIcon(QStyle::SP_ArrowForward), tr("Forward"));
+    forwardAction->setObjectName("navigateForwardAction");
+    toolbar->addAction(backAction);
+    toolbar->addAction(forwardAction);
+    connect(backAction, &QAction::triggered, this, [this] {
+        if (auto *tab = currentDocumentTab())
+            tab->navigateBack();
+    });
+    connect(forwardAction, &QAction::triggered, this, [this] {
+        if (auto *tab = currentDocumentTab())
+            tab->navigateForward();
+    });
+    toolbar->addSeparator();
     toolbar->addAction(lineWrap);
     toolbar->addSeparator();
     toolbar->addWidget(new QLabel(" Default evaluator: ", toolbar));
@@ -358,6 +374,7 @@ void MainWindow::addDocumentTab(DocumentTab *tab)
     connect(tab, &DocumentTab::activeEditorChanged, this, &MainWindow::updateActions);
     connect(tab, &DocumentTab::textActionsChanged, this, &MainWindow::updateActions);
     connect(tab, &DocumentTab::activityChanged, this, &MainWindow::updateActions);
+    connect(tab, &DocumentTab::navigationChanged, this, &MainWindow::updateActions);
     connect(tab, &DocumentTab::diagnostic, this, [this, tab](const QString &message) {
         const auto index = editors->indexOf(tab->widget());
         if (index < 0)
@@ -397,6 +414,8 @@ void MainWindow::updateActions()
     saveAsAction->setEnabled(tab != nullptr);
     closeAction->setEnabled(tab != nullptr);
     cancelWorkAction->setEnabled(tab != nullptr);
+    backAction->setEnabled(tab && tab->canNavigateBack());
+    forwardAction->setEnabled(tab && tab->canNavigateForward());
     for (auto *action : textActions)
         action->setEnabled(editor != nullptr);
     for (auto *action : writeActions)

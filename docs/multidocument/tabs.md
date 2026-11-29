@@ -34,6 +34,8 @@ Adapter dürfen ihre äußeren Widgets nicht zusätzlich selbst löschen.
 | `saveDialogTitle()`, `fileDialogFilter()`, `defaultSuffix()` | Zum Dokumenttyp passende Speicherabfrage; die Standardendung kam mit M05 hinzu. |
 | `activeEditor()` | Tatsächlich aktiver Texteditor oder nullptr bei reiner Anzeige/Dateiansicht. |
 | `textEditors()` | Alle lebenden zugehörigen Editoren genau einmal, einschließlich verborgener. |
+| `canNavigateBack()`, `canNavigateForward()` | Verfügbarkeit der Navigation; Standard für einfache Texttabs ist false. |
+| `navigateBack()`, `navigateForward()` | Navigation im aktiven MultiDocument; Standard ist eine leere Operation. |
 | `activeEvaluationCount()`, `activeMacroCount()` | Über alle zugehörigen Editoren aggregierte Aktivität. |
 | `cancelPendingWork()`, `cancelMacros()` | Abbruch im gesamten Tab, einschließlich verborgener Editoren. |
 
@@ -50,6 +52,7 @@ Konkrete Adapter melden Zustandswechsel über folgende Signale:
 - `textActionsChanged`: etwa nach einer Auswahländerung Textaktionen prüfen.
 - `activityChanged`: Makro-/Evaluierungszähler und Run Macro aktualisieren.
 - `diagnostic`: Meldung mit dem Namen des richtigen äußeren Tabs ausgeben.
+- `navigationChanged`: Verfügbarkeit der globalen Back-/Forward-Actions erneut prüfen.
 
 `observeEditor` verbindet Diagnose-, Aktivitäts- und Auswahlmeldungen eines
 Editors einmalig. Es ist auch für später hinzugefügte Editoren aufzurufen.

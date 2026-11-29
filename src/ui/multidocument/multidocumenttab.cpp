@@ -17,6 +17,7 @@ MultiDocumentTab::MultiDocumentTab(MultiDocumentEditor &editor, const QString &u
     connect(
         &editor, &MultiDocumentEditor::activeEditorChanged, this, &DocumentTab::activeEditorChanged);
     connect(&editor, &MultiDocumentEditor::diagnostic, this, &DocumentTab::diagnostic);
+    connect(&editor, &MultiDocumentEditor::navigationChanged, this, &DocumentTab::navigationChanged);
     connect(&editor, &MultiDocumentEditor::editorCreated, this, [this](Editor *source) {
         observeEditor(*source);
     });
@@ -81,6 +82,28 @@ Editor *MultiDocumentTab::activeEditor() const
 QList<Editor *> MultiDocumentTab::textEditors() const
 {
     return editor ? editor->textEditors() : QList<Editor *>();
+}
+
+bool MultiDocumentTab::canNavigateBack() const
+{
+    return editor && editor->canNavigateBack();
+}
+
+bool MultiDocumentTab::canNavigateForward() const
+{
+    return editor && editor->canNavigateForward();
+}
+
+void MultiDocumentTab::navigateBack()
+{
+    if (editor)
+        editor->navigateBack();
+}
+
+void MultiDocumentTab::navigateForward()
+{
+    if (editor)
+        editor->navigateForward();
 }
 
 QString MultiDocumentTab::editorDiagnostic(Editor &source, const QString &message) const

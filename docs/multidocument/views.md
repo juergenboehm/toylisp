@@ -20,14 +20,14 @@ Stand: 29. November 2026. M10 ist implementiert.
    ~~~
 
 2. In der lokalen Toolbar **Overall view** wählen. Der Tooltip benennt das
-   Symbol neben **Refresh overall view**. Bei schmalem Fenster sind beide
+   Symbol neben **Refresh view**. Bei schmalem Fenster sind beide
    Actions im Toolbarüberlauf erreichbar. Die Ansicht zeigt den aktuellen,
    auch noch ungespeicherten Stand des gewählten Hauptdokuments mit Includes,
    Paketbildern, CSS und gespeicherten Versberichten.
 3. Über die Objektauswahl zu `main.txt` oder `style.css` wechseln und bearbeiten.
    Beim Zurückkehren aktualisiert sich die Gesamtansicht. Eine bereits sichtbare
    Ansicht aktualisiert sich auch bei einem verspäteten Editor-Ergebnis.
-4. **Refresh overall view** erzwingt sofort einen Neubau. Das funktioniert auch
+4. **Refresh view** erzwingt sofort einen Neubau. Das funktioniert auch
    bei sichtbarem Subeditor oder in der Dateiansicht, ohne dorthin zurückzuschalten.
 5. Zum Prüfen eines Fehlers ein `<include href="fehlt.txt">` ergänzen und die
    Ansicht aufrufen. Die Statuszeile zeigt den Fehler; ein vorhandenes gutes
@@ -100,8 +100,9 @@ Qt-Message-Handler und keine vollständige Konflikt- oder Warnungsweiterleitung;
 normale Qt-Logs bleiben unverändert. Eigene harte Fehler werden im Output
 ausdrücklich als fehlgeschlagener View-Build gemeldet.
 
-Linknavigation einschließlich Zurück/Vorwärts folgt mit M12; automatische
-QTextBrowser-Linköffnung ist bis dahin ausgeschaltet. Lokale Wiederherstellung
+M12 ergänzt [Linknavigation und Zurück/Vorwärts](navigation.md). Automatische
+QTextBrowser-Linköffnung bleibt ausgeschaltet; Klicks laufen durch den eigenen
+Navigationsdienst. Lokale Wiederherstellung
 nach Schließen folgt mit M13. Der View und seine gerenderten Dokumente werden
 nicht ins ZIP geschrieben.
 

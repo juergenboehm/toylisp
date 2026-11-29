@@ -19,6 +19,8 @@ editor remains planned.
   incarnation; fileactions.cpp owns the local file dialogs and actions.
   M10's OverallView owns the lazy QTextBrowser, refresh timer and last good candidate.
   M11's ImageView shows image metadata and retains scrolling per content incarnation.
+  M12's navigation.cpp owns per-document link history and cached content views;
+  global Back/Forward use the DocumentTab contract, not casts in MainWindow.
 - `src/macro/`: shared Python macro service, per-request jobs, bundled dispatcher
   and editable `macro_runtime.py`; `src/macro/python/` contains selectable macros,
   including Sanskrit lookup and verse. `src/macro/sanskrit_macros/` contains their
@@ -61,7 +63,7 @@ editor remains planned.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
   contract/schema, dependency setup and M03 session contract.
-  M01–M11 are implemented; later stages remain planned. The common tab contract
+  M01–M12 are implemented; later stages remain planned. The common tab contract
   is documented in `docs/multidocument/tabs.md`; the visible shell in `shell.md`.
 
 Update README.md and this file with each relevant change in project progress,
@@ -150,13 +152,13 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
-implementation and test plans beside it. M01–M11 are implemented and tested in
+implementation and test plans beside it. M01–M12 are implemented and tested in
 `toylisp_multidocument_tests`, `toylisp_multidocument_archive_tests` and
 `toylisp_multidocument_session_tests`, `toylisp_document_tab_tests` and
 `toylisp_multidocument_ui_tests`, `toylisp_multidocument_editor_tests` and
 `toylisp_multidocument_render_tests`, `toylisp_multidocument_resource_tests` and
 `toylisp_multidocument_evaluation_tests`, `toylisp_multidocument_view_tests` and
-`toylisp_multidocument_media_tests`;
+`toylisp_multidocument_media_tests` and `toylisp_multidocument_navigation_tests`;
 later stages are still planned. Consult these
 documents when that work is requested; documentation alone does not authorize
 starting implementation.
@@ -277,7 +279,8 @@ the previous candidate and report archive/source details to Output. Preserve val
 reading position/selection/zoom when the target stays the same. Detach documents
 before releasing candidates and destroy the view before the owning session.
 No global Qt message handler or CSS conflict validator is introduced. Automatic
-QTextBrowser link opening stays disabled until M12; local restore remains M13.
+QTextBrowser automatic link opening stays disabled; M12 routes clicks explicitly.
+Local restore remains M13.
 
 M11's media contract is in `docs/multidocument/media.md`. Use the shared QtGui
 ImageDecoder for both package and standalone images; never bypass its SVG checks
@@ -290,6 +293,24 @@ images stay selected in the file list with an inline error and remain saveable/
 exportable as exact bytes. Audio/binary open in the file list, with no standalone
 editor/player, execution or Multimedia dependency. Display failures never reject
 an otherwise valid archive or alter its bytes.
+
+M12's navigation contract is in `docs/multidocument/navigation.md`. Keep each
+MultiDocument's history separate from file undo. Global Back/Forward use virtual
+DocumentTab methods with disabled/no-op defaults for simple text tabs. Route
+text/HTML links to derived views, image links to ImageView, and other resources
+to the selected file-list row. Editing source is an explicit separate action.
+Navigation must never change the main marker, run jobs, mutate sources/histories
+or save an archive. Reuse content candidates and preserve entry reading state.
+Refresh and ordinary editor/file-list switches do not append entries or discard
+the forward branch. Validate targets before switching pages or moving the history
+index; preserve current display on failure. Retain UUID, object ID and visited
+path so stale links/history cannot retarget another file after deletion/reimport
+or rename. Use compiled PackageReferences rather than resolving included links
+against the overall document's base. Decode URL fragments once; set canonical
+fragments with QUrl::DecodedMode. Keep QTextBrowser's automatic loading disabled.
+HTTP/HTTPS/mailto clicks use the injectable ExternalUrlOpener (QDesktopServices
+by default); never start an actual browser in offline tests. Clear history and
+content-view caches only after a successful archive load. Persistence remains M13.
 
 MainWindow now registers DocumentTab QObject adapters owned by their outer tab
 widgets. Do not cast outer widgets to Editor or infer document state from a

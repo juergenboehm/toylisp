@@ -10,7 +10,7 @@ Linux build instructions, is available in [toylisp.md](toylisp.md).
 The ZIP-based MultiDocument editor is specified in German under
 [docs/multidocument/](docs/multidocument/README.md), with a staged
 [implementation plan](docs/multidocument/implementation-plan.md) and
-[test plan](docs/multidocument/test-plan.md). M01–M11 are implemented: a QtCore-only
+[test plan](docs/multidocument/test-plan.md). M01–M12 are implemented: a QtCore-only
 model, version-1 manifest validation, canonical internal paths and focused tests.
 The separate archive library loads complete validated ZIP candidates, saves the
 whole model atomically and exports individual objects without changing the model.
@@ -54,6 +54,11 @@ the image view shows path, format and dimensions, and shares its bounded decoder
 with embedded images. Replace and file undo/redo update both displays. Invalid
 images remain manageable, saveable and exportable. Audio and unknown files open
 in the file list and retain their exact bytes without playback or execution.
+M12 adds [link navigation](docs/multidocument/navigation.md): text/HTML content
+views, anchors, image/file targets and a separate Back/Forward history per
+MultiDocument. Navigation → Zum Hauptdokument and Objekt bearbeiten return to
+the selected main object or open the current source. External web/mail links
+use the desktop opener only on a click; tests inject a fake service.
 
 ## Current capabilities
 
@@ -70,8 +75,9 @@ in the file list and retain their exact bytes without playback or execution.
   retain their state for file undo, while cancelled jobs stay cancelled.
   Audio and opaque bytes can be managed and exported; audio playback remains
   unavailable. Overall view displays the main document with includes, CSS,
-  images and stored verse reports. Link navigation and saved display state
-  remain planned.
+  images and stored verse reports. Links navigate through content, anchors,
+  images and files with global Back/Forward actions. Restoring display state
+  after close remains planned.
 - CRLF files retain CRLF when saved; new files use LF. Mixed endings in edited
   texts are normalized. Untouched MultiDocument objects retain their exact bytes.
 - Qt's Fusion widget style, with Segoe UI requested at 9 points for the application
@@ -684,11 +690,15 @@ checks that request counts, text, cursor and undo remain unchanged. The rendered
 unsaved sources, hidden/debounced updates, stale/error recovery, revision checks,
 CSS/resource file undo, late editor results, reading position and focus. It emits
 `build/toylisp-multidocument-view-screenshot.png` and the corresponding narrow
-screenshot. Link navigation and restoring display state after close remain planned.
+screenshot. Restoring display state after close remains planned.
 `toylisp_multidocument_media_tests` covers standalone/embedded image consistency,
 replace/undo/redo, shared PNG/SVG decoding and budgets, damaged-image preservation,
 retained/released image views and byte-exact audio/binary archive and export
 round trips. It writes `build/toylisp-multidocument-image-screenshot.png`.
+`toylisp_multidocument_navigation_tests` covers actual link clicks, cached content
+views, per-document history/positions, included and encoded URLs, media routing,
+fake external opening, source/undo preservation and failed-target recovery.
+It emits `build/toylisp-multidocument-navigation-screenshot.png` and a narrow variant.
 
 CTest sets `QT_QPA_PLATFORM=offscreen`, so tests need no display server. Tests
 cover arithmetic, malformed input, transactional variables, shared sessions,

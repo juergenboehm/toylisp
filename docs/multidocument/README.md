@@ -1,8 +1,8 @@
 # MultiDocument: Spezifikation der ersten Ausbaustufe
 
-Stand: 29. November 2026. Status: M01–M11 einschließlich Subeditoren,
-Dateiverwaltung, Sprachkern, Ressourcen, Versdarstellung und Gesamt-/Bildansicht implementiert.
-Die Etappen M12–M14 sind noch geplant.
+Stand: 29. November 2026. Status: M01–M12 einschließlich Subeditoren,
+Dateiverwaltung, Ressourcen, Gesamt-/Bildansicht und Linknavigation implementiert.
+Die Etappen M13–M14 sind noch geplant.
 
 - [Umsetzungsplan mit einzeln abschließbaren Etappen](implementation-plan.md)
 - [Testplan und Abnahmekriterien](test-plan.md)
@@ -12,6 +12,7 @@ Die Etappen M12–M14 sind noch geplant.
 - [Sichtbare MultiDocument-Shell und Ausprobieren](shell.md)
 - [Gesamtansicht, Aktualisierung und Fehlerzustände](views.md)
 - [Bildansicht und Verwaltung übriger Ressourcen](media.md)
+- [Linknavigation und Zurück/Vorwärts](navigation.md)
 - [Build-Abhängigkeiten und lokale Einrichtung](dependencies.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
@@ -381,6 +382,9 @@ Ein Build darf auch keine neuen Grafikobjekte erzeugen. Verzögerte Ergebnisse
 eines alten Builds dürfen einen neueren Bestand nicht überschreiben.
 
 ## 12. Navigation — MD-12
+
+M12 implementiert den folgenden [Navigationsvertrag](navigation.md) mit einem
+Verlauf je Bestand und globalen Actions für den aktuellen äußeren Tab.
 
 | Ziel | Normaler Linkklick |
 | --- | --- |

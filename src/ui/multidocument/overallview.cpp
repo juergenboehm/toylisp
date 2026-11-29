@@ -5,17 +5,19 @@
 #include <QLabel>
 #include <QScrollBar>
 #include <QShowEvent>
+#include <QTextBlock>
 #include <QTextBrowser>
 #include <QVBoxLayout>
 
 using namespace multidocument;
 using namespace multidocument::render;
 
-OverallView::OverallView(MultiDocumentSession &session, QWidget *parent)
+OverallView::OverallView(MultiDocumentSession &session, QWidget *parent, const QString &objectId)
     : QWidget(parent)
     , session(session)
+    , requestedObjectId(objectId)
 {
-    setObjectName("multiDocumentOverallView");
+    setObjectName(objectId.isEmpty() ? "multiDocumentOverallView" : "multiDocumentContentView");
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(4, 4, 4, 4);
     status = new QLabel(this);
@@ -29,6 +31,7 @@ OverallView::OverallView(MultiDocumentSession &session, QWidget *parent)
     textBrowser->setFont(QFont("DejaVu Sans", 12));
     textBrowser->setOpenLinks(false);
     textBrowser->setOpenExternalLinks(false);
+    connect(textBrowser, &QTextBrowser::anchorClicked, this, &OverallView::linkActivated);
     layout->addWidget(textBrowser);
     setFocusProxy(textBrowser);
 
@@ -69,6 +72,58 @@ quint64 OverallView::publishedRevision() const
 QString OverallView::errorMessage() const
 {
     return failure;
+}
+
+QString OverallView::displayedObjectId() const
+{
+    return targetId;
+}
+
+bool OverallView::prepare()
+{
+    rebuild(false);
+    return !stale && bool(candidate);
+}
+
+bool OverallView::hasAnchor(const QString &name) const
+{
+    if (!candidate)
+        return false;
+    for (auto block = candidate->document->begin(); block.isValid(); block = block.next()) {
+        if (block.charFormat().anchorNames().contains(name))
+            return true;
+        for (auto fragment = block.begin(); !fragment.atEnd(); ++fragment) {
+            if (fragment.fragment().charFormat().anchorNames().contains(name))
+                return true;
+        }
+    }
+    return false;
+}
+
+bool OverallView::containsObject(const QString &objectId) const
+{
+    if (!candidate)
+        return false;
+    if (targetId == objectId)
+        return true;
+    for (const auto &reference : candidate->references) {
+        if (reference.kind == ReferenceKind::Include && reference.objectId == objectId)
+            return true;
+    }
+    return false;
+}
+
+bool OverallView::findLink(const QUrl &url, PackageReference &reference) const
+{
+    if (candidate) {
+        for (const auto &entry : candidate->references) {
+            if (entry.kind == ReferenceKind::Link && entry.url == url) {
+                reference = entry;
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 void OverallView::ensureCurrent()
@@ -137,7 +192,7 @@ void OverallView::rebuild(bool force)
     bool ok = session.snapshot(snapshot, snapshotError);
     emit buildStarted(revision);
     if (ok)
-        ok = Composer::compose(snapshot, next, error);
+        ok = Composer::compose(snapshot, next, error, requestedObjectId);
     else
         error.message = snapshotError;
 
@@ -146,7 +201,9 @@ void OverallView::rebuild(bool force)
         stale = true;
         schedule();
     } else if (ok) {
-        publish(std::move(next), snapshot.mainObjectId());
+        publish(
+            std::move(next),
+            requestedObjectId.isEmpty() ? snapshot.mainObjectId() : requestedObjectId);
         renderedRevision = revision;
         failure.clear();
         stale = false;
@@ -206,5 +263,5 @@ void OverallView::updateStatus()
             candidate ? tr("View out of date — refresh pending.")
                       : tr("No overall view built yet."));
     else
-        status->setText(tr("Overall view"));
+        status->setText(requestedObjectId.isEmpty() ? tr("Overall view") : tr("Content view"));
 }

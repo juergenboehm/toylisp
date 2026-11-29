@@ -26,6 +26,7 @@ MultiDocumentEditor::MultiDocumentEditor(
     , registry(registry)
     , store(store)
 {
+    setExternalUrlOpener({});
     setObjectName("multiDocumentEditor");
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -140,6 +141,9 @@ MultiDocumentEditor::MultiDocumentEditor(
 MultiDocumentEditor::~MultiDocumentEditor()
 {
     destroying = true;
+    pages->setCurrentWidget(filePage);
+    qDeleteAll(contentViews);
+    contentViews.clear();
     delete overallView;
     overallView = nullptr;
     disconnect(&session, nullptr, this, nullptr);
@@ -172,6 +176,7 @@ bool MultiDocumentEditor::load(const QString &path, QString &error)
     QScopedValueRollback<bool> guard(loading, true);
     if (!session.load(path, store, error))
         return false;
+    clearNavigation();
     if (overallView)
         overallView->reset();
     resourceError->hide();
@@ -215,6 +220,7 @@ QList<Editor *> MultiDocumentEditor::textEditors() const
 
 void MultiDocumentEditor::showFiles()
 {
+    rememberPosition();
     viewingObject = false;
     pages->setCurrentWidget(filePage);
     filesAction->setChecked(true);
@@ -227,13 +233,14 @@ OverallView *MultiDocumentEditor::ensureOverallView()
     if (!overallView) {
         overallView = new OverallView(session, pages);
         pages->addWidget(overallView);
-        connect(overallView, &OverallView::diagnostic, this, &MultiDocumentEditor::diagnostic);
+        connectView(*overallView);
     }
     return overallView;
 }
 
 void MultiDocumentEditor::showOverallView()
 {
+    rememberPosition();
     auto *view = ensureOverallView();
     viewingObject = false;
     const bool alreadyVisible = view->isVisible();
@@ -241,14 +248,28 @@ void MultiDocumentEditor::showOverallView()
     filesAction->setChecked(false);
     if (alreadyVisible)
         view->ensureCurrent();
+    if (view->hasSuccessfulBuild()) {
+        const QSignalBlocker blocker(objects);
+        objects->setCurrentIndex(objects->findData(view->displayedObjectId()));
+        selectObject(view->displayedObjectId());
+    }
     updateActions();
     emit activeEditorChanged();
     view->setFocus();
+    if (view->hasSuccessfulBuild()) {
+        if (navigationIndex >= 0 && displays(navigationHistory[navigationIndex].target))
+            rememberPosition();
+        else
+            recordVisit(targetFor(*view));
+    }
 }
 
 void MultiDocumentEditor::refreshOverallView()
 {
-    ensureOverallView()->refresh();
+    if (auto *view = qobject_cast<OverallView *>(pages->currentWidget()))
+        view->refresh();
+    else
+        ensureOverallView()->refresh();
 }
 
 void MultiDocumentEditor::openSelected()
@@ -261,6 +282,12 @@ void MultiDocumentEditor::openSelected()
 }
 
 bool MultiDocumentEditor::openObject(const QString &id, QString &error)
+{
+    rememberPosition();
+    return activateObject(id, error, false);
+}
+
+bool MultiDocumentEditor::activateObject(const QString &id, QString &error, bool preserveOnError)
 {
     error.clear();
     const auto content = session.objectSession(id);
@@ -289,7 +316,10 @@ bool MultiDocumentEditor::openObject(const QString &id, QString &error)
         files->setFocus();
         return true;
     }
-    const auto failed = [this, &metadata, &error, &id] {
+    const auto failed = [this, &metadata, &error, &id, preserveOnError] {
+        error = metadata.path + QStringLiteral(": ") + error;
+        if (preserveOnError)
+            return false;
         openedObjectId = id;
         viewingObject = true;
         {
@@ -301,7 +331,6 @@ bool MultiDocumentEditor::openObject(const QString &id, QString &error)
         filesAction->setChecked(true);
         updateActions();
         emit activeEditorChanged();
-        error = metadata.path + QStringLiteral(": ") + error;
         resourceError->setText(error);
         resourceError->show();
         return false;

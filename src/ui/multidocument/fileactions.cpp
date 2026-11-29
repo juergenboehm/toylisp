@@ -13,12 +13,14 @@
 #include <QFormLayout>
 #include <QInputDialog>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
 #include <QMimeDatabase>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QStyle>
 #include <QToolBar>
+#include <QToolButton>
 
 using namespace multidocument;
 
@@ -89,16 +91,36 @@ void MultiDocumentEditor::createActions(QToolBar &toolbar)
         QStyle::SP_FileDialogContentsView,
         &MultiDocumentEditor::showOverallView);
     overallAction->setCheckable(true);
-    add(tr("Refresh overall view"),
+    add(tr("Refresh view"),
         "multiDocumentRefreshViewAction",
         QStyle::SP_BrowserReload,
         &MultiDocumentEditor::refreshOverallView);
+    auto *navigationAction
+        = toolbar.addAction(style()->standardIcon(QStyle::SP_DirHomeIcon), tr("Navigation"));
+    navigationAction->setObjectName("multiDocumentNavigationMenuAction");
+    auto *menu = new QMenu(&toolbar);
+    menu->setObjectName("multiDocumentNavigationMenu");
+    homeAction
+        = menu->addAction(style()->standardIcon(QStyle::SP_DirHomeIcon), tr("Zum Hauptdokument"));
+    homeAction->setObjectName("multiDocumentHomeAction");
+    editViewAction = menu->addAction(tr("Objekt bearbeiten"));
+    editViewAction->setObjectName("multiDocumentEditViewObjectAction");
+    connect(homeAction, &QAction::triggered, this, &MultiDocumentEditor::showMainDocument);
+    connect(editViewAction, &QAction::triggered, this, &MultiDocumentEditor::editViewObject);
+    navigationAction->setMenu(menu);
+    auto *navigation = qobject_cast<QToolButton *>(toolbar.widgetForAction(navigationAction));
+    navigation->setObjectName("multiDocumentNavigationMenuButton");
+    navigation->setPopupMode(QToolButton::InstantPopup);
 }
 
 void MultiDocumentEditor::updateActions()
 {
     overallAction->setChecked(overallView && pages->currentWidget() == overallView);
     const auto manifest = session.manifest();
+    homeAction->setEnabled(!manifest.mainObjectId.isEmpty());
+    auto *view = qobject_cast<OverallView *>(pages->currentWidget());
+    const auto editable = navigationObject(view ? view->displayedObjectId() : selectedObjectId());
+    editViewAction->setEnabled(editable && isTextObject(editable->type));
     const auto id = selectedObjectId();
     bool present = false;
     ObjectType type = ObjectType::Binary;

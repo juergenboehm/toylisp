@@ -17,7 +17,10 @@ class OverallView : public QWidget
     Q_OBJECT
 
 public:
-    explicit OverallView(multidocument::MultiDocumentSession &session, QWidget *parent = nullptr);
+    explicit OverallView(
+        multidocument::MultiDocumentSession &session,
+        QWidget *parent = nullptr,
+        const QString &objectId = {});
 
     ~OverallView() override;
 
@@ -31,6 +34,16 @@ public:
 
     QString errorMessage() const;
 
+    QString displayedObjectId() const;
+
+    bool prepare();
+
+    bool hasAnchor(const QString &name) const;
+
+    bool containsObject(const QString &objectId) const;
+
+    bool findLink(const QUrl &url, multidocument::render::PackageReference &reference) const;
+
     void ensureCurrent();
 
     void refresh();
@@ -43,6 +56,8 @@ signals:
     void buildStarted(quint64 revision);
 
     void buildFinished(quint64 revision, bool published);
+
+    void linkActivated(const QUrl &url);
 
 protected:
     void showEvent(QShowEvent *event) override;
@@ -66,6 +81,7 @@ private:
     QTimer timer;
     std::unique_ptr<multidocument::render::RenderCandidate> candidate;
     QString targetId;
+    QString requestedObjectId;
     QString failure;
     quint64 renderedRevision = 0;
     bool stale = true;

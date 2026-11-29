@@ -1,6 +1,6 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M11 sind abgeschlossen; M12 bis M14 sind offen.
+Stand: 29. November 2026. M01–M12 sind abgeschlossen; M13 bis M14 sind offen.
 Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
@@ -31,7 +31,7 @@ M07 ergänzt den Einzelquellen-Sprachkern und abgetrennte Qt-Kandidaten.
 M08 ergänzt Include-/Paketressourcenauflösung, M09 gespeicherte Auswertungen und
 Sanskrit-Verse-Darstellung. M10 ergänzt Gesamtansicht und Aktualisierungszyklus.
 M11 vervollständigt Bildansicht und Ressourcenverwaltung. Die Reihenfolge der
-verbleibenden Etappen ist unverändert.
+verbleibenden Etappen ist unverändert. M12 ergänzt Linknavigation und Verlauf.
 Die folgende Aufteilung berücksichtigt auch noch geplante Schritte:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
@@ -674,7 +674,7 @@ weitergereicht.
 - `git diff --check` ohne Befund. Bedienung, Grenzen und technische Lebensdauer:
   [Gesamtansicht](views.md).
 
-Linknavigation bleibt bis M12 deaktiviert; lokale Wiederherstellung nach
+Zum Abschluss von M10 blieb Linknavigation bis M12 deaktiviert; lokale Wiederherstellung nach
 Schließen bleibt M13. M10 verändert weder ZIP-Format noch Quelltextausgabe.
 
 ### M11 — Bildansicht und Verwaltung sonstiger Ressourcen
@@ -743,6 +743,52 @@ Browserstart testen.
 
 **Tests:** N01–N05, G05.
 
+**Abgeschlossen am 29. November 2026:**
+
+- Globale Back-/Forward-Actions in Haupttoolbar und View-Menü. Der DocumentTab-
+  Vertrag besitzt virtuelle Navigationsmethoden und ein Änderungssignal; einfache
+  Texttabs verwenden deaktivierte Defaults. Keine neuen Tastaturbindungen.
+- Eigener Verlauf je MultiDocument mit Ziel-ID, besuchtem Pfad, Anker und
+  Anzeigezustand. Zurück/Vorwärts erhält Auswahl, Zoom und Leseposition;
+  neue Links nach Zurück verwerfen den Vorwärtszweig. Refresh, normale
+  Subeditor-/Dateiansichtswechsel und erneutes Anzeigen desselben Ziels erzeugen
+  keine zusätzlichen Einträge.
+- Wiederverwendete Inhaltsansichten für Text/HTML mit dem M10-Aktualisierungs-
+  vertrag; Hauptdokument und direkte Links darauf teilen den Gesamtbrowser.
+  Bilder öffnen ImageView, übrige Ressourcen die ausgewählte Dateizeile.
+  Lokales Navigationsmenü: Zum Hauptdokument und separate Quelltextbearbeitung.
+  Navigation verändert weder die Hauptmarkierung noch Quellen oder Historien.
+- Linkziele verwenden die bereits komponierten PackageReferences mit ihrem
+  Include-Ursprung. Objekt-ID/Pfad und Paket-UUID verhindern das Retargeten alter
+  Links. URL-Fragmente werden beim kanonischen Einsetzen ausdrücklich als
+  decodiert behandelt; ein zweites Interpretieren von Prozent-Escapes entfällt.
+- Fehlende/umbenannte/andersartige Ziele, fehlende Anker und fehlerhafte
+  Komposition/Bildprüfung erhalten Seite und Verlaufsindex. Reparatur/Datei-Undo
+  ermöglicht erneuten Aufruf. HTTP/HTTPS/mailto gehen nur nach Klick an den
+  injizierbaren ExternalUrlOpener; standardmäßig QDesktopServices::openUrl.
+  QTextBrowser führt weiterhin keine automatische URL-Dateiöffnung aus.
+- Erfolgreiches Archivladen leert Verlauf und Inhaltscache; ein Fehlschlag
+  erhält sie. Vor der Cachefreigabe wird die Dateiseite aktiviert, damit Qt keine
+  zwischenzeitlichen alten Inhaltsviews aufbaut. Keine lokale Persistierung vor M13.
+
+**Ausgeführte Prüfung:**
+
+- Neue `toylisp_multidocument_navigation_tests`: 27 bestanden, keine Skips.
+  N01–N05/G05 und E04-Navigationsanteile mit realem Mausklick, Ankern, Medien,
+  Unicode-/Prozent-/Include-URLs, getrennten Verläufen/Positionen, Fehlern und
+  Undo-Reparatur, Fake-Öffnern und gezählten Evaluatoren ohne neue Aufrufe.
+- Beide vollständigen Builds (`build`, `cmake-build-debug`) erfolgreich;
+  vollständiges CTest 20/20 bestanden, außerhalb der Sandbox wegen vorhandener
+  Socket-/Datei-/Einstellungstests. Qt-freies Sanskrit separat konfiguriert/gebaut
+  und 1/1 bestanden.
+- `build/toylisp-multidocument-navigation-screenshot.png` und schmale Variante
+  erzeugt und gesichtet. Kein tatsächlicher externer Browserstart; native
+  Desktop-/Windows-Abnahme nicht behauptet.
+- `git diff --check` ohne Befund. Bedienung und Grenzen: [Navigation](navigation.md).
+
+M13 bleibt die nächste Etappe für lokale Wiederherstellung; M14 bleibt die
+zusammenhängende Abnahme. Das ZIP-Format und die Auswertungssprache bleiben gleich.
+
 ### M13 — Lokalen Darstellungsstand wiederherstellen
 
 **Voraussetzung:** M12.
@@ -785,5 +831,5 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01–M11-Nachweise sind der aktuelle Abschlussstand. M12 bis M14 bleiben
+Die obigen M01–M12-Nachweise sind der aktuelle Abschlussstand. M13 bis M14 bleiben
 geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.

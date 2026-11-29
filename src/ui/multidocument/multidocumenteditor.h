@@ -1,6 +1,7 @@
 #pragma once
 
 #include "multidocument/multidocumentsession.h"
+#include "navigation.h"
 #include <QHash>
 #include <QIcon>
 #include <QPointer>
@@ -51,6 +52,22 @@ public:
 
     void refreshOverallView();
 
+    bool canNavigateBack() const;
+
+    bool canNavigateForward() const;
+
+    void navigateBack();
+
+    void navigateForward();
+
+    void showMainDocument();
+
+    void editViewObject();
+
+    bool followLink(const QUrl &url, QString &error);
+
+    void setExternalUrlOpener(ExternalUrlOpener opener);
+
     QString selectedObjectId() const;
 
 signals:
@@ -62,10 +79,43 @@ signals:
 
     void diagnostic(const QString &message);
 
+    void navigationChanged();
+
 private:
     void refreshContents();
 
     OverallView *ensureOverallView();
+
+    OverallView *contentView(const QString &objectId);
+
+    void connectView(OverallView &view);
+
+    bool activateObject(const QString &id, QString &error, bool preserveOnError);
+
+    void clearNavigation();
+
+    void rememberPosition();
+
+    NavigationPosition capturePosition() const;
+
+    void restorePosition(const NavigationPosition &position);
+
+    NavigationTarget targetFor(const OverallView &view) const;
+
+    bool displays(const NavigationTarget &target) const;
+
+    void recordVisit(const NavigationTarget &target, bool branch = false);
+
+    bool visit(
+        const NavigationTarget &target,
+        QString &error,
+        const NavigationPosition *position = nullptr);
+
+    void moveHistory(int step);
+
+    void reportNavigationError(const QString &error);
+
+    std::optional<multidocument::ObjectMetadata> navigationObject(const QString &id) const;
 
     void updateFileRows();
 
@@ -124,7 +174,13 @@ private:
     QLabel *summary;
     QLabel *resourceError;
     OverallView *overallView = nullptr;
+    QHash<QString, OverallView *> contentViews;
+    QVector<NavigationEntry> navigationHistory;
+    int navigationIndex = -1;
+    ExternalUrlOpener externalUrlOpener;
     QAction *overallAction;
+    QAction *homeAction;
+    QAction *editViewAction;
     QAction *filesAction;
     QAction *openAction;
     QAction *exportAction;

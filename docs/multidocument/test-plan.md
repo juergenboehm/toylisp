@@ -9,7 +9,8 @@ Einzelquellen-Sprachkern und Qt-Kandidaten. M08 ergänzt Includes und
 Paketressourcen. M09 ergänzt gespeicherte Auswertungen und Sanskrit-Versberichte.
 M10 ergänzt die reale Gesamtansicht und ihren Aktualisierungs-/Fehlerzyklus.
 M11 vervollständigt Bildansicht, gemeinsame Bildprüfung und Medienverwaltung.
-Navigation und die weiteren Prüffälle bleiben geplant.
+M12 ergänzt Linknavigation, Verlaufszustände und globale Back-/Forward-Actions.
+Lokale Wiederherstellung und die weiteren Prüffälle bleiben geplant.
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
@@ -34,6 +35,7 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_evaluation_tests` | M09 implementiert: gespeicherte Blockgrenzen, literale Daten, C++-/Python-Versberichte, Fallbacks und echte Qt-Darstellung. |
 | `toylisp_multidocument_view_tests` | M10 implementiert: reale Gesamtansicht, Revisionen, Aktualisierung, Fehler/Reparatur, CSS/Ressourcen und Quellen-/Fokuserhaltung. |
 | `toylisp_multidocument_media_tests` | M11 implementiert: gemeinsame Bildprüfung, Einzelbild-/Gesamtansicht mit Ersetzen/Undo, defekte Bilder, Medien-Dateiansicht und bytegleicher Archiv-/Export-Roundtrip. |
+| `toylisp_multidocument_navigation_tests` | M12 implementiert: reale Linkklicks, Ziele/Anker, getrennte Verläufe/Anzeigezustände, globale Actions, URL-Ursprung, Fake-Öffner und Fehlererhalt. |
 | `toylisp_multidocument_ui_tests` | M05-Shell implementiert: gemischte reale Tabs, Archiv-I/O, Objektliste, Dialoge und Dateierhaltung. |
 | `toylisp_multidocument_editor_tests` | M06 implementiert: reale Subeditoren, Dateiaktionen, Dialoge/Konflikte/Abbruch, Historien, Jobs, Bildbetrachter und Medienverwaltung. Navigation und persistierte lokale Zustände folgen. |
 
@@ -442,7 +444,7 @@ Qt-Testprüfungen ohne Skips, ausgeführt mit Qt 5.15.13/Fusion/offscreen:
 
 Die Screenshot-Prüfung erzeugt die reale Gesamtansicht bei breitem und schmalem
 Fenster. Native Desktop-/Windows-Prüfung ist nicht enthalten. Details:
-[View-Vertrag](views.md). Navigation bleibt M12, persistierte Anzeige M13.
+[View-Vertrag](views.md). Navigation prüft M12; persistierte Anzeige bleibt M13.
 
 | ID | Prüffall |
 | --- | --- |
@@ -490,6 +492,39 @@ Windows-Abnahme werden nicht behauptet. Details: [Medienvertrag](media.md).
 | B03 | Audio und unbekannte Typen verwalten/exportieren, ohne Abspielen oder neue Multimedia-Pflichtabhängigkeit. Binärinhalte bleiben bytegleich. |
 
 ### Navigation — MD-12
+
+**M12-Nachweis:** `tests/multidocumentnavigationtests.h/.cpp` enthält 27 bestandene
+Qt-Testprüfungen ohne Skips mit Qt 5.15.13/Fusion/offscreen:
+
+- N01/G05: tatsächlicher Mausklick auf einen Textlink, aufbereitete Ansicht,
+  separate Quelltextbearbeitung, Wiederverwendung der Hauptansicht und
+  unveränderte Hauptmarkierung. Bilder öffnen ihren Betrachter, Audio/Binär/CSS
+  die richtige Dateizeile. Haupttoolbar- und lokale Menü-Actions bleiben getrennt
+  von Datei-Undo; das Menü ist im schmalen Toolbarüberlauf erreichbar.
+- N02: unabhängige Archive mit gleichnamigen internen Pfaden, Vorwärtszweig nach
+  Zurück, Auswahl/Zoom/Leseposition und Bildscroll; einfache Texttabs deaktivieren
+  beide Actions. Refresh/Subeditor-/Dateiansichtswechsel behalten den Verlauf,
+  gecachte Ziele erzeugen ohne Inhaltsänderung keine neuen Builds.
+- N03/E04: HTTP/HTTPS/mailto gehen nur beim Klick an gezählte Fake-Öffner.
+  Öffnungsfehler erhalten die Ansicht; unbekannte/fremde URLs werden abgewiesen.
+  Gezählte Arithmetik-/Makro-/Sanskrit-Fakes bleiben bei null Aufrufen; Quellen,
+  Archivbytes, Revision, Datei-Historie und sauberer Speicherstatus bleiben gleich.
+- N04: Anker aus Includes bleiben im komponierten Dokument erreichbar; andere
+  Ziele werden relativ zum Include-Ursprung aufgelöst. Unicode, Leerraum,
+  Prozentzeichen, Hash/Fragezeichen und einmalige Fragment-Decodierung bleiben
+  erhalten. Home verwendet die aktuelle Hauptmarkierung; alte Ziele bleiben
+  ohne Änderung dieser Markierung über den Verlauf erreichbar.
+- N05: gelöschte/umbenannte/andersartige Verlaufsziele ändern weder die aktuelle
+  Seite noch den Verlaufsindex. Datei-Undo macht den Schritt wieder erreichbar.
+  Stale Links dürfen einen neu importierten gleichen Pfad nicht retargeten.
+  Fehlende Anker, defekte Bilder und fehlschlagende Zielkomposition bleiben
+  transaktional. Erfolgreiches Laden leert Cache/Verlauf ohne Zwischen-Builds;
+  fehlgeschlagenes Laden erhält sie.
+
+Die Suite erzeugt und prüft Screenshots der echten Anwendung bei breitem und
+schmalem Fenster. Externe Browserstarts und native Desktop-/Windows-Prüfung sind
+nicht enthalten. Der separate Qt-freie Sanskrit-Test bleibt Bestandteil der
+Regression. Details: [Navigationsvertrag](navigation.md).
 
 | ID | Prüffall |
 | --- | --- |
@@ -540,7 +575,7 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01–M11 haben ihre Testtargets in CTest registriert;
+Diese Kommandos existieren bereits. M01–M12 haben ihre Testtargets in CTest registriert;
 weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
@@ -578,5 +613,5 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Die Abschlüsse von M01–M11 sind im [Umsetzungsplan](implementation-plan.md)
+Die Abschlüsse von M01–M12 sind im [Umsetzungsplan](implementation-plan.md)
 protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

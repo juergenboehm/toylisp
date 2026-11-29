@@ -67,6 +67,7 @@ add_library(toylisp_ui
         src/ui/multidocument/objectview.cpp
         src/ui/multidocument/imageview.cpp
         src/ui/multidocument/overallview.cpp
+        src/ui/multidocument/navigation.cpp
         src/ui/multidocument/fileactions.cpp
         src/ui/mainwindow.cpp
         src/ui/macroselector.cpp
@@ -160,6 +161,11 @@ if (BUILD_TESTING)
     add_executable(toylisp_macro_tests tests/macrotests.cpp)
     target_link_libraries(toylisp_macro_tests PRIVATE toylisp_ui Qt5::Test)
     add_test(NAME toylisp_macro_tests COMMAND toylisp_macro_tests)
+    add_executable(toylisp_multidocument_navigation_tests tests/multidocumentnavigationtests.cpp)
+    target_link_libraries(toylisp_multidocument_navigation_tests PRIVATE toylisp_ui Qt5::Test)
+    add_test(NAME toylisp_multidocument_navigation_tests COMMAND toylisp_multidocument_navigation_tests)
+    set_tests_properties(toylisp_multidocument_navigation_tests PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_multidocument_media_tests tests/multidocumentmediatests.cpp)
     target_link_libraries(toylisp_multidocument_media_tests PRIVATE toylisp_ui Qt5::Test)
     add_test(NAME toylisp_multidocument_media_tests COMMAND toylisp_multidocument_media_tests)

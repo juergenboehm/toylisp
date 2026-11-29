@@ -40,6 +40,14 @@ public:
     // Include hidden editors. Each live editor must appear exactly once.
     virtual QList<Editor *> textEditors() const = 0;
 
+    virtual bool canNavigateBack() const;
+
+    virtual bool canNavigateForward() const;
+
+    virtual void navigateBack();
+
+    virtual void navigateForward();
+
     int activeEvaluationCount() const;
 
     int activeMacroCount() const;
@@ -58,6 +66,8 @@ signals:
     void activityChanged();
 
     void diagnostic(const QString &message);
+
+    void navigationChanged();
 
 protected:
     explicit DocumentTab(QWidget &widget);

@@ -15,7 +15,7 @@ QUrl PackageResources::url(const QString &path, const QString &fragment) const
     value.setHost(documentId);
     value.setPath("/" + path);
     if (!fragment.isEmpty())
-        value.setFragment(fragment);
+        value.setFragment(fragment, QUrl::DecodedMode);
     return value;
 }
 

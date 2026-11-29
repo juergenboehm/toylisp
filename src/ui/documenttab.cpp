@@ -29,6 +29,20 @@ QString DocumentTab::defaultSuffix() const
     return {};
 }
 
+bool DocumentTab::canNavigateBack() const
+{
+    return false;
+}
+
+bool DocumentTab::canNavigateForward() const
+{
+    return false;
+}
+
+void DocumentTab::navigateBack() {}
+
+void DocumentTab::navigateForward() {}
+
 int DocumentTab::activeEvaluationCount() const
 {
     int count = 0;

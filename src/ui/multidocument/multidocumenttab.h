@@ -31,6 +31,14 @@ public:
 
     QList<Editor *> textEditors() const override;
 
+    bool canNavigateBack() const override;
+
+    bool canNavigateForward() const override;
+
+    void navigateBack() override;
+
+    void navigateForward() override;
+
 protected:
     QString editorDiagnostic(Editor &editor, const QString &message) const override;
 

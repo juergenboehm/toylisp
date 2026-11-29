@@ -56,6 +56,8 @@ private:
     QAction *saveAsAction;
     QAction *closeAction;
     QAction *cancelWorkAction;
+    QAction *backAction;
+    QAction *forwardAction;
     QList<QAction *> textActions;
     QList<QAction *> writeActions;
     int untitledCount = 0;
