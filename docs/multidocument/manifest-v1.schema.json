@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ToyLisp MultiDocument manifest version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "documentId", "mainObjectId", "styleSheetObjectId", "objects"],
+  "properties": {
+    "format": {"const": "toylisp-multidocument"},
+    "version": {"const": 1},
+    "documentId": {"$ref": "#/$defs/id"},
+    "mainObjectId": {"$ref": "#/$defs/selection"},
+    "styleSheetObjectId": {"$ref": "#/$defs/selection"},
+    "objects": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {"$ref": "#/$defs/object"}
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "not": {"const": "00000000-0000-0000-0000-000000000000"}
+    },
+    "selection": {
+      "anyOf": [{"type": "null"}, {"$ref": "#/$defs/id"}]
+    },
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "path", "type"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "Canonical relative file path. The implementation also checks UTF-8 byte length, path components, reserved names and uniqueness."
+        },
+        "type": {
+          "enum": ["text", "html", "css", "image", "audio", "binary"]
+        }
+      }
+    }
+  },
+  "$comment": "Additional cross-field rules, UTF-8 byte limits and payload limits are defined in format-v1.md. The implementation validates without fetching this schema."
+}

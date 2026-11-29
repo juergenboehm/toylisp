@@ -1,0 +1,143 @@
+# MultiDocument: Formatvertrag Version 1
+
+Stand: 29. November 2026. In M01 implementiert sind Metadaten, Minimalmodell und
+Validierung. ZIP-Lesen/-Schreiben und atomare Archiv-Roundtrips folgen in M02.
+Die Oberfläche folgt später. Siehe [Spezifikation](README.md) und
+[Umsetzungsplan](implementation-plan.md).
+
+## Manifest
+
+Das UTF-8-JSON-Objekt liegt im reservierten Wurzeleintrag `manifest.json`.
+Das begleitende [JSON-Schema](manifest-v1.schema.json) beschreibt seine Struktur.
+Die Anwendung validiert selbst mit QtCore und lädt dazu kein Schema aus dem Netz.
+
+```json
+{
+  "format": "toylisp-multidocument",
+  "version": 1,
+  "documentId": "10000000-0000-4000-8000-000000000001",
+  "mainObjectId": "20000000-0000-4000-8000-000000000001",
+  "styleSheetObjectId": "30000000-0000-4000-8000-000000000001",
+  "objects": [
+    {
+      "id": "20000000-0000-4000-8000-000000000001",
+      "path": "main.txt",
+      "type": "text"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "path": "style.css",
+      "type": "css"
+    }
+  ]
+}
+```
+
+Alle gezeigten Felder sind Pflichtfelder. Unbekannte Felder, unbekannte
+Objekttypen und andere Formatkennungen/-versionen werden zurückgewiesen, damit
+Metadaten nicht still verloren gehen. Feldreihenfolge und JSON-Whitespace sind
+unerheblich. Die Objektliste behält ihre Reihenfolge.
+
+IDs sind kanonische UUIDs: Kleinbuchstaben, Bindestriche, keine Klammern,
+keine Null-UUID. Neue Bestände und neue Objekte erzeugen neue IDs. Objekt-IDs
+sind innerhalb eines Bestands eindeutig. Kopieren des Wertmodells erhält seine
+IDs für Snapshots; es erzeugt kein neues logisches Dokument.
+
+`mainObjectId` und `styleSheetObjectId` sind entweder `null` oder eine
+vorhandene Objekt-ID. Das Hauptobjekt hat Typ `text` oder `html`, das
+Stylesheet Typ `css`. Ein Bestand ohne Auswahl, auch eine leere Objektliste,
+ist als Metadatenzustand gültig. Die spätere Komposition meldet einen fehlenden
+Einstieg. Lösch-/Undo-Kommandos müssen ihre Auswahlen entsprechend verwalten.
+
+| Typ | Bedeutung |
+| --- | --- |
+| text | Textobjekt für die ToyLisp-Textsprache |
+| html | HTML-Textobjekt |
+| css | Stylesheet-Quelltext |
+| image | Bilddaten |
+| audio | Audiodaten, in dieser Stufe nur verwaltet |
+| binary | Sonstige unverändert erhaltene Daten |
+
+Der Typ ist explizite Metainformation. Die spätere Dateiverwaltung ordnet beim
+Anlegen/Importieren die passenden Typen zu. Die minimale M01-Operation
+`renameObject` ändert nur den Pfad und erhält ID, Typ und Bytes; sie ist noch
+keine Dateiaktion mit Undo.
+
+Payload-Bytes liegen nicht im Manifest, sondern später im ZIP unter dem
+jeweiligen Pfad. Der M01-Parser prüft keine Include-, HTML- oder CSS-Inhalte.
+Eine noch zu korrigierende Inhaltsreferenz macht daher nicht das Manifest
+ungültig. Fehlende tatsächliche Archiv-Objekte werden dagegen in M02 geprüft.
+
+## Kanonische Objektpfade
+
+- Relative Dateipfade mit `/` als Trenner; keine absoluten Pfade, Backslashes,
+  Doppelpunkte, leeren Komponenten, `.`- oder `..`-Komponenten.
+- Keine Kontrollzeichen oder ungültigen Unicode-Surrogatfolgen.
+- `manifest.json` auf Wurzelebene ist reserviert, auch als Elternkomponente.
+  `data/manifest.json` ist ein zulässiger Objektname.
+- Kein doppelter Pfad und kein Objekt, das zugleich Verzeichnis eines anderen
+  Objekts wäre: `data` und `data/file.txt` sind nicht gleichzeitig zulässig.
+- Unicode und Leerzeichen bleiben unverändert. Es erfolgt keine automatische
+  Unicode-Normalisierung oder Groß-/Kleinschreibungsanpassung. Pfade sind
+  innerhalb des Bestands exakt und case-sensitive.
+
+Dies sind Regeln für virtuelle Archivpfade. Sie garantieren nicht, dass jeder
+Name auf jedem Host-Dateisystem exportiert werden kann. Windows ist unverifiziert.
+
+## Relative Verweise
+
+`InternalPath::resolve` bekommt einen gültigen Ursprungs-Objektpfad und einen
+bereits URL-dekodierten Referenzpfad. URL-Schema, Query und Fragment werden
+später im URL-/Vieweradapter getrennt; die Pfadfunktion dekodiert nicht nochmals.
+Zeichen wie `#`, `?` und `%` können im tatsächlichen Objektnamen vorkommen.
+
+Der Ausgangspunkt ist das Verzeichnis des Ursprungsobjekts. In Referenzen sind
+`.` und `..` zulässig, solange sie innerhalb des Bestands bleiben. Ein leeres
+Pfadstück der URL bezeichnet das Ursprungsobjekt selbst, etwa bei einem
+Ankerlink. Ein Ergebnis, das ein Verzeichnis oder den reservierten Manifestpfad
+bezeichnen würde, ist kein gültiges Objektziel.
+
+Beispiele:
+
+| Ursprung | Referenzpfad | Ergebnis |
+| --- | --- | --- |
+| chapters/start.txt | next.txt | chapters/next.txt |
+| chapters/start.txt | ../images/tree.png | images/tree.png |
+| start.txt | ./chapters/../next.txt | next.txt |
+| start.txt | ../outside.txt | Fehler: außerhalb des Bestands |
+
+Der Resolver prüft Pfadsemantik, nicht Existenz oder Include-Zyklen. Diese
+Prüfungen folgen im Archivadapter beziehungsweise Composer.
+
+## Grenzen
+
+Die Grenzen stehen zentral in `src/multidocument/documentlimits.h`.
+Es gibt keine stille Kürzung.
+
+| Größe | Obergrenze einschließlich Grenzwert |
+| --- | --- |
+| Manifest als UTF-8-Bytes, inklusive übergebenem JSON-Whitespace | 1 MiB |
+| Objektanzahl | 4096 |
+| Einzelner Pfad oder übergebener Referenzpfad als UTF-8 | 1024 Bytes |
+| Daten eines einzelnen Objekts | 64 MiB |
+| Summe aller Objektdaten | 256 MiB |
+
+Grenzen gelten gemeinsam: Nicht jede Kombination aus maximaler Pfadlänge und
+maximaler Objektzahl passt in das Manifestbudget.
+`Manifest::validate` prüft die Metadatenregeln;
+`toJson`/`fromJson` prüfen zusätzlich das Manifest-Bytebudget.
+`MultiDocument::validate` prüft serialisierbare Metadaten und Payloadbudgets.
+Die Zahlen sind Implementierungsgrenzen dieser Stufe, keine zusätzlichen
+Speicherformate oder Serialisierungsvorgaben für Binärdaten.
+
+Parsing, Serialisierung und Modelländerungen lassen ihre Ausgabe beziehungsweise
+den bestehenden Bestand bei Fehlern unverändert. Das Wertmodell liefert nur
+konstante Objektzugriffe. Objektzeiger gelten bis zur nächsten Mutation;
+langfristige Zuordnungen verwenden IDs.
+
+## Bewusst noch nicht Bestandteil von M01
+
+Archiv-I/O, Inhalte laden, Dateiaktions-Undo, Clean-/Dirty-Verwaltung,
+QTextDocument-Sitzungen, neue Fenster-Actions und Views bleiben ihren folgenden
+Etappen vorbehalten. Vorhandene Dateiinhalte werden durch M01 nicht geöffnet
+oder verändert.

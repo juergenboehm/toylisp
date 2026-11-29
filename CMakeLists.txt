@@ -5,7 +5,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
-find_package(Qt5 5.12 REQUIRED COMPONENTS Widgets Network)
+find_package(Qt5 5.15.13 REQUIRED COMPONENTS Widgets Network)
+include(cmake/QuaZip.cmake)
+add_library(toylisp_multidocument
+        src/multidocument/documentobject.cpp
+        src/multidocument/internalpath.cpp
+        src/multidocument/manifest.cpp
+        src/multidocument/multidocument.cpp)
+target_include_directories(toylisp_multidocument PUBLIC src)
+target_link_libraries(toylisp_multidocument PUBLIC Qt5::Core)
+set_target_properties(toylisp_multidocument PROPERTIES AUTOMOC OFF AUTORCC OFF)
 add_library(toylisp_core
         src/evaluators/evaluator.cpp
         src/evaluators/arith/arithmeticevaluator.cpp)
@@ -50,7 +59,11 @@ if (BUILD_TESTING)
         add_test(NAME toylisp_sanskrit_macro_tests
                 COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/sanskritmacrotests.py)
     endif ()
-    find_package(Qt5 5.12 REQUIRED COMPONENTS Test)
+    find_package(Qt5 5.15.13 REQUIRED COMPONENTS Test)
+    add_executable(toylisp_multidocument_tests tests/multidocumenttests.cpp)
+    target_link_libraries(toylisp_multidocument_tests PRIVATE
+            toylisp_multidocument toylisp_zip Qt5::Test)
+    add_test(NAME toylisp_multidocument_tests COMMAND toylisp_multidocument_tests)
     add_executable(toylisp_tests tests/tests.cpp)
     target_link_libraries(toylisp_tests PRIVATE toylisp_ui Qt5::Test)
     add_test(NAME toylisp_tests COMMAND toylisp_tests)

@@ -7,6 +7,15 @@ but a Windows build has not yet been verified.
 A short German introduction for Sanskrit students, including Python macros and
 Linux build instructions, is available in [toylisp.md](toylisp.md).
 
+The ZIP-based MultiDocument editor is specified in German under
+[docs/multidocument/](docs/multidocument/README.md), with a staged
+[implementation plan](docs/multidocument/implementation-plan.md) and
+[test plan](docs/multidocument/test-plan.md). M01 is implemented: a QtCore-only
+model, version-1 manifest validation, canonical internal paths and focused tests.
+The [format contract](docs/multidocument/format-v1.md) and
+[dependency setup](docs/multidocument/dependencies.md) describe the foundation.
+ZIP I/O, MultiDocument editing and views remain planned.
+
 ## Current capabilities
 
 - File, Edit, View, Actions, Sanskrit and Macros menus; bundled New, Open and Save toolbar icons.
@@ -468,21 +477,30 @@ will have separate environments, with overrides using the same shared session.
 
 ## Build and run
 
-The application requires CMake 3.16+, a C++17 compiler, Qt 5.12+ with
-Widgets/Network, and Qt Test when tests are enabled. Install utf8proc
+The application requires CMake 3.16+, a C++17 compiler, Qt 5.15.13+ with
+Widgets/Network, QuaZip 1.4+ for Qt5, and Qt Test when tests are enabled.
+QuaZip needs zlib development files. Install utf8proc
 development files, for example `libutf8proc-dev` and `pkg-config` on Ubuntu.
 CMake finds utf8proc through its CMake package or the `libutf8proc`
 pkg-config module. Add a custom installation prefix to `CMAKE_PREFIX_PATH`
-when needed. The verified development toolchain includes CMake 3.28.3, GCC 13.3,
-Qt 5.15.2 and Qt 5.15.13 on Linux. HTTPS also requires a TLS runtime compatible
+when needed. The current verified development toolchain uses CMake 3.28.3,
+GCC 13.3, Qt 5.15.13 and QuaZip 1.7.2 on Linux. Earlier revisions also used
+Qt 5.15.2; it is below the current minimum. HTTPS requires a TLS runtime compatible
 with the Qt build and a working certificate store. Qt's SVG image plugin is
 needed for toolbar icons.
+
+QuaZip is discovered through its `QuaZip-Qt5` CMake package; builds never
+download it automatically. On this machine it is installed locally in the
+ignored `build/dependencies/quazip-qt5` directory. See the
+[setup instructions](docs/multidocument/dependencies.md) before configuring a
+fresh checkout or after deleting that directory.
 
 On the current development machine:
 
 ```bash
 cmake -S . -B build \
-  -DCMAKE_PREFIX_PATH=/home/juergen/Qt/Qt5.15.13 \
+  -DCMAKE_PREFIX_PATH="/home/juergen/Qt/Qt5.15.13;$PWD/build/dependencies/quazip-qt5" \
+  -DZLIB_ROOT=/home/juergen/Qt/BuildDependencies/Qt5.15.13/usr \
   -DCMAKE_BUILD_TYPE=Debug \
   -DBUILD_TESTING=ON
 cmake --build build
@@ -528,7 +546,7 @@ For other profiles or projects, open **Settings → Build,
 Execution, Deployment → CMake**, select **Debug**, and add this to **CMake options**:
 
 ```text
--DCMAKE_PREFIX_PATH=/home/juergen/Qt/Qt5.15.13
+-DCMAKE_PREFIX_PATH="/home/juergen/Qt/Qt5.15.13;/home/juergen/projects/toylisp/build/dependencies/quazip-qt5" -DZLIB_ROOT=/home/juergen/Qt/BuildDependencies/Qt5.15.13/usr
 ```
 
 Use **Tools → CMake → Reset Cache and Reload Project** after changing Qt kits,
@@ -538,7 +556,8 @@ the command line, retain other settings while clearing just those entries with:
 
 ```bash
 cmake -S . -B cmake-build-debug -U 'Qt5*' \
-  -DCMAKE_PREFIX_PATH=/home/juergen/Qt/Qt5.15.13
+  -DCMAKE_PREFIX_PATH="/home/juergen/Qt/Qt5.15.13;$PWD/build/dependencies/quazip-qt5" \
+  -DZLIB_ROOT=/home/juergen/Qt/BuildDependencies/Qt5.15.13/usr
 cmake --build cmake-build-debug
 ```
 
@@ -552,6 +571,14 @@ leaves it available for this and other projects. See
 ```bash
 ctest --test-dir build --output-on-failure
 ```
+
+`toylisp_multidocument_tests` uses QCoreApplication, without QtGui/Widgets.
+It covers M01/F01–F03: initial objects, stable IDs, selection/rename invariants,
+transactional manifest parsing and model changes, format/type/selection errors,
+Unicode paths, relative resolution, file/directory collisions and size limits.
+Its QuaZip smoke check verifies the discovered Qt5 dependency without archive I/O.
+The format and remaining planned tests are documented under
+[docs/multidocument/](docs/multidocument/README.md).
 
 CTest sets `QT_QPA_PLATFORM=offscreen`, so tests need no display server. Tests
 cover arithmetic, malformed input, transactional variables, shared sessions,

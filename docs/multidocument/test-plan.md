@@ -1,0 +1,258 @@
+# MultiDocument: Testplan und Abnahme
+
+Stand: 29. November 2026. F01–F03 sind mit M01 implementiert und ausgeführt.
+Die weiteren Prüffälle bleiben ein Plan für die folgenden Etappen.
+
+- Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
+- Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
+
+## 1. Testaufteilung
+
+Modell-/Archivtests sollen ohne Widgets laufen. Kompositions- und Formatierungstests
+prüfen sowohl die logische Ausgabe als auch ausgewählte tatsächliche
+QTextDocument-Eigenschaften. Qt-Test-Integration prüft Actions, Fokus,
+Objektlebensdauer, Jobs und Dialoge mit dem Offscreen-Backend.
+
+Targetgruppen und aktueller Stand:
+
+| Gruppe | Inhalt |
+| --- | --- |
+| `toylisp_multidocument_tests` | M01 implementiert: Modell, Manifest, Pfade und Grenzen; Archiv/Dateiaktionshistorie folgen. |
+| `toylisp_multidocument_render_tests` | Geplant: Sprachkontexte, Includes, Ressourcen, CSS, Verse und Build-Verträge |
+| `toylisp_multidocument_ui_tests` | Geplant: gemischte Tabs, Subeditoren, Medien, Navigation und lokale Zustände |
+
+Die endgültige Aufteilung darf den technischen Abhängigkeiten folgen. Entscheidend
+sind überprüfbares Verhalten und die folgenden Fall-IDs, nicht ein Target je Klasse.
+Zusätzliche Testklassen erhalten Deklarationen in .h und Methoden in .cpp gemäß
+AGENTS.md.
+
+Alle automatischen Tests sind offline. Externe Links verwenden einen
+Aufzeichnungs-/Fake-Öffnungsdienst. Provider, Makros und Fehlerfälle verwenden
+vorhandene Fixtures, lokale Server oder Fake-Dienste; keine echten API-Aufrufe.
+QSettings, Archive und Exporte liegen in isolierten temporären Verzeichnissen.
+Der Benutzerbestand und dessen Einstellungen werden nicht verändert.
+
+Build und Tests der Erweiterung setzen Qt 5.15.13 voraus. Markdown-Prüfungen
+verwenden dessen native Unterstützung; ein Testpfad für Qt 5.12 oder einen
+alternativen Markdown-Parser ist nicht Teil des Plans.
+
+## 2. Prüffälle
+
+Die Tabellen beschreiben jeweils Setup und erwartetes beobachtbares Ergebnis.
+Sie sind keine Aufforderung, Implementierungsdetails nachzubauen.
+
+### Format und Modell — MD-01, MD-03, MD-04
+
+**M01-Nachweis:** F01–F03 sind in `tests/multidocumenttests.h/.cpp` umgesetzt:
+92 bestandene Qt-Testprüfungen einschließlich datengetriebener Grenz-/Fehlerfälle.
+Die Suite läuft mit QCoreApplication und verlinkt weder QtGui noch QtWidgets.
+Ein QuaZip-Smoke-Test prüft die installierte Qt5-Abhängigkeit ohne Archiv-I/O.
+Der Konfigurationsfehler bei absichtlich deaktivierter QuaZip-Paketsuche wurde
+zusätzlich geprüft.
+
+| ID | Prüffall |
+| --- | --- |
+| F01 | Neuer Bestand enthält main.txt/style.css und die korrekten Auswahlen. Identität bleibt beim Umbenennen erhalten; Auswahl eines Objekts verändert keinen Inhalt. |
+| F02 | Formatkennung, Version, eindeutige IDs/Pfade und notwendige Felder prüfen. Ungültiges Manifest wird vor Bestandsübernahme zurückgewiesen. Ein noch unvollständiger bearbeitbarer Bestand bleibt speicherbar; Inhaltsreferenzfehler werden erst beim Build behandelt. |
+| F03 | Unicode, Leerzeichen, Unterverzeichnisse und innerhalb des Archivs gültiges ../ funktionieren. Doppelte/mehrdeutige Archivpfade, absolute Ausbruchspfade und Verweise außerhalb des Bestands werden erklärt zurückgewiesen. |
+
+### Archive und Erhaltung vorhandener Dateien — MD-03, MD-04
+
+| ID | Prüffall |
+| --- | --- |
+| A01 | Roundtrip mit UTF-8-Text, CRLF-Text, HTML, CSS, PNG, Audio und unbekannten Binärdaten. Inhalte, relevante Metadaten, Pfade und Auswahlen bleiben erhalten; unbearbeitete Binärdaten bytegenau. |
+| A02 | Nicht-ZIP, ZIP ohne Manifest, beschädigtes/trunkiertes ZIP, defekte Einträge und unbekannte Version melden. Ein zuvor geöffneter Bestand und seine Undo-Historien bleiben unverändert. |
+| A03 | Fehler bei temporärem Schreiben, ZIP-Abschluss und atomarem Commit gezielt injizieren. Die vorhandene Zieldatei bleibt bytegleich, Bearbeitungen bleiben verfügbar, der Speicherstatus wird nicht fälschlich sauber. Kein direkter Schreib-Fallback. |
+| A04 | Speichern unter erfolgreich/abgebrochen/fehlgeschlagen. Erst Erfolg ändert den gültigen Archivpfad; ursprüngliche Datei und Bestandsinhalt werden nicht versehentlich überschrieben oder neu geladen. |
+| A05 | Export verwendet aktuellen, gegebenenfalls ungespeicherten Inhalt. Erfolg ändert den Archiv-Dirty-Zustand nicht; ein Exportfehler erhält eine bestehende Zieldatei. |
+| A06 | Mit QuaZip geschriebene Datei zusätzlich mit einem unabhängigen ZIP-Leser öffnen und Einträge vergleichen, etwa Python-stdlib zipfile, wenn verfügbar. Normale ZIP-Dateien erzeugen keine proprietären äußeren Container. |
+
+Schreibfehler werden über einen testbaren I/O-Vertrag erzeugt, nicht allein über
+chmod-Annahmen, die unter anderen Benutzerrechten unzuverlässig sind.
+Die in M01 festgelegten [Größenlimits](format-v1.md) werden an den Grenzen
+geprüft; keine unbemerkte Inhaltskürzung. Ihre Durchsetzung beim tatsächlichen
+Archivlesen folgt in M02.
+
+### Dateiaktionshistorie und Speicherstatus — MD-04, MD-14
+
+| ID | Prüffall |
+| --- | --- |
+| U01 | Neue Datei und Mehrfachimport mit Undo/Redo. Namenskonflikte: anderer Name, Ersetzen, Abbrechen. Abbruch verändert weder Bestand noch Historie; ein neuer Schritt verwirft nur den Datei-Redo-Zweig. |
+| U02 | Umbenennen eines offenen Objekts, auch des Hauptdokuments. Editor und Identität bleiben erhalten, Quellverweise bleiben unverändert. Undo stellt Namen und vorherige Erreichbarkeit wieder her. |
+| U03 | Ungespeicherten Text mit vorhandener Text-Undo-/Redo-Historie löschen, Datei-Undo und Datei-Redo ausführen. Wiederhergestellter Inhalt und Text-Historie bleiben benutzbar; keine Wiederbelebung alter Jobs. |
+| U04 | Bild und Text ersetzen, auch bei ungespeichertem Text. Datei-Undo/Redo stellt den passenden vorherigen/nachfolgenden Inhalt samt Objektsitzung wieder her. Andere Objekte bleiben unverändert. |
+| U05 | Hauptdokument-/CSS-Auswahl ändern und rückgängig machen. Löschen eines ausgewählten Objekts und Wiederherstellen erhalten die passende Auswahl beziehungsweise einen erklärten fehlenden Einstieg. |
+| U06 | Struktur- und Textänderungen in mehreren Objekten mit Speichern, Text-Undo und Datei-Undo verschachteln. Gemeinsamer Dirty-Zustand stimmt mit dem gesicherten Bestand überein; Speichern löscht keine Historie. |
+
+### Subeditoren und verzögerte Jobs — MD-05, MD-06
+
+| ID | Prüffall |
+| --- | --- |
+| E01 | Einfache Tabs und Subeditoren teilen Evaluatorumgebungen und denselben MacroService. Interpreterwechsel, Restart und Aktivitätszählung erfassen auch verborgene Subeditoren. Vorhandene Queue-Limits bleiben wirksam. |
+| E02 | Globale Makro-, Clipboard-, Suchen/Ersetzen-, Zoom-, Wrap- und Text-Undo-Actions treffen nur den sichtbaren aktiven Texteditor. Ein View bearbeitet nie die Auswahl des zuletzt sichtbaren Subeditors. |
+| E03 | Verzögertes Ergebnis nach Wechsel zu anderem Objekt/View/äußerem Tab, nach Umbenennen sowie nach Löschen, Ersetzen und Schließen prüfen. Nur der weiterhin gültige Ursprungsbereich erhält ein Ergebnis; abgebrochene Jobs werden durch Undo nicht erneut ausgeführt. |
+| E04 | Öffnen, Komponieren, Refresh, Navigation und Zustandswiederherstellung mit gezählten Fake-Evaluatoren/Provider-/Makroaufrufen prüfen. Alle Zähler bleiben dabei unverändert. |
+| E05 | Subeditorwechsel erhält Text, Cursor/Auswahl, Zoom, Wrap, Modifiziert-Zustand und beide Text-Historien. Spätes Ergebnis bewegt den Benutzerfokus nicht zurück. Save-/Close-Dialoge werden nicht von alten Jobs nachträglich unterlaufen. |
+
+### Fenster und Actions — MD-04, MD-05, MD-14
+
+| ID | Prüffall |
+| --- | --- |
+| G01 | Mehrere einfache und zusammengesetzte Tabs öffnen, wechseln und schließen. Globale Datei-Actions, Titel, Dirty-Markierung, Dateipfad und Zähler beziehen sich auf das richtige äußere Dokument. |
+| G02 | Vorhandene einfache Texttabs behalten Datei-, Undo-, Wrap-, Zoom- und Schließverhalten. In ihnen sind neue Back-/Forward-Actions deaktiviert. Keine zusätzliche gespeicherte Zoom-/Wrap-Präferenz. |
+| G03 | Gesamtes MultiDocument mit Save/Discard/Cancel schließen, einschließlich mehrerer geänderter Objekte und laufender Jobs. Cancel erhält das Dokument; gescheitertes Speichern verhindert dessen Schließen. |
+| G04 | Datei-Undo-/Redo-Buttons sind lokal, tragen die vereinbarten Namen/Tooltips und korrekten Enabled-Zustände. Shortcutlisten sind leer. Ctrl+Z im Text verändert nur Text; Ctrl+Z in der Dateiansicht löst kein Datei-Undo aus. |
+| G05 | Dateiliste, Objektwahl, Hauptdokumentmarkierung, Kontextmenü und Toolbar benutzen dieselben Ziele. Bei schmalem Fenster sind Aktionen über den Überlauf erreichbar; globale Navigation und lokales Datei-Undo sind unterscheidbar. |
+
+### Textsprache und literale Bereiche — MD-07
+
+| ID | Prüffall |
+| --- | --- |
+| P01 | Im Textmodus Leerzeilen zu Absätzen, einzelne LF zu Leerraum und langer Text zu visuellen Umbrüchen. In HTML keine zusätzliche Absatzautomatik; vorhandene Block-/Inline-Tags nicht doppelt einpacken. Quelle und Undo bleiben unverändert. |
+| P02 | Devanagari-Absätze mit neutralen Satzzeichen/Ziffern erhalten die passende Klasse; gemischte Buchstaben und reine Satzzeichen nicht. Finale Virama und Vokallängen bleiben exakt erhalten. |
+| P03 | lines erhält explizite LF, erlaubt zusätzlichen Umbruch überlanger Zeilen und verwendet die CSS-Schrift. Gleichartige gewöhnliche Absätze behalten ihren normalen Fließtextumbruch. |
+| P04 | Nur markierte Markdown-Bereiche verarbeiten: Überschriften, Listen, Tabellen, Hervorhebung, Links und Code. Unmarkiertes Markdown sowie mathematische LaTeX-Schreibweise nicht still als neue Sprache interpretieren. |
+| P05 | HTML mit Klassen, IDs, Bildern, Links, Tabellen und Inline-Styles durchreichen. Keine eigene Sanitizer-Whitelist. Tatsächliche unterstützte Qt-Formatierung anhand stabiler Dokumenteigenschaften prüfen. |
+| P06 | Fehlende Endtags und Include-Pflichtattribute melden mit richtiger Ursprungszeile. Escapete Tags, Markdown-Inline-/Blockcode und HTML-pre/code bleiben literal; ihre scheinbaren Includes laden nichts. |
+
+Umbruchprüfungen verwenden reale Dokumentbreiten und Layoutzeilen statt
+plattformabhängiger Vollbild-Pixelgleichheit. Parserprüfungen allein beweisen
+keinen korrekten QTextBrowser-Umbruch.
+
+### Includes und Ressourcen — MD-08
+
+| ID | Prüffall |
+| --- | --- |
+| I01 | Verschachtelte Includes aus Unterverzeichnissen; Text/HTML-Modi, Bilder, Links und CSS-URLs relativ zu ihren jeweiligen Ursprungsobjekten. Leerzeichen/Unicode/URL-Kodierung und Fragmente korrekt auflösen. |
+| I02 | Direkter und indirekter Include-Zyklus mit nachvollziehbarer Kette; wiederholtes Include in unabhängigen Zweigen erlaubt. Gegenseitige normale Links führen zu keinem Include-Zyklus. |
+| I03 | Fehlendes Include, Bild, ausgewähltes CSS, CSS-Ressource oder internes Dateilinkziel verhindern Veröffentlichung des Kandidaten und melden die Referenz. Kein Rückgriff auf gleichnamige Dateien im Host-Arbeitsverzeichnis. |
+| I04 | Mehrere Bestände mit gleichen internen Namen gleichzeitig anzeigen. Ressourcen und CSS dürfen nicht zwischen Archiven verwechselt werden; Daten bleiben nach Kandidatenveröffentlichung gültig. |
+| I05 | Referenziertes Objekt umbenennen/löschen: kein automatisches Umschreiben der Quelle, Buildfehler. Nach Korrektur der Quelle oder Datei-Undo funktioniert der nächste Build wieder. |
+
+### Vorhandene Verse und Auswertungsblöcke — MD-09
+
+| ID | Prüffall |
+| --- | --- |
+| V01 | Aufgezeichnete C++- und Python-Verse-Ausgaben mit Padapāṭha, Grammatik und MW/PWG: horizontale Wortfolgen, vollständige ausgegebene Bedeutungen in vertikaler Tabelle. Semikolons innerhalb einer Glosse nicht als neue Wörterbucheinträge missdeuten. |
+| V02 | Wiederholte Wörter, deduplizierte Lemmata, Kompositateile und Unspecified/_ behalten Reihenfolge und vorhandene Zuordnung. Keine erfundenen Kurz-/Satzübersetzungen. Unterschiedliche Zeilenumbrüche beider horizontaler Absätze sind zulässig. |
+| V03 | Teilergebnisse, fehlende Glossen, Hinweise und zusätzliche Diagnosen bleiben lesbar. Nicht vollständig strukturierbare Daten erhalten einen verständlichen Text-Fallback statt Inhaltsverlust. |
+| V04 | Auswertungsmarker verbergen, Eingabe/Ergebnis erhalten und bestehende nächste-Input-Grenze respektieren. Marker in Codebeispielen bleiben sichtbar; unvollständige Blöcke vernichten keine nachfolgenden Absätze. |
+
+### CSS und Qt-Diagnosen — MD-10
+
+| ID | Prüffall |
+| --- | --- |
+| C01 | Gleichrangige Regeln aus style.css haben durch die Einbringungsreihenfolge Vorrang. Spezifischere/Inline-Angaben behandelt Qt; kein zusätzliches globales Erzwingen. An realen Zeichen-/Blockformaten prüfen. |
+| C02 | CSS-Bearbeitung und Datei-Undo aktualisieren nach erneutem Build auch schon angezeigte Inhalte. Relative CSS-Ressourcen behalten ihre Herkunft. |
+| C03 | Unerwartetes Layout/ignorierte CSS-Angaben sind allein kein harter Buildfehler. Vorhandene Qt-Warnungen können angezeigt werden; es wird kein vollständiges Konfliktprotokoll erwartet. Die Weiterleitung erzeugt keine rekursive Logschleife. |
+
+### Aktualisierung und Fehlerzustände — MD-11
+
+| ID | Prüffall |
+| --- | --- |
+| R01 | Erstaufruf erzeugt einen View, Folgeaufruf verwendet ihn wieder. Ungespeicherte Text-/CSS-/Bildänderungen erscheinen, ohne Quellen, Auswahl, Undo oder Speicherstatus durch den Build zu verändern. |
+| R02 | Fehler nach vorherigem Erfolg erhält das letzte gute Ergebnis mit Veraltet-Markierung. Fehler beim ersten Build zeigt einen brauchbaren Fehlerzustand. Erfolgreiche Reparatur entfernt den Fehlerzustand. |
+| R03 | Verborgener View wartet; sichtbarer View bündelt schnelle Änderungen. Anzeigen eines veralteten Views und ausdrückliches Aktualisieren bauen neu. Zoom/Scroll und reine Subeditorwechsel verursachen keinen inhaltlichen Neuaufbau. |
+| R04 | Veralteter Build-Kandidat nach neuer Bestandsrevision wird verworfen. Ein spät eintreffendes Editor-Ergebnis löst den passenden neuen Build aus, keinen Makro-/Provider-Neuaufruf. |
+| R05 | Aktualisierung erhält möglichst Ansichtsziel/Leseposition und lenkt den Fokus nicht auf einen anderen Subeditor. Fehlerausgabe benennt den richtigen Bestand und, soweit bekannt, Objekt und Quellzeile. |
+
+Asynchrone Assertions warten auf Signale/Zustände, nicht auf starre lange Sleeps.
+Es gibt keine Timing-Pass/Fail-Schwellen für normale Maschinenlast.
+
+### Medien und übrige Dateien — MD-13
+
+| ID | Prüffall |
+| --- | --- |
+| B01 | Bild aus der Dateiansicht und als eingebettete Ressource anzeigen. Ersetzen und Datei-Undo aktualisieren beide Darstellungen. |
+| B02 | Defekte oder nicht darstellbare Bilddaten verständlich melden; der gespeicherte Objektinhalt bleibt erhalten und exportierbar. |
+| B03 | Audio und unbekannte Typen verwalten/exportieren, ohne Abspielen oder neue Multimedia-Pflichtabhängigkeit. Binärinhalte bleiben bytegleich. |
+
+### Navigation — MD-12
+
+| ID | Prüffall |
+| --- | --- |
+| N01 | Anker, anderes Text-/HTML-Objekt, Bild und Audio-/sonstiges Dateiziel erreichen die vereinbarten Ansichten. Objekt bearbeiten ist gesondert erreichbar; Hauptdokumentauswahl bleibt unverändert. |
+| N02 | Zurück/Vorwärts erhält Ziel-/Scrollzustände und bleibt je MultiDocument getrennt. Neuer Link nach Zurück verwirft den Vorwärtszweig; Subeditorwechsel und Refresh erzeugen keine Einträge. |
+| N03 | Externe Webseiten werden an den injizierten Browser-Öffnungsdienst übergeben. Rendering allein öffnet keine Webseite und führt keine externen Aufrufe aus. |
+| N04 | Interne Links aus eingebundenen Dokumenten mit Unterpfad, Unicode und Fragment springen zum richtigen Ziel. Zum Hauptdokument verwendet die aktuelle Markierung statt des letzten Linkziels. |
+| N05 | Zwischenzeitlich gelöschtes/umbenanntes Verlaufsziel verursacht eine verständliche Meldung, keinen Crash und keine fremde Ansicht. Reparatur/Undo macht das Ziel wieder erreichbar. |
+
+### Lokaler Darstellungsstand — MD-15
+
+| ID | Prüffall |
+| --- | --- |
+| S01 | Nach Save/Close/Reopen aktives Objekt/View, Auswahl, Cursor, Scroll, Zoom und Wrap wiederherstellen. Mehrere Archive und gleiche interne Namen bleiben getrennt. |
+| S02 | Nur scrollen/zoomen/navigieren und schließen: Archiv-Hash unverändert, kein Dirty-Status und keine Speicheraufforderung allein deswegen. |
+| S03 | Nach Discard, entfernten Objekten oder veralteten/defekten lokalen Daten brauchbare Rückfallansicht und gültige Positionen. Ungespeicherter Inhalt wird nicht aus dem Anzeigezustand rekonstruiert. |
+| S04 | Speichern unter und späteres Öffnen verwenden eine nachvollziehbare lokale Zuordnung. Undo/Redo und Interpreter-/Jobzustände beginnen nach erneutem Öffnen frisch; einfache Texttabs behalten ihre bisherigen Defaults. |
+
+### Zusammenhängende Abnahme — MD-01 bis MD-16
+
+| ID | Prüffall |
+| --- | --- |
+| X01 | Neuen Bestand erzeugen; Texte, HTML, CSS, Bild, Audio importieren; Konflikt behandeln; Hauptdokument wählen; Include/Verse anzeigen; bearbeiten, ersetzen, löschen und Datei-Undo nutzen; Links besuchen; speichern, schließen und wieder öffnen. Inhalte und letzter verfügbarer Darstellungsstand stimmen. |
+| X02 | Während dieser Abläufe parallele einfache Texttabs mit vorhandenen Makros/Evaluatoren verwenden. Anschließend vollständige bisherige Suite und Qt-freie Sanskrit-Suite ausführen. |
+
+## 3. Fixtures
+
+Geplanter Ort: `tests/fixtures/multidocument/`.
+
+- Kleine gemischte Textdatei mit Prosa, Devanagari, zwei Verszeilen,
+  explizitem Markdown, literalen Tags und einem vorhandenen Auswertungsblock.
+- HTML-Hauptdokument mit Block-/Inline-Tags, Klassen, Anker und Links.
+- Haupt-/Hilfsdateien in Unterordnern mit unterschiedlichen relativen Basen,
+  wiederverwendetem Include und separaten Zyklus-/Fehlerfällen.
+- Kurze MW-/PWG-Verse-Ergebnisse aus vorhandenen Offline-Daten; keine neuen
+  Providerkontakte zur Fixture-Erzeugung.
+- Zwei kleine Bilder mit deutlich unterschiedlichem Inhalt, Audio-/Binärbytes
+  und CSS mit klar prüfbaren Formateigenschaften.
+- Archivfälle mit gültigem, fehlendem, beschädigtem und zukünftigem Manifest.
+  Große/defekte Archive möglichst aus kleinen kontrollierten Testdaten erzeugen.
+
+Die beiden privaten Anschauungsdateien aus der Spezifikation sind keine
+Testabhängigkeiten. Falls eine manuelle Sichtprüfung mit ihnen erfolgt, werden
+sie nur gelesen oder als Kopien in einen temporären Bestand importiert.
+Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
+
+## 4. Vorhandene Build- und Testkommandos
+
+Diese Kommandos existieren bereits. M01 hat sein Testtarget in CTest registriert;
+weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
+Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
+
+```bash
+cmake -S . -B build -DCMAKE_PREFIX_PATH="/home/juergen/Qt/Qt5.15.13;$PWD/build/dependencies/quazip-qt5" -DZLIB_ROOT=/home/juergen/Qt/BuildDependencies/Qt5.15.13/usr -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+cmake -S src/sanskrit -B build/sanskrit-core -DBUILD_TESTING=ON
+cmake --build build/sanskrit-core
+ctest --test-dir build/sanskrit-core --output-on-failure
+git diff --check
+```
+
+Der Qt-Pfad ist Workstation-Setup, keine portable Projektabhängigkeit.
+CTest setzt für UI-Tests das Offscreen-Backend. Falls die Sandbox lokale
+TCP-Server oder atomare Saves/Settings blockiert, wird der betroffene Lauf
+außerhalb der Sandbox wiederholt; die Produktsemantik wird nicht abgeschwächt.
+Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
+
+## 5. Manuelle Desktop-Abnahme
+
+- Einfache und MultiDocument-Tabs, Save/Discard/Cancel und native Dateidialoge.
+- Lokale Actions bei breitem und schmalem Fenster; Überlauf, Tooltips, Icons und
+  klarer Unterschied zwischen Datei-Undo und Navigation.
+- Keine Datei-Undo-Shortcuts; Text-Undo und alle bisherigen Editoraktionen.
+- Gesamtansicht mit Prosa, Devanagari, lines, Markdown, Bildern und Verse-Tabelle;
+  Schrift, Abstände und Umbruch bei mehreren Fensterbreiten.
+- Fehlerzustand mit letzter guter Darstellung und nachvollziehbarer Output-Meldung.
+- Interne Text-/Bild-/Dateilinks sowie externer Browserstart nach bewusstem Klick.
+- Close/Reopen mit tatsächlichen Scrollpositionen, Zoom und ausgewähltem Subeditor.
+- Screenshots für die UI-Änderungen sichern. Pixelvergleiche ersetzen keine
+  Inhalts-/Zustandstests; Windows erst nach tatsächlichem Windows-Build behaupten.
+
+## 6. Nachweis je Etappe
+
+Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
+ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
+Der M01-Abschluss ist im [Umsetzungsplan](implementation-plan.md) protokolliert.
+Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

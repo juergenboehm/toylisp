@@ -28,6 +28,11 @@ editor remains planned.
   adapters, transliteration, and bundled Python dispatcher.
 - `src/evaluators/sanskrit/` contains ToyLisp's word and verse evaluator adapters.
 - `src/processes/` contains the reusable QtCore JSON-line child process channel.
+- `src/multidocument/` contains the implemented M01 QtCore-only value model,
+  version-1 manifest validation, canonical internal paths and limits.
+  Archive I/O and editor/view integration remain planned.
+- `cmake/QuaZip.cmake` discovers QuaZip for Qt5 and exposes the
+  `toylisp_zip` dependency target without network fallback.
 - `src/evaluators/test/` contains the development evaluator for local transliteration.
 - `src/lookups/` contains the reusable HTTP client.
 - `tests/` contains Qt Test and Qt-free Sanskrit coverage, Lisp500 C regressions
@@ -35,6 +40,9 @@ editor remains planned.
 - `resources/`: bundled toolbar SVG icons.
 - `README.md`: supported behavior, limitations, setup and commands.
 - `toylisp.md`: short German guide for Sanskrit students, with Python macros and Linux setup.
+- `docs/multidocument/`: agreed German specification, staged implementation plan
+  and test plan for the ZIP-based MultiDocument editor, plus its M01 format
+  contract/schema and dependency setup. M01 is implemented; later stages remain planned.
 
 Update README.md and this file with each relevant change in project progress,
 layout, commands or capabilities. Clearly distinguish implemented and planned work.
@@ -42,7 +50,13 @@ Preserve user changes already present in the working tree.
 
 ## Build, run and test
 
-Require CMake 3.16+, C++17, Qt 5.12+ Widgets/Network and Qt Test for testing.
+Require CMake 3.16+, C++17, Qt 5.15.13+ Widgets/Network, QuaZip 1.4+ for Qt5
+with zlib development files, and Qt Test for testing. QuaZip is found through
+the `QuaZip-Qt5` config package. The local QuaZip 1.7.2 build is installed
+under `build/dependencies/quazip-qt5`; see `docs/multidocument/dependencies.md`
+for manual setup, checksums and portable prefix instructions. Builds never
+download dependencies automatically. Deleting build/ removes this local QuaZip
+installation; the separate Qt kit remains available.
 Install the utf8proc development files and make the CMake package or
 `libutf8proc` pkg-config module discoverable. On Ubuntu use `libutf8proc-dev`
 and `pkg-config`. Include a custom installation prefix in `CMAKE_PREFIX_PATH`
@@ -61,7 +75,7 @@ with separate debug information. The older Qt 5.15.2 kit remains available,
 but expects OpenSSL 1.1 and cannot use this machine's OpenSSL 3 for HTTPS.
 
 ```bash
-cmake -S . -B build -DCMAKE_PREFIX_PATH=/home/juergen/Qt/Qt5.15.13 -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake -S . -B build -DCMAKE_PREFIX_PATH="/home/juergen/Qt/Qt5.15.13;$PWD/build/dependencies/quazip-qt5" -DZLIB_ROOT=/home/juergen/Qt/BuildDependencies/Qt5.15.13/usr -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
 cmake --build build
 ctest --test-dir build --output-on-failure
 ./build/toylisp
@@ -81,10 +95,12 @@ a compatible Qt development kit; the private installation is workstation setup,
 not a bundled project dependency.
 
 CLion's `cmake-build-debug` has a separate Qt cache and now also uses Qt 5.15.13.
-Keep `-DCMAKE_PREFIX_PATH=/home/juergen/Qt/Qt5.15.13` in its
-Debug profile's CMake options. After changing kits use Reset Cache and Reload
+Keep the Qt and QuaZip prefixes in its Debug profile's CMake options, plus the
+local ZLIB_ROOT when needed; see `docs/multidocument/dependencies.md`.
+After changing kits use Reset Cache and Reload
 Project, or clear only Qt discovery entries with `cmake -S . -B cmake-build-debug
--U 'Qt5*' -DCMAKE_PREFIX_PATH=/home/juergen/Qt/Qt5.15.13`.
+-U 'Qt5*' -DCMAKE_PREFIX_PATH="/home/juergen/Qt/Qt5.15.13;$PWD/build/dependencies/quazip-qt5"
+-DZLIB_ROOT=/home/juergen/Qt/BuildDependencies/Qt5.15.13/usr`.
 Rebuild the complete executable; changing runtime library paths alone does not
 replace the headers/libraries used to compile and link it. The private Qt kit
 stays available when ToyLisp build directories are cleaned. For command-line
@@ -112,6 +128,26 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ```
 
 ## Architecture and behavior
+
+MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
+implementation and test plans beside it. M01 is implemented and tested in
+`toylisp_multidocument_tests`; later stages are still planned. Consult these
+documents when that work is requested; documentation alone does not authorize
+starting implementation.
+Keep implemented and planned capabilities distinct. The agreed scope preserves
+simple editor tabs, reuses full Editor/evaluator/macro behavior in subeditors,
+and separates source data, derived views, file-action undo and locally persisted
+display state. Later agreed decisions there supersede earlier design ideas,
+notably normal Qt CSS resolution rather than an enforced stylesheet override.
+The extension assumes the available Qt 5.15.13 kit and native Qt Markdown;
+no Qt 5.12 compatibility layer or additional Markdown parser is required.
+The root CMake requirements now enforce that Qt minimum. Keep the model and
+manifest QtCore-only, with no dependency on widgets or on the existing
+`toylisp_core`. The archive implementation will use `toylisp_zip` in M02.
+Follow `docs/multidocument/format-v1.md` and the schema for IDs, reserved paths,
+selection types and limits. Failed parsing/mutations must preserve prior state.
+Existing simple-tab zoom/wrap defaults remain unchanged; persistence described
+in the plan applies to MultiDocument subeditors/views.
 
 Python text macros support selection replacement and evaluation blocks through the
 registered Macro evaluator (`==macro`, or the Macro global default). The evaluator

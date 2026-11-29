@@ -1,0 +1,355 @@
+# MultiDocument: Umsetzungsplan
+
+Stand: 29. November 2026. M01 ist abgeschlossen; M02 bis M14 sind offen.
+Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
+
+- Verbindlicher Funktionsumfang: [Spezifikation](README.md)
+- Zugehörige Testfälle: [Testplan](test-plan.md)
+
+## Arbeitsweise
+
+Etappen werden in der angegebenen Reihenfolge abgeschlossen. Jede Etappe ist ein
+eigenständig reviewbarer Änderungssatz mit klarer Abnahme; bei Bedarf besteht sie
+aus mehreren kleinen Commits. Eine Etappe ist fertig, wenn ihre gezielten Tests,
+die berührten vorhandenen Regressionen und ihre Dokumentationsanpassungen passen.
+Kein späterer UI-Schritt darf eine ungetestete Grundschicht nachträglich ersetzen.
+
+Vor jeder Etappe gelten die tatsächlichen AGENTS.md-Regeln und vorhandenen
+Benutzeränderungen. Tests und Dokumentation werden zusammen mit der jeweiligen
+Implementierung ergänzt. Die Testfälle dieses Plans sind Soll-Fälle, keine
+bereits ausgeführten Nachweise.
+
+## Vorgeschlagene technische Aufteilung
+
+Die Aufteilung beschreibt den technischen Zielzustand. Modell, Manifest und
+Pfade unter `src/multidocument/` sind mit M01 vorhanden; Archivadapter,
+Objektsitzungen, Composer und neue UI-Komponenten sind weiterhin vorgeschlagen:
+
+| Bereich | Vorgeschlagener Ort | Verantwortung |
+| --- | --- | --- |
+| Bestand und Manifest | `src/multidocument/` | Objektidentitäten, Pfade, Bytes, Versionierung, Referenzen, Speicherstatus |
+| Archivadapter | `src/multidocument/` | QuaZip lesen/schreiben, Fehler und atomarer Abschluss |
+| Text-/Objektsitzungen | `src/multidocument/` mit bei Bedarf eigener QtGui-Schicht | Autoritativer Textstand, Dokumentlebensdauer und Undo-Erhaltung |
+| Komposition | `src/multidocument/render/` | Eingabemodi, eigene Tags, Includes, Quellenzuordnung, Sanskrit-Formatierung |
+| Meta-Widget und Verwaltungsansicht | `src/ui/multidocument/` | Subeditoren, Dateiansicht, Bildansicht, lokale Actions |
+| Äußere Tabs | `src/ui/` | Gemeinsamer Vertrag für einfache Editor- und MultiDocument-Tabs |
+| Neue Regressionen | `tests/`, `tests/fixtures/multidocument/` | Kleine versionierte Offline-Fälle |
+
+Der bestehende `toylisp_core` bleibt QtCore-only. MultiDocument-Modell und
+Archivadapter benötigen keine Widgets. QTextDocument-bezogene Funktionen werden
+bei Bedarf in einer getrennten QtGui-Schicht gehalten. Widgets liegen weiterhin
+in der UI-Schicht. Sanskrit-Library, Prozesskanal und Provideradapter bekommen
+keine Abhängigkeit vom neuen Meta-Widget.
+
+### Lebensdauer und eindeutiger Textstand
+
+Ein Objekt hat genau einen autoritativen bearbeitbaren Textstand. Die
+Archivserialisierung und der Composer lesen diesen Stand, einschließlich
+ungespeicherter Änderungen. Eine zweite, veraltete Bytekopie darf ihn beim
+Speichern nicht überschreiben.
+
+Textdokumente gehören zu einer Objektsitzung mit einer Lebensdauer über den
+sichtbaren Editorwechsel hinaus. Ein Editor darf beim Umschalten nicht über
+`setPlainText` mit demselben Inhalt neu initialisiert werden: das würde Undo und
+weitere Zustände verlieren. Eine getrennte Sitzungsverwaltung muss ebenso
+Löschen/Ersetzen und Datei-Undo abbilden. QPlainTextEdit-spezifische Layoutdetails
+gehören zur Editor-Anbindung, nicht in das QtCore-Modell.
+
+Dateikommandos behalten entfernte beziehungsweise ersetzte Objektsitzungen so
+lange, wie sie für Undo/Redo benötigt werden. Ein wiederhergestellter Text bekommt
+seine vorherige Historie zurück. Die Abbruchmarkierung alter Jobs wird dabei
+nicht rückgängig gemacht.
+
+### Build und Ressourcen
+
+```text
+aktueller Bestand mit Revision
+    -> konsistenter Quell-/Ressourcen-Snapshot
+    -> Kontextparser und Include-Auflösung mit Quellenbezug
+    -> zusammengesetztes HTML, Styles und interne Ressourcen
+    -> neues, zunächst unsichtbares QTextDocument
+    -> bei Erfolg Veröffentlichung; bei Fehler altes Ergebnis behalten
+```
+
+Parser und Composer werden von der Editor-Ereignisbehandlung getrennt. Die
+vorhandene widget-unabhängige Blockerkennung wird nach Möglichkeit
+wiederverwendet; es entsteht keine zweite Auswertungssemantik. Eigene Tags
+brauchen kontextbewusste Erkennung, insbesondere für Codebereiche. Eine globale
+Regex-Ersetzung von Tags ist dafür ungeeignet.
+
+Jede Referenz behält ihren Ursprungsdateipfad, auch nach Includes und
+Markdown-Umwandlung. Eine interne URL-/Ressourcenauflösung verbindet den Viewer
+mit dem Objektbestand. Relative Verweise dürfen nicht erst nach dem Zusammenfügen
+pauschal gegen das Hauptdokument aufgelöst werden.
+
+Vor der Veröffentlichung werden benötigte Ressourcen und die tatsächliche
+Qt-Dokumenterzeugung geprüft. Von Qt spät angeforderte Bilder/Styles dürfen
+fehlende Dateien nicht still durch Platzhalter verdecken. Der Kandidat und seine
+Ressourcen bleiben nach Veröffentlichung ausreichend lange gültig.
+
+Für die erste Stufe genügt eine zusammenfassende, ereignisgesteuerte
+Aktualisierung; ein neuer Workerprozess ist nicht vorgesehen. Auch bei einer
+späteren asynchronen Komposition entscheidet die Bestandsrevision, welches
+Ergebnis noch veröffentlicht werden darf.
+
+## Etappen
+
+### M01 — Abhängigkeiten, Formatvertrag und Minimalmodell
+
+**Voraussetzung:** diese Spezifikation.
+
+**Änderung:** QuaZip passend zum Qt5-Kit in CMake entdecken und kapseln. Keine
+private Qt-API und keine automatische Netzinstallation beim normalen Build.
+Das JSON-Schema der Formatversion 1, stabile Objektidentitäten und kanonische
+Archivpfade festlegen. Ein Minimalmodell mit Hauptdokument-/CSS-Auswahl und
+neuem Bestand aus main.txt/style.css bereitstellen.
+
+Für die Erweiterung ist Qt 5.15.13 als verfügbare technische Grundlage
+festgelegt. M01 hat das CMake-Minimum auf 5.15.13 angehoben und die Anforderungen
+in README.md sowie AGENTS.md angepasst. Markdown verwendet später
+die native Qt-Unterstützung; eine zusätzliche Markdown-Bibliothek und eine
+Kompatibilitätsschicht für ältere Qt-Versionen sind nicht vorgesehen.
+
+**Abnahme:** Schema-/Pfadregeln und Abhängigkeiten sind dokumentiert; der
+bestehende Editor baut weiterhin. Ein Modell kann ohne Widgets erzeugt und
+serialisierbare Metadaten können validiert werden.
+
+**Tests:** F01–F03, bestehende Konfiguration und Kernregressionen.
+
+**Abgeschlossen am 29. November 2026:**
+
+- QtCore-only-Modell unter `src/multidocument/` mit main.txt/style.css,
+  stabilen IDs und transaktionalen Minimaländerungen.
+- [Formatvertrag Version 1](format-v1.md), [JSON-Schema](manifest-v1.schema.json)
+  und zentrale Grenzen; Manifest-Parsing/Serialisierung ohne Archiv-I/O.
+- [QuaZip-Einrichtung](dependencies.md), Dependency-Target `toylisp_zip`
+  und verständlicher Konfigurationsfehler bei fehlendem Paket.
+- `toylisp_multidocument_tests`: F01–F03 mit 92 bestandenen Qt-Testprüfungen;
+  QCoreApplication ohne QtGui-/Widgets-Verknüpfung.
+- Konfiguration und vollständiger Build in `build` und `cmake-build-debug`
+  mit Qt 5.15.13 und lokalem QuaZip 1.7.2 erfolgreich.
+- Vollständiges CTest in `build`: 9/9 bestanden; wegen der bekannten
+  Socket-/Dateibeschränkungen außerhalb der Sandbox ausgeführt.
+  Separater Qt-freier Sanskrit-Build und CTest: 1/1 bestanden.
+- Clang-Format-Prüfung und `git diff --check` erfolgreich.
+
+Archiv-Roundtrip, Dateiaktionshistorien, Subeditoren und Views sind damit noch
+nicht implementiert. Als Nächstes folgt M02.
+
+### M02 — Archiv-Roundtrip und atomare Sicherung
+
+**Voraussetzung:** M01.
+
+**Änderung:** Archive in einen temporären Kandidatenbestand laden; erst nach
+vollständiger Prüfung übernehmen. Objektbytes und Manifest schreiben,
+ZIP-Abschluss prüfen und danach atomar committen. Export als Einzeldatei.
+Archivfehler bleiben von Inhalts-/Buildfehlern unterscheidbar.
+
+**Abnahme:** Text, Unicode-Pfade, Unterordner und Binärdaten überleben den
+Roundtrip. Abgebrochene/fehlgeschlagene Operationen verändern weder bisherige
+Dateien noch den aktiven Bestand. ZIP ohne Manifest wird erklärt zurückgewiesen.
+
+**Tests:** A01–A06.
+
+### M03 — Dateiaktionen und gemeinsame Strukturhistorie
+
+**Voraussetzung:** M01–M02.
+
+**Änderung:** Anlegen, Import, Ersetzen, Umbenennen, Löschen und Auswahländerungen
+als reversible Dateiaktionen umsetzen. Konfliktentscheidungen über einen
+testbaren Vertrag an die UI übergeben. Text-/Objektsitzungs-Lebensdauer und
+gemeinsamen Clean-/Dirty-Zustand aufbauen.
+
+**Abnahme:** Undo/Redo erhält Identitäten und nicht gespeicherte Inhalte.
+Speichern, Textänderungen und Strukturänderungen werden beim Speicherstatus
+korrekt zusammengeführt. Kein automatisches Umschreiben von Quellverweisen.
+Vorwärtszweige und unabhängige Text-Historien werden korrekt behandelt.
+
+**Tests:** U01–U06, A03–A05.
+
+### M04 — Vertrag für gemischte äußere Tabs
+
+**Voraussetzung:** M03.
+
+**Änderung:** Gemeinsamen Dokumenttab-Vertrag für Dateipfad, Speichern,
+Speicherstatus, Schließen, aktiven Texteditor, Diagnosen und Job-Lebensdauer
+einführen. Zunächst den einfachen Editor daran anbinden.
+
+Alle direkten Annahmen in MainWindow prüfen: aktuelle Editorauflösung,
+Tabschleifen, Titel, Makro-/Evaluierungszähler, Interpreterwechsel, Restart,
+Close und Anwendungsschluss. Ein aktueller Tab ist nicht immer selbst Editor.
+
+**Abnahme:** Das Verhalten einfacher Texttabs bleibt vollständig erhalten.
+Save/Discard/Cancel und Job-Abbruch funktionieren über den gemeinsamen Vertrag;
+es gibt keine ungeprüften Editor-Casts in gemischten Tabpfaden.
+
+**Tests:** G01–G02, E01, bestehende Fenster-, Datei-, Block- und Makrotests.
+
+### M05 — MultiDocument-Shell und globale Datei-Actions
+
+**Voraussetzung:** M04.
+
+**Änderung:** MultiDocumentEditor mit eigener Bedienleiste, Dateiansicht-Platz
+und QStackedWidget einführen. Neues MultiDocument, Öffnen, Speichern,
+Speichern unter und Schließen an den Bestand anbinden. Gesamtansicht noch nicht
+als fertig anzeigen.
+
+**Abnahme:** Einfache und zusammengesetzte Tabs können gemeinsam geöffnet und
+geschlossen werden. Ein neuer Bestand lässt sich speichern und wieder öffnen.
+Ein gescheitertes Öffnen zerstört keinen bestehenden Tab.
+
+**Tests:** G01–G03, A01–A05.
+
+### M06 — Vollwertige Subeditoren und Dateiverwaltung
+
+**Voraussetzung:** M05.
+
+**Änderung:** Bestehenden Editor an Objektsitzungen anbinden. Dateiliste mit
+Icons und Markierungen, Neue Datei/Import/Export/Umbenennen/Löschen/Ersetzen und
+Hauptdokumentauswahl ergänzen. Dieselben Actions für Buttons und Kontextmenü
+verwenden. Lokale Datei-Undo-/Redo-Buttons ohne Shortcuts anbinden.
+
+**Abnahme:** Toolbaraktionen treffen nur den aktiven Texteditor. Subeditorwechsel
+erhalten Auswahl, Cursor, Undo und Modi. Bestehende Makro-/Evaluator-Dienste
+funktionieren tabübergreifend. Löschen und Ersetzen behandeln laufende Jobs
+korrekt; Undo belebt keine alten Jobs.
+
+**Tests:** E01–E05, G03–G05, U01–U06. Vollständige bestehende Makro-/Blocktests.
+
+### M07 — Absatzautomatik, HTML und literale Codebereiche
+
+**Voraussetzung:** M06.
+
+**Änderung:** Eingabemodi, Quellenzuordnung, Absatzbildung, Devanagari-Klasse,
+weitergereichtes HTML, lines/markdown und Erkennung literaler Codebereiche
+implementieren. Qt-Rendering über einen Kandidatenadapter testbar machen.
+Markierte Markdown-Bereiche mit der nativen Qt-5.15.13-Unterstützung umwandeln.
+CSS zunächst ohne zusätzlichen Konfliktlöser einbringen.
+
+**Abnahme:** Gemischter einfacher Text und HTML sowie vollständiges HTML
+funktionieren ohne Quelltextänderung. Eigene Syntaxfehler sind nachvollziehbar.
+Markdown wird nur ausdrücklich verarbeitet. Dieses Teilstück ist mit
+Einzeldatei-/In-Memory-Komposition prüfbar, auch vor Include-Navigation.
+
+**Tests:** P01–P06, C01–C03, R01.
+
+### M08 — Includes und paketinterne Ressourcen
+
+**Voraussetzung:** M07.
+
+**Änderung:** Include-Auflösung, zyklische Ketten, Herkunft relativer Pfade und
+Ressourcenadapter für Bilder/Styles/CSS-Referenzen ergänzen. Interne Linkziele
+auf Existenz prüfen, ohne deren Inhalt rekursiv zu komponieren.
+
+**Abnahme:** Verschachtelte Includes und ../ innerhalb des Bestands funktionieren.
+Mehrfaches Einbinden ist erlaubt, aktive Zyklen und fehlende Ressourcen sind
+harte Buildfehler. Ressourcen bleiben bei mehreren offenen Views getrennt.
+
+**Tests:** I01–I05, C02–C03, R02.
+
+### M09 — Vorhandene Auswertungsergebnisse formatieren
+
+**Voraussetzung:** M08.
+
+**Änderung:** Vorhandene Blockgrenzen für die Darstellung nutzen, Marker
+ausblenden und Eingabe/Ergebnis erhalten. Sanskrit-Verse-Textausgaben aus beiden
+bestehenden Wegen in horizontale Absätze und vertikale Wörterbuchtabelle
+überführen.
+
+**Abnahme:** Alle ausgegebenen Bedeutungen, Hinweise und Teilergebnisse bleiben
+sichtbar. Keine neuen Übersetzungen, Provideraufrufe oder Evaluierungen.
+Unbekannte oder nicht vollständig strukturierbare Ergebnisse bleiben lesbar.
+
+**Tests:** V01–V04, E04, vorhandene Sanskrit- und Blocktests.
+
+### M10 — Gesamtansicht und Aktualisierungszyklus
+
+**Voraussetzung:** M09.
+
+**Änderung:** Gesamtansicht/Refresh an die Shell anbinden, Revisionen und
+Veraltet-Zustand führen. Verborgene Views verzögert, sichtbare Views
+zusammengefasst aktualisieren. Fehler mit Ursprung ins Output-Fenster geben.
+Nur erfolgreiche aktuelle Kandidaten veröffentlichen.
+
+**Abnahme:** Ungespeicherte Quellen erscheinen im View. Keine unnötigen
+Neubuilds bei Navigation/Anzeigeänderungen. Fehler erhalten das letzte gute
+Ergebnis; ein erfolgreicher Folgebuild räumt den Zustand auf.
+Qt-Warnungen werden, soweit vorhanden, ohne Garantie vollständiger CSS-Diagnosen
+weitergereicht.
+
+**Tests:** R01–R05, C01–C03.
+
+### M11 — Bildansicht und Verwaltung sonstiger Ressourcen
+
+**Voraussetzung:** M10.
+
+**Änderung:** Spezialisierte Bildansicht zum Betrachten und Ersetzen ergänzen;
+Audio/unbekannte Typen in der Dateiansicht verwalten. Bildansicht auf geänderte
+Daten aktualisieren. Defekte Bilddaten verständlich melden.
+
+**Abnahme:** Ersetzen/Undo aktualisiert Bildansicht und eingebettete Bilder.
+Audio/unbekannte Bytes bleiben beim Speichern und Export vollständig erhalten.
+Kein Audioplayer und keine neue Multimedia-Pflichtabhängigkeit.
+
+**Tests:** B01–B03, U04, A01.
+
+### M12 — Linknavigation und globale Zurück-/Vorwärts-Actions
+
+**Voraussetzung:** M11.
+
+**Änderung:** Navigation zwischen Text/HTML, Ankern, Bildern und Dateiansicht
+ergänzen. Je MultiDocument einen Verlauf mit Anzeigezustand führen.
+Externe Webseiten über einen austauschbaren Öffnungsdienst bedienen.
+Zurück/Vorwärts auf der Haupttoolbar, Zum Hauptdokument im lokalen Menü.
+
+**Abnahme:** Hauptdokumentauswahl bleibt unverändert. Verläufe bleiben getrennt.
+Refresh und Subeditorwechsel erzeugen keine Einträge. Die Actions sind in
+einfachen Texttabs deaktiviert. Externe Links lassen sich ohne tatsächlichen
+Browserstart testen.
+
+**Tests:** N01–N05, G05.
+
+### M13 — Lokalen Darstellungsstand wiederherstellen
+
+**Voraussetzung:** M12.
+
+**Änderung:** Lokale Zustandsspeicherung mit geeigneter Archiv-/Objektzuordnung
+einführen. Aktives Ziel, Cursor/Auswahl, Scroll, Zoom und Wrap wiederherstellen.
+Nicht mehr vorhandene Ziele und veraltete Einstellungen robust abfangen.
+Speichern unter muss eine nachvollziehbare Zuordnung erhalten.
+
+**Abnahme:** Close/Reopen stellt den verfügbaren Zustand möglichst wieder her.
+Reine Ansichtsnutzung schreibt das ZIP nicht neu. Discard belebt keine
+ungespeicherten Dateien wieder. Einfache Texttabs behalten ihr bisheriges
+nicht persistiertes Zoom-/Wrap-Verhalten. Undo bleibt sitzungslokal.
+
+**Tests:** S01–S04, G02–G03.
+
+### M14 — Zusammenhängende Abnahme und Dokumentation
+
+**Voraussetzung:** M01–M13.
+
+**Änderung:** Den vollständigen Offline-Anwendungsfall ausführen, Dokumentation
+mit dem tatsächlich implementierten Umfang abgleichen, Screenshots und
+manuelle Desktop-Abnahme ergänzen. Nur jetzt abgeschlossene Fähigkeiten als
+implementiert in README.md und AGENTS.md eintragen.
+
+**Abnahme:** Alle Testgruppen im Testplan, alle vorhandenen CTest-Suiten und der
+separate Qt-freie Sanskrit-Build sind grün. Native Dialoge, Schließen,
+Toolbar-Überlauf und externe Navigation wurden manuell geprüft, soweit ein
+Desktop verfügbar ist. Keine Behauptung einer Windows-Verifikation ohne Build.
+
+**Tests:** X01–X02 und die vollständige Abnahmeliste.
+
+## Abhängigkeiten und Fortschritt
+
+Die Reihenfolge M01 → M14 ist die bevorzugte Abarbeitung. Einzelne Tests und
+Hilfsklassen können früher entstehen, solange keine Etappe späteren Erfolg
+vorwegnimmt. Besonders M04, M06, M07 und M10 sollen jeweils eigene Reviews
+erhalten: Tabvertrag, Objektlebensdauer, Sprachkontexte und Build-Veröffentlichung
+sind voneinander verschiedene Fehlerquellen.
+
+Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
+tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
+Der obige M01-Nachweis ist der aktuelle Abschlussstand. M02 bis M14 bleiben
+geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.
