@@ -1,0 +1,7 @@
+body { color: #263540; font-family: "DejaVu Sans"; font-size: 11pt; }
+h1 { color: #245d78; }
+h2 { color: #426b61; }
+p { margin-top: 8px; margin-bottom: 8px; }
+.devanagari { font-family: "Noto Sans Devanagari"; font-size: 16pt; }
+.note { color: #245d78; }
+td { padding: 5px; }

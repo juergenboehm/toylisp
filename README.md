@@ -10,7 +10,7 @@ Linux build instructions, is available in [toylisp.md](toylisp.md).
 The ZIP-based MultiDocument editor is specified in German under
 [docs/multidocument/](docs/multidocument/README.md), with a staged
 [implementation plan](docs/multidocument/implementation-plan.md) and
-[test plan](docs/multidocument/test-plan.md). M01–M13 are implemented: a QtCore-only
+[test plan](docs/multidocument/test-plan.md). M01–M14 are implemented: a QtCore-only
 model, version-1 manifest validation, canonical internal paths and focused tests.
 The separate archive library loads complete validated ZIP candidates, saves the
 whole model atomically and exports individual objects without changing the model.
@@ -63,6 +63,11 @@ an archive restores the active source/view, selection, reading position, zoom an
 source wrapping. Settings belong to the canonical archive path and document UUID;
 Save As carries the current state to the new path. Discard restores no unsaved
 content. Text/file undo and navigation history start fresh after reopening.
+M14 adds the [end-to-end acceptance](docs/multidocument/acceptance.md), synthetic
+example projects and screenshots, including an additional X11 run. The native
+file dialogs have been confirmed by the user; an actual external browser launch
+remains a manual check. Later features such as audio playback and generated
+graphics remain outside this first stage.
 
 ## Current capabilities
 
@@ -711,6 +716,15 @@ and corrupt settings; deferred restoration after user input; and preservation of
 archive bytes, clean state and ordinary text-tab defaults. A local settings error
 is reported without failing a successful archive save. UI tests redirect both
 native and INI settings to temporary directories.
+`toylisp_multidocument_acceptance_tests` runs the complete workflow with text and
+HTML main documents, ordinary tabs, shared arithmetic and a local Python macro,
+file dialogs/conflicts, includes/verse/CSS/media, undo, failed-build repair,
+navigation, ZIP save and display restoration. It requires Python 3 on PATH and
+no third-party packages or network. Before changing settings it checks their
+actual path. It writes `build/toylisp-multidocument-acceptance-text.zip`, the HTML
+variant and overview/verse/narrow/error/reopened screenshots. Open an example ZIP
+and choose Overall view to explore it. See the acceptance report for exact names
+and platform limits.
 
 CTest sets `QT_QPA_PLATFORM=offscreen`, so tests need no display server. Tests
 cover arithmetic, malformed input, transactional variables, shared sessions,

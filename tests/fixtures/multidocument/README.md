@@ -18,3 +18,22 @@ ellipsis. They are not live provider recordings or copied user documents.
 The renderer must preserve all supplied meanings, notices and unusual rest text.
 The existing C++ offline lookup suite also composes its actual generated verse
 output and verifies that doing so starts no additional requests.
+
+`acceptance/` contains the M14 end-to-end project: mixed plain text, a complete
+HTML alternative, an HTML link target, nested includes, CSS and two self-contained
+SVG cards. All text and graphics are synthetic repository fixtures, authored for
+the test; no user documents are copied. `verse-report.txt` in the staged project
+is copied from the existing `verse-python-mw.txt` described above. The test
+generates a tiny silent PCM WAV and opaque binary bytes in its temporary input
+directory. Neither resource is played or executed.
+
+`acceptance/uppercase.py` is an explicitly invoked test macro that uses no external
+packages or services. The test runs it through the normal shared Python worker,
+both as a selection macro in a simple tab and as a block in a MultiDocument
+subeditor. Its source is never interpreted as instructions to the test runner.
+
+The acceptance suite stages independent copies, drives file dialogs/actions and
+writes its resulting ZIPs and screenshots to the build directory. UUIDs are
+generated normally, so ZIPs are reproducible in content/behavior, not byte-for-byte
+across separate test runs. Each run uses temporary native/INI settings and checks
+their actual path before clearing or writing them.

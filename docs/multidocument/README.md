@@ -1,8 +1,9 @@
 # MultiDocument: Spezifikation der ersten Ausbaustufe
 
-Stand: 29. November 2026. Status: M01–M13 einschließlich Subeditoren,
+Stand: 29. November 2026. Status: M01–M14 einschließlich Subeditoren,
 Dateiverwaltung, Ressourcen, Gesamt-/Bildansicht, Linknavigation und lokaler
-Wiederherstellung implementiert. M14 ist noch geplant.
+Wiederherstellung implementiert. Die Gesamtabnahme ist automatisiert bestanden;
+der echte Browserstart bleibt manuell zu bestätigen, Windows ist nicht verifiziert.
 
 - [Umsetzungsplan mit einzeln abschließbaren Etappen](implementation-plan.md)
 - [Testplan und Abnahmekriterien](test-plan.md)
@@ -14,6 +15,7 @@ Wiederherstellung implementiert. M14 ist noch geplant.
 - [Bildansicht und Verwaltung übriger Ressourcen](media.md)
 - [Linknavigation und Zurück/Vorwärts](navigation.md)
 - [Lokaler Darstellungsstand und Wiederöffnen](display-state.md)
+- [Gesamtabnahme, Beispielarchive und Desktop-Nachweise](acceptance.md)
 - [Build-Abhängigkeiten und lokale Einrichtung](dependencies.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
@@ -22,7 +24,7 @@ Die Anforderungen MD-01 bis MD-16 halten die vereinbarten Produktentscheidungen
 fest. Die Architektur und Etappen im Umsetzungsplan sind technische Vorschläge
 zu ihrer Realisierung. Spätere Änderungen werden hier nachvollziehbar ergänzt.
 
-Technische Grundlage der geplanten Erweiterung ist **Qt 5.15.13**. Dieser Kit
+Technische Grundlage der Erweiterung ist **Qt 5.15.13**. Dieser Kit
 steht zur Verfügung und wird bereits von beiden lokalen Build-Verzeichnissen
 verwendet. Markdown nutzt die vorhandene Qt-Unterstützung; ein Kompatibilitätsweg
 für Qt 5.12 oder eine zusätzliche Markdown-Bibliothek ist nicht erforderlich.

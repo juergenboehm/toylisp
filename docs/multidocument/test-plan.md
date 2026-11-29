@@ -11,7 +11,9 @@ M10 ergänzt die reale Gesamtansicht und ihren Aktualisierungs-/Fehlerzyklus.
 M11 vervollständigt Bildansicht, gemeinsame Bildprüfung und Medienverwaltung.
 M12 ergänzt Linknavigation, Verlaufszustände und globale Back-/Forward-Actions.
 M13 ergänzt lokale Wiederherstellung einschließlich Schließ-/Abbruchregeln.
-Die zusammenhängende Gesamtabnahme bleibt M14 vorbehalten.
+M14 ergänzt die zusammenhängende Gesamtabnahme X01/X02. Alle 22 CTest-Suiten
+und die separate Qt-freie Sanskrit-Suite bestehen. Der aktuelle Desktopstand
+und die verbleibende manuelle Browserprüfung stehen im [Abnahmeprotokoll](acceptance.md).
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
@@ -38,6 +40,7 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_media_tests` | M11 implementiert: gemeinsame Bildprüfung, Einzelbild-/Gesamtansicht mit Ersetzen/Undo, defekte Bilder, Medien-Dateiansicht und bytegleicher Archiv-/Export-Roundtrip. |
 | `toylisp_multidocument_navigation_tests` | M12 implementiert: reale Linkklicks, Ziele/Anker, getrennte Verläufe/Anzeigezustände, globale Actions, URL-Ursprung, Fake-Öffner und Fehlererhalt. |
 | `toylisp_multidocument_display_tests` | M13 implementiert: Close/Reopen aller Seiten, Position/Zoom/Wrap, lokale Identität und Save As, Discard/Cancel, defekte Settings/Ziele, Layoutkorrektur und Dateierhaltung. |
+| `toylisp_multidocument_acceptance_tests` | M14 implementiert: zwei vollständige Text-/HTML-Arbeitsmappen mit parallelem Texttab, tatsächlichen Makros/Evaluatoren, Dateiaktionen, Rendering/Reparatur, Navigation, ZIP-Roundtrip und Wiederherstellung. |
 | `toylisp_multidocument_ui_tests` | M05-Shell implementiert: gemischte reale Tabs, Archiv-I/O, Objektliste, Dialoge und Dateierhaltung. |
 | `toylisp_multidocument_editor_tests` | M06 implementiert: reale Subeditoren, Dateiaktionen, Dialoge/Konflikte/Abbruch, Historien, Jobs, Bildbetrachter und Medienverwaltung. Navigation und lokale Zustände prüfen die M12-/M13-Suiten. |
 
@@ -193,8 +196,9 @@ er ist kein MultiDocumentEditor. Die Suite prüft:
 
 Die bisherigen Fenster-/Datei-, Undo-, Wrap-/Zoom-, Block- und Makroregressionen
 laufen unverändert weiter. Reale MultiDocument-Tabs sind seit M05 vorhanden;
-Subeditoren seit M06, die Back-/Forward-Aspekte von G02 folgen mit der Navigation.
-Native Dateidialoge sind damit nicht manuell geprüft; Testdialoge sind offscreen.
+Subeditoren seit M06, die Back-/Forward-Aspekte von G02 prüft seit M12 die Navigation.
+Dieser automatisierte Nachweis prüft keine nativen Dateidialoge. Der aktuelle
+manuelle Desktopstand ist im M14-Abnahmeprotokoll festgehalten.
 
 **M05-Nachweis:** `tests/multidocumentuitests.h/.cpp` ergänzt 27 bestandene
 Qt-Testprüfungen ohne Skips für die tatsächliche MultiDocument-Shell:
@@ -570,13 +574,27 @@ der Wiederherstellung bei geändertem Inhalt oder Layout.
 | X01 | Neuen Bestand erzeugen; Texte, HTML, CSS, Bild, Audio importieren; Konflikt behandeln; Hauptdokument wählen; Include/Verse anzeigen; bearbeiten, ersetzen, löschen und Datei-Undo nutzen; Links besuchen; speichern, schließen und wieder öffnen. Inhalte und letzter verfügbarer Darstellungsstand stimmen. |
 | X02 | Während dieser Abläufe parallele einfache Texttabs mit vorhandenen Makros/Evaluatoren verwenden. Anschließend vollständige bisherige Suite und Qt-freie Sanskrit-Suite ausführen. |
 
+**M14-Nachweis:** `toylisp_multidocument_acceptance_tests` hat beide vollständigen
+Szenarien bestanden, einmal mit Text- und einmal mit HTML-Hauptdokument. Vier
+Qt-Testprüfungen einschließlich Setup/Abbau sind ohne Skips erfolgreich, sowohl
+Offscreen als auch zusätzlich auf X11. X01 verwendet die normalen Datei-/
+Navigations-Actions und Widgetdialoge, prüft Includes/Verse/CSS/Bilder und die
+Reparatur nach fehlender Ressource, sämtliche gespeicherten Objektbytes sowie
+die aktive Inhaltsansicht und den verborgenen CSS-Editor nach Reopen. X02 verwendet
+einen parallelen einfachen Tab, die gemeinsame Arithmetik-Umgebung und einen
+tatsächlichen Python-Worker mit einem paketfreien lokalen Auswahl-/Blockmakro.
+Die vollständigen 22 CTest-Suiten und die separate Qt-freie Suite (1/1) bestehen.
+Zwei Beispielarchive, die unabhängige ZIP-Prüfung, gesichtete Screenshots und der
+genaue manuelle Desktopstand sind im [Abnahmeprotokoll](acceptance.md) dokumentiert.
+
 ## 3. Fixtures
 
 Ort: `tests/fixtures/multidocument/`. Seit M02 sind dort der unabhängige
 ZIP-Interop-Helfer und seine Herkunfts-/Zweckangaben vorhanden. Archivdaten werden
 in temporären Verzeichnissen erzeugt, einschließlich gültiger, fehlender,
 beschädigter und zukünftiger Manifeste sowie Größen-/Pfadgrenzfällen.
-Folgende Inhaltsfixtures bleiben geplant:
+Die Inhaltsfixtures sind in den jeweiligen Qt-Testquellen als kleine generierte
+Fälle und seit M09/M14 zusätzlich als versionierte Dateien vorhanden:
 
 - Kleine gemischte Textdatei mit Prosa, Devanagari, zwei Verszeilen,
   explizitem Markdown, literalen Tags und einem vorhandenen Auswertungsblock.
@@ -595,8 +613,8 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01–M13 haben ihre Testtargets in CTest registriert;
-weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
+Diese Kommandos existieren bereits. M01–M14 haben ihre Testtargets in CTest registriert.
+Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
 ```bash
@@ -633,5 +651,6 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Die Abschlüsse von M01–M13 sind im [Umsetzungsplan](implementation-plan.md)
-protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.
+Die Abschlüsse von M01–M14 sind im [Umsetzungsplan](implementation-plan.md)
+protokolliert. Das [Abnahmeprotokoll](acceptance.md) trennt automatisierte
+Nachweise, Sichtprüfungen, Benutzerbestätigungen und noch offene Desktoppunkte.

@@ -1,7 +1,7 @@
 # MultiDocument: Lokalen Darstellungsstand wiederherstellen
 
-Stand: 29. November 2026. M13 ist implementiert. M14 bleibt die zusammenhängende
-Gesamtabnahme. Diese Erweiterung ändert weder ZIP noch Manifestformat.
+Stand: 29. November 2026. M13 ist implementiert; M14 ergänzt die
+[Gesamtabnahme](acceptance.md). Diese Erweiterung ändert weder ZIP noch Manifestformat.
 
 ## Bedienung und Umfang
 

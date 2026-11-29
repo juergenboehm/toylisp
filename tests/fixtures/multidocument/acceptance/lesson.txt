@@ -1,0 +1,27 @@
+<h1>MultiDocument — Arbeitsmappe</h1>
+
+Diese kleine Arbeitsmappe verbindet unveränderten Text mit HTML, Markdown,
+Sanskrit, einer gespeicherten Versanalyse und eingebetteten Ressourcen.
+
+वसुधैव कुटुम्बकम्
+
+<lines>
+Erste Verszeile mit übernommenem Umbruch.
+Zweite Verszeile bleibt eine eigene Zeile.
+</lines>
+
+<markdown>
+## Materialien
+- **Text** und Bilder gehören zum selben Archiv.
+- Gespeicherte Ausgaben werden dargestellt, ohne sie neu auszuwerten.
+</markdown>
+
+<p><a href="appendix.html#detail">Zum Hintergrund</a> ·
+<a href="images/card.svg">Bild öffnen</a> ·
+<a href="audio.wav">Audio verwalten</a> ·
+<a href="opaque.bin">Binärdatei verwalten</a> ·
+<a href="https://www.qt.io/">Externer Testlink</a></p>
+
+<p><img src="images/card.svg" width="280" height="84"></p>
+
+<include href="notes/chapter.txt">

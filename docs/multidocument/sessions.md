@@ -166,4 +166,4 @@ Textdokuments, Export und reine Anzeigeänderungen setzen keinen
 Archiv-Änderungsstatus.
 
 Implementierte Regressionen und Abnahme stehen im [Testplan](test-plan.md);
-die folgenden UI-Etappen im [Umsetzungsplan](implementation-plan.md).
+die abgeschlossenen UI-Etappen im [Umsetzungsplan](implementation-plan.md).

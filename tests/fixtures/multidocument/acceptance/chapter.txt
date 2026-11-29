@@ -1,0 +1,7 @@
+<h2>Gespeicherte Analyse</h2>
+
+<p class="note">Die Bedeutungen in diesem Beispiel sind synthetische Testdaten.</p>
+
+<include href="../verse-report.txt">
+
+<p><a href="../appendix.html#detail">Relativer Verweis aus dem Unterordner</a></p>

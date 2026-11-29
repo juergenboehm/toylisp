@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="168" viewBox="0 0 560 168">
+  <rect width="560" height="168" fill="#a64e20"/>
+  <circle cx="76" cy="84" r="40" fill="#fff0ce"/>
+  <path d="M60 84 L72 96 L96 68" fill="none" stroke="#a64e20" stroke-width="8"/>
+  <text x="142" y="96" fill="#ffffff" font-family="DejaVu Sans" font-size="32">Ersetzte Bilddatei</text>
+</svg>

@@ -150,7 +150,7 @@ Beispiele:
 | start.txt | ../outside.txt | Fehler: außerhalb des Bestands |
 
 Der Resolver prüft Pfadsemantik, nicht Existenz oder Include-Zyklen. Diese
-Prüfungen folgen im Archivadapter beziehungsweise Composer.
+Prüfungen liegen im Archivadapter beziehungsweise Composer.
 
 ## Grenzen
 

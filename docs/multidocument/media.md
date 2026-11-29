@@ -1,7 +1,7 @@
 # MultiDocument: Bilder und übrige Ressourcen
 
 Stand: 29. November 2026. M11 ist implementiert, ebenso die M12-Navigation und
-die M13-Wiederherstellung. M14 (zusammenhängende Gesamtabnahme) bleibt offen. Die einfachen
+die M13-Wiederherstellung und die [M14-Gesamtabnahme](acceptance.md). Die einfachen
 Medienfunktionen aus M06 und die eingebetteten Bilder aus M08/M10 bilden die
 Grundlage; M11 vereinheitlicht die Bildprüfung und vervollständigt die Bedienung.
 

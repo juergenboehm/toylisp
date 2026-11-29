@@ -3,8 +3,54 @@
 ToyLisp ist ein Desktop-Texteditor, in dem du Sanskrit-Texte, eigene Notizen und
 Analyseergebnisse zusammen aufbewahren kannst. Du kannst Wörter nachschlagen,
 Verse grammatisch untersuchen und markierte Textstellen mit selbst geschriebenen
-Python-Makros bearbeiten. Die Dateien sind gewöhnlicher UTF-8-Text; mehrere Tabs,
+Python-Makros bearbeiten. Einzelne Texte bleiben gewöhnliche UTF-8-Dateien; mehrere Tabs,
 Suchen/Ersetzen, Textzoom und ein zuschaltbarer Zeilenumbruch helfen beim Lesen.
+
+## Texte und Materialien in einer Arbeitsmappe bündeln
+
+Mit **File → New MultiDocument** legst du eine Arbeitsmappe an. Sie enthält
+anfangs **main.txt** und **style.css** und wird als normale ZIP-Datei gespeichert.
+Einfache Texttabs kannst du daneben wie bisher verwenden.
+
+Die eigene Toolbar der Arbeitsmappe bietet **New file…**, **Import files…**,
+Umbenennen, Ersetzen, Löschen und Export. **Files** zeigt alle enthaltenen
+Dateien. Die Auswahlliste oder ein Doppelklick öffnet den passenden Editor;
+Texte, HTML und CSS verwenden denselben vollständigen ToyLisp-Editor. Makros und
+Auswertungen aus der Haupttoolbar wirken auf den gerade sichtbaren Subeditor.
+Bilder lassen sich betrachten und ersetzen; Audio wird vorerst nur verwaltet.
+
+Markiere einen Text oder eine HTML-Datei mit **Use as main document** und
+wähle **Overall view**. Gewöhnlicher Text wird in Absätze zwischen Leerzeilen
+aufgeteilt und automatisch umbrochen. Vorhandene Versanalysen werden mit
+waagrechtem Padapāṭha/Grammatik und einer Wörterbuchtabelle dargestellt, ohne
+erneute Online-Abfrage. HTML-Ergänzungen und CSS gestalten die Ansicht.
+
+Weitere Textdateien bindest du relativ zur aktuellen Quelldatei ein:
+
+```html
+<include href="kapitel/vers.txt">
+```
+
+Mit `<markdown>…</markdown>` kennzeichnest du Markdown-Bereiche.
+`<lines>…</lines>` erhält die eingegebenen Zeilenumbrüche, etwa bei Versen.
+Fehlt eine referenzierte Datei, erklärt der **Output** den Fehler; die letzte
+gute Gesamtansicht bleibt sichtbar. **Files** bleibt zur Reparatur erreichbar.
+
+Die Hauptaktionen **Save** und **Save As** speichern die ganze Arbeitsmappe.
+**Export selected file…** schreibt nur die ausgewählte enthaltene Datei heraus.
+Die gebogenen lokalen Pfeile machen Dateiaktionen rückgängig beziehungsweise
+wiederholen sie; **Ctrl+Z** bleibt Text-Undo. **Back/Forward** auf der
+Haupttoolbar bedienen dagegen den Linkverlauf. Über **Navigation → Objekt
+bearbeiten** wechselst du von einer Inhaltsansicht zu ihrer Quelle.
+
+Beim Schließen merkt sich ToyLisp die aktive Seite, Lesestelle, Auswahl, Zoom
+und den Umbruch lokal. Das ZIP enthält die Quellen und Ressourcen; reine
+Ansichtseinstellungen verändern es nicht. Nach erneutem Öffnen beginnen
+Undo-Historien und Linkverlauf frisch. **Discard** stellt keine ungespeicherten
+Inhalte aus diesen Einstellungen wieder her.
+
+Details und ein reproduzierbares Beispiel stehen im
+[Abnahmeprotokoll zur Arbeitsmappe](docs/multidocument/acceptance.md).
 
 ## Wörter nachschlagen
 

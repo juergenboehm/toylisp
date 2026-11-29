@@ -1,7 +1,11 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M13 sind abgeschlossen; M14 ist offen.
-Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
+Stand: 29. November 2026. M01–M14 sind umgesetzt; die automatisierte Gesamtabnahme
+ist abgeschlossen. Der echte externe Browserstart bleibt manuell zu bestätigen;
+Details und Plattformgrenzen stehen im [Abnahmeprotokoll](acceptance.md).
+
+Abschlussnotizen älterer Etappen beschreiben den damaligen Stand. Ihre Hinweise
+auf spätere Etappen sind historische Abgrenzungen, keine aktuellen offenen Arbeiten.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
 - Zugehörige Testfälle: [Testplan](test-plan.md)
@@ -19,7 +23,7 @@ Benutzeränderungen. Tests und Dokumentation werden zusammen mit der jeweiligen
 Implementierung ergänzt. Die Testfälle dieses Plans sind Soll-Fälle; ausgeführte
 Nachweise stehen ausdrücklich bei den abgeschlossenen Etappen.
 
-## Vorgeschlagene technische Aufteilung
+## Technische Aufteilung
 
 Die Aufteilung beschreibt den technischen Zielzustand. Modell, Manifest und
 Pfade unter `src/multidocument/` sind mit M01 vorhanden, der Archivadapter mit
@@ -33,7 +37,7 @@ Sanskrit-Verse-Darstellung. M10 ergänzt Gesamtansicht und Aktualisierungszyklus
 M11 vervollständigt Bildansicht und Ressourcenverwaltung. Die Reihenfolge der
 verbleibenden Etappen ist unverändert. M12 ergänzt Linknavigation und Verlauf.
 M13 ergänzt lokale Anzeigemetadaten und Wiederherstellung ohne Archivänderung.
-Die folgende Aufteilung berücksichtigt auch noch geplante Schritte:
+Die folgende Aufteilung beschreibt den realisierten technischen Zustand:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
 | --- | --- | --- |
@@ -868,6 +872,50 @@ Desktop verfügbar ist. Keine Behauptung einer Windows-Verifikation ohne Build.
 
 **Tests:** X01–X02 und die vollständige Abnahmeliste.
 
+**Abschluss M14 — 29. November 2026:**
+
+- `tests/multidocumentacceptancetests.h/.cpp` führt X01/X02 mit einer Text- und
+  einer vollständigen HTML-Hauptdatei aus. Beide Abläufe verbinden reale
+  globale/lokale Actions, Dateidialoge, Konfliktersatz, Umbenennen in Unterpfade,
+  Haupt-/CSS-Auswahl, verschachtelte Includes, vorhandene Versberichte und Medien.
+- Ein einfacher Texttab und ein MultiDocument-Subeditor teilen die tatsächliche
+  Arithmetik-Umgebung und den Python-Makrodienst. Der Test verwendet ein lokales
+  Standardbibliothek-Makro als Auswahl- und Blockmakro und prüft Text-Undo/Redo.
+- Der Ablauf verbindet Bild-Ersetzen/Datei-Undo/Redo, Löschen einer referenzierten
+  Ressource, Erhalt des letzten guten Views, Output-Diagnose, Reparatur und Refresh.
+  Text-/Anker-/Medienlinks und Back/Forward werden bis zum Schließen/Wiederöffnen
+  benutzt. Ein Fake-Öffner zeichnet ausschließlich bewusst besuchte externe Links auf.
+- Nach erneutem Öffnen stimmen alle Quellen/Bytes, IDs, Typen und Objektfolgen
+  einschließlich leerer Dateien. Aktive Inhaltsansicht und verborgener CSS-Editor
+  erhalten ihre lokalen Einstellungen, während Historien frisch beginnen.
+  Native/INI-Settings werden vor jedem Schreiben auf ihren tatsächlichen
+  temporären Pfad geprüft. Benutzerdateien werden nicht als Fixture verwendet.
+- `tests/fixtures/multidocument/acceptance/` enthält die synthetischen Text-/HTML-/
+  CSS-/SVG-Daten und das Makro. Die Herkunft ist in der Fixture-README beschrieben.
+  Der Test erzeugt WAV/Binärdaten und zwei gewöhnliche Beispiel-ZIPs sowie
+  Screenshots im Build-Verzeichnis; erzeugte Artefakte werden nicht eingecheckt.
+- README.md, AGENTS.md, Spezifikation, Testplan und die kurze Anleitung toylisp.md
+  beschreiben den tatsächlich implementierten Umfang. Das
+  [Abnahmeprotokoll](acceptance.md) bündelt Befunde, Artefakte und Plattformgrenzen.
+  Es sind keine Produktkorrekturen und keine Änderungen am Archivformat nötig.
+
+**Ausgeführte Prüfung:** Dokumentierte CMake-Konfiguration und vollständiger
+Build in `build`, vollständiger CLion-Build in `cmake-build-debug`, 22/22
+CTest-Suiten bestanden. Die neue Abnahmesuite hat zwei Szenarien beziehungsweise
+vier Qt-Testprüfungen einschließlich Setup/Abbau, ohne Skips. Der separate
+Qt-freie Sanskrit-Build samt Test (1/1) ist erfolgreich. Beide Szenarien wurden
+zusätzlich mit sichtbaren Qt-Fenstern auf dem X11-Desktop ausgeführt und bestanden
+ohne Warnungen/Skips. Gesamt-/Vers-/Schmal-/Fehler-/Wiederöffnungsscreenshots wurden
+gesichtet; beide Beispiel-ZIPs bestehen die unabhängige Python-zipfile-Prüfung.
+clang-format und `git diff --check` sind sauber. Bekannte optionale Skips bleiben
+eine Liveprobe und acht paketabhängige Makroproben.
+
+**Manueller Desktopstand:** Native Dateidialoge sind vom Benutzer erfolgreich
+geprüft und bestätigt. Der tatsächliche externe Browserstart bleibt manuell zu
+bestätigen; Übergabe/Fehlerbehandlung sind durch Fake-Dienste geprüft. Windows
+bleibt ungetestet. Diese Grenzen werden nicht als ausgeführte Nachweise bezeichnet.
+Der Änderungssatz wird nicht automatisch committed oder gepusht.
+
 ## Abhängigkeiten und Fortschritt
 
 Die Reihenfolge M01 → M14 ist die bevorzugte Abarbeitung. Einzelne Tests und
@@ -878,5 +926,6 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01–M13-Nachweise sind der aktuelle Abschlussstand. M14 bleibt geplant;
-seine Prüffälle gelten noch nicht als ausgeführte Nachweise.
+Die obigen M01–M14-Nachweise sind der aktuelle Umsetzungsstand. Der verbleibende
+manuelle Browserstart und die nicht verifizierte Windows-Plattform stehen
+ausdrücklich im [Abnahmeprotokoll](acceptance.md).

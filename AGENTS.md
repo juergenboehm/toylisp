@@ -58,14 +58,16 @@ editor remains planned.
 - `src/evaluators/test/` contains the development evaluator for local transliteration.
 - `src/lookups/` contains the reusable HTTP client.
 - `tests/` contains Qt Test and Qt-free Sanskrit coverage, Lisp500 C regressions
-  and a native FASL fixture.
+  and a native FASL fixture. M14's multidocumentacceptancetests drives the full
+  offline UI workflow using synthetic fixtures under fixtures/multidocument/acceptance.
 - `resources/`: bundled toolbar SVG icons.
 - `README.md`: supported behavior, limitations, setup and commands.
 - `toylisp.md`: short German guide for Sanskrit students, with Python macros and Linux setup.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
   contract/schema, dependency setup and M03 session contract.
-  M01–M13 are implemented; M14 remains planned. The common tab contract
+  M01–M14 are implemented. Acceptance evidence and remaining desktop limits are
+  in `docs/multidocument/acceptance.md`. The common tab contract
   is documented in `docs/multidocument/tabs.md`; the visible shell in `shell.md`.
 
 Update README.md and this file with each relevant change in project progress,
@@ -154,14 +156,15 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
-implementation and test plans beside it. M01–M13 are implemented and tested in
+implementation and test plans beside it. M01–M14 are implemented and tested in
 `toylisp_multidocument_tests`, `toylisp_multidocument_archive_tests` and
 `toylisp_multidocument_session_tests`, `toylisp_document_tab_tests` and
 `toylisp_multidocument_ui_tests`, `toylisp_multidocument_editor_tests` and
 `toylisp_multidocument_render_tests`, `toylisp_multidocument_resource_tests` and
 `toylisp_multidocument_evaluation_tests`, `toylisp_multidocument_view_tests` and
 `toylisp_multidocument_media_tests`, `toylisp_multidocument_navigation_tests` and
-`toylisp_multidocument_display_tests`; M14 is still planned. Consult these
+`toylisp_multidocument_display_tests` and `toylisp_multidocument_acceptance_tests`.
+Consult these
 documents when that work is requested; documentation alone does not authorize
 starting implementation.
 Keep implemented and planned capabilities distinct. The agreed scope preserves
@@ -334,6 +337,20 @@ Local settings write errors are nonmodal diagnostics, not archive save failures.
 Simple text tabs keep the default no-op persistence hook and normal reopen defaults.
 In UI tests redirect both NativeFormat and IniFormat QSettings paths: Qt5's
 organization/application constructor ignores setDefaultFormat and uses NativeFormat.
+
+M14's end-to-end suite covers text and HTML main documents, real file dialogs and
+conflicts, nested includes, saved verse results, CSS/media changes, file/text undo,
+failed-build repair, navigation, archive preservation and local restore while an
+ordinary tab shares arithmetic and the real Python macro worker. It requires
+Python 3 on PATH but no third-party modules, credentials or provider access.
+Check the actual QSettings filename against the temporary directory before any
+clear/write in this suite. Normalize null/empty QByteArray in payload snapshots:
+both represent the same zero-byte archive entry. Generated example ZIPs and
+screenshots belong to build directories, not tracked binaries. Keep fixture
+provenance in tests/fixtures/multidocument/README.md. The additional xcb run checks
+real X11 widget windows and Qt widget dialogs; do not call it manual native-dialog
+or external-browser verification. The user confirmed native file dialogs; actual
+external browser startup and Windows remain unverified in the acceptance report.
 
 MainWindow now registers DocumentTab QObject adapters owned by their outer tab
 widgets. Do not cast outer widgets to Editor or infer document state from a
