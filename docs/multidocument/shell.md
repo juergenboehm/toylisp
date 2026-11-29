@@ -1,6 +1,6 @@
-# MultiDocument: erste sichtbare Oberfläche
+# MultiDocument: Oberfläche und Subeditoren
 
-Stand: 29. November 2026. Mit M05 implementiert.
+Stand: 29. November 2026. M05-Shell und M06-Subeditoren/Dateiverwaltung implementiert.
 
 ## Ausprobieren
 
@@ -9,21 +9,42 @@ Stand: 29. November 2026. Mit M05 implementiert.
    Der bisherige New-Button beziehungsweise Ctrl+N öffnet weiter einen Texttab.
 2. Der neue Tab enthält `main.txt` und `style.css`. Seine eigene Bedienleiste
    zeigt **Files**, die ausklappbare **Objects**-Auswahl und die noch deaktivierte
-   **Overall view**. Die Dateiansicht zeigt Pfad, Typ, Rolle und Byteanzahl.
-   Objektwahl und markierte Tabellenzeile beziehen sich auf dieselbe Objekt-ID.
-3. Über das normale **Save** oder **Save As** das ganze Dokument sichern.
+   **Overall view**. Die Dateiansicht zeigt Icon, Pfad, Typ, Rolle, Byteanzahl und
+   Änderungsstern. Objektwahl und markierte Zeile beziehen sich auf dieselbe ID.
+3. `main.txt` oder `style.css` doppelklicken oder über die Objektauswahl öffnen.
+   Text, HTML und CSS werden als Quelltext mit dem bestehenden Editor bearbeitet,
+   einschließlich Makros und Auswertungsblöcken. Die globale Toolbar wirkt auf
+   diesen sichtbaren Editor. **Files** kehrt zur Dateiliste zurück.
+4. Die lokalen Buttons bieten **New file**, **Import files**, **Export selected
+   file**, **Rename**, **Replace**, **Delete**, Hauptdokument- und CSS-Auswahl.
+   Dieselben Actions stehen im Kontextmenü der Dateiliste; Tooltips erklären die
+   Icons. Bei schmalem Fenster sind weitere Buttons im Toolbarüberlauf erreichbar.
+5. **New file** legt Text, HTML-Quelltext oder CSS mit internem relativem Pfad an.
+   Import übernimmt unabhängige Dateikopien. Bei Namenskonflikten sind Ersetzen,
+   anderer Name und Abbrechen möglich. Ein Mehrfachimport ist ein Dateiaktionsschritt.
+6. Die beiden gebogenen Pfeile **Dateiaktion rückgängig** und **Dateiaktion
+   wiederholen** bedienen ausschließlich Dateiaktionen. Sie haben keine
+   Tastaturbindung. Ctrl+Z bleibt Text-Undo und bewirkt in der Dateiliste kein Datei-Undo.
+7. Bilder lassen sich betrachten und ersetzen; die vorherige Version bleibt
+   über Datei-Undo verfügbar. Audio und sonstige Dateien werden nur verwaltet
+   und exportiert, ohne Wiedergabe oder Ausführung.
+8. Über das normale **Save** oder **Save As** das ganze Dokument sichern.
    Die vorgeschlagene Dateiendung ist `.zip`; bei einem Namen ohne Endung
    ergänzt der Speicherdialog sie. Explizit angegebene andere Endungen bleiben
    möglich. Einfache Textdateien erhalten keine neue automatische Endung.
-4. Den Tab schließen und über **Open** wieder öffnen. Ein bereits geöffnetes
+9. Den Tab schließen und über **Open** wieder öffnen. Ein bereits geöffnetes
    Dokument wird wieder ausgewählt. Texttabs und MultiDocument-Tabs können
    gleichzeitig offen sein.
 
-Die Dateiansicht ist in M05 lesend. Einzeldateien bearbeiten, importieren,
-exportieren, anlegen, umbenennen, löschen oder ersetzen und Datei-Undo über
-Buttons bedienen folgt in M06. Die Gesamtansicht ist noch nicht gebaut und wird
-weder als leeres erfolgreiches Ergebnis noch als fertiger Viewer angeboten.
-Dies steht auch in der Oberfläche. Objektwahl verändert keine Archivbytes.
+Objektwechsel erhalten Cursor/Auswahl, Scrollposition, Zoom, Umbruch und Text-Undo.
+Löschen und Ersetzen erhalten alte Editorversionen für Datei-Undo, brechen deren
+Jobs aber endgültig ab. Speichern leert keine Historie. Export schreibt den
+aktuellen Objektstand atomar und markiert das Archiv nicht als gespeichert.
+Umbenennen schreibt keine Verweise in anderen Texten um.
+
+Die Gesamtansicht bleibt bis zu ihrer späteren Etappe deaktiviert. HTML wird hier
+als Quelltext bearbeitet. Wiederherstellung des Anzeigezustands nach Schließen
+ist noch nicht implementiert; beim erneuten Öffnen erscheint die Dateiansicht.
 
 ## Öffnen und Fehler
 
@@ -53,11 +74,25 @@ ArchiveStore. Die Sitzung bleibt die einzige Quelle für Metadaten und aktuelle
 Objektbytes; die UI erstellt keine zweite autoritative Datenkopie.
 
 `MultiDocumentTab` adaptiert das Widget an die globalen Dateiaktionen.
-Speicherstatus und Pfad kommen aus der Sitzung. M05 besitzt noch keine
-Editor-Widgets innerhalb des MultiDocuments; `activeEditor()` liefert daher
-nullptr und `textEditors()` eine leere Liste. Globale Text-/Makroaktionen
-bedienen keine verborgene Textauswahl. Die bestehenden einfachen Texttabs
-verwenden weiter dieselbe Registry und denselben Makrodienst.
+Speicherstatus und Pfad kommen aus der Sitzung. M06 liefert bei sichtbarem
+Quelltext dessen Editor als `activeEditor()`, in Dateien-/Medienansichten nullptr.
+`textEditors()` umfasst auch verborgene und für Datei-Undo erhaltene Editoren.
+Globale Text-/Makroaktionen bedienen keine verborgene Auswahl. Einfache Texttabs
+und Subeditoren verwenden dieselbe Registry und denselben Makrodienst.
+
+Jede Inhaltsversion besitzt über einen QObject-Anhang ObjectView ihr Widget.
+Das Meta-Widget führt nur schwache Zeiger; Datei-Historie und Sitzung bestimmen
+die Lebensdauer. So bleibt Text-Undo beim Wiederherstellen erhalten und
+verworfenes Datei-Redo gibt seine Editoren frei. Der Editor verwendet direkt das
+QTextDocument der Objektsitzung mit öffentlichem QPlainTextDocumentLayout.
+Jobs prüfen zusätzlich zur Textspanne die Inhaltsversion und deren Generation.
+Datei-Undo reaktiviert keine alten Aufträge. Diagnosemeldungen nennen Archiv
+und internen Pfad. Textänderungen aktualisieren nur Größe und Änderungsstern;
+sie bauen keine Auswahlwidgets neu auf.
+
+Die Bildansicht verwendet QImageReader und begrenzt die Anzeige auf 32 Megapixel.
+Nicht darstellbare Bilder oder ungültiger UTF-8-Quelltext melden einen Fehler;
+die Objektbytes bleiben verwaltbar und exportierbar.
 
 `MainWindow::openDocument` erzeugt, lädt und validiert einen Kandidaten vor
 seiner Registrierung im Tabcontainer. Der Dateidialog ist davon getrennt.
@@ -65,8 +100,12 @@ Die typabhängige Standardendung ergänzt den M04-Vertrag über `defaultSuffix()
 für normale Texttabs bleibt sie leer.
 
 Die UI-Tests erzeugen Screenshots in `build/toylisp-multidocument-screenshot.png`
-und `build/toylisp-multidocument-narrow-screenshot.png`. Beide wurden bei M05
-gesichtet. Die Dialogtests verwenden das Offscreen-Backend; native Desktop-
+und `build/toylisp-multidocument-narrow-screenshot.png`. M06 ergänzt
+`build/toylisp-multidocument-editor-screenshot.png`,
+`build/toylisp-multidocument-files-screenshot.png` und
+`build/toylisp-multidocument-editor-narrow-screenshot.png`.
+Die M06-Editor-/Dateiansichten wurden gesichtet. Die Dialogtests verwenden
+das Offscreen-Backend; native Desktop-
 Dialoge und Windows wurden nicht manuell geprüft.
 
 Weitere Etappen und Nachweise stehen im [Umsetzungsplan](implementation-plan.md)

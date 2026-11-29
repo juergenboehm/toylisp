@@ -2,8 +2,8 @@
 
 Stand: 29. November 2026. Mit M03 implementiert. Dieser Vertrag beschreibt die
 widget-unabhängige Sitzungsschicht. M04 ergänzt den [Tabvertrag](tabs.md),
-M05 die [sichtbare Shell](shell.md) mit lesender Dateiansicht. Vollständige
-Dateiverwaltung und die Anbindung an die Editor-Widgets folgen in M06.
+M05 die [sichtbare Shell](shell.md). M06 ergänzt vollständige Dateiverwaltung,
+gebundene Editor-Widgets und Bildansicht.
 
 ## Schichten und autoritativer Inhalt
 
@@ -114,14 +114,23 @@ Die Sitzung hält derzeitige Objekte, die Datei-Historie zusätzlich die für
 Undo/Redo benötigten Versionen. Externe Besitzer dürfen ObjectSessions ebenfalls
 halten. Nach Verwerfen des letzten Besitzers werden Sitzung und Textdokument
 freigegeben. Das Schließen der Gesamtsitzung invalidiert alle aktiven Versionen.
-Inaktive Versionen dürfen durch die spätere UI nicht weiter bearbeitet werden.
+Inaktive Versionen werden von der UI schreibgeschützt und ihre Jobs abgebrochen.
 
 Die APIs und QTextDocument-Zugriffe gehören in denselben Thread. Während einer
 Dateiaktion, Konfliktentscheidung oder Archivoperation werden verschachtelte
 Sitzungsmutationen erklärt zurückgewiesen. Anzeigezustände und Editor-Widgets
-gehören weiterhin ihrer späteren UI-Schicht; sie dürfen das Sitzungsdokument
+gehören der UI-Schicht; sie dürfen das Sitzungsdokument
 beim Umschalten nicht mit `setPlainText` neu initialisieren oder dessen
-Lebensdauer übernehmen. Das QPlainTextEdit-spezifische Layout folgt in M06.
+Lebensdauer übernehmen. M06 setzt beim ersten Anbinden das öffentliche
+QPlainTextDocumentLayout, ohne Text oder Undo neu anzulegen.
+
+Die QtGui-Sitzungsbibliothek bleibt ohne QtWidgets-Abhängigkeit.
+ObjectSession zerstört optionale QObject-Anhänge vor seinem QTextDocument.
+Der UI-Anhang ObjectView besitzt das Editor-/Medienwidget und hält nur eine
+schwache Referenz auf die Inkarnation. Datei-Historien halten damit auch den
+Bearbeitungszustand, ohne einen Besitzzyklus zu erzeugen. Verwerfen des letzten
+Historienbesitzers gibt Widget und Dokument frei. Das Meta-Widget entfernt seine
+Anhänge beim Schließen ausdrücklich vor dem Abbau der eigenen Sitzungsdaten.
 
 ## Speicherstatus und Archivoperationen
 

@@ -8,6 +8,11 @@
 
 class PythonMacroJob;
 class PythonMacroService;
+class BracketHighlighter;
+
+namespace multidocument {
+class ObjectSession;
+}
 
 class Editor : public QPlainTextEdit
 {
@@ -15,6 +20,12 @@ class Editor : public QPlainTextEdit
 
 public:
     explicit Editor(EvaluatorRegistry &registry, QWidget *parent = nullptr);
+
+    Editor(
+        EvaluatorRegistry &registry,
+        QTextDocument &sourceDocument,
+        const std::shared_ptr<multidocument::ObjectSession> &source,
+        QWidget *parent = nullptr);
 
     ~Editor() override;
 
@@ -50,7 +61,20 @@ protected:
     void wheelEvent(QWheelEvent *event) override;
 
 private:
+    Editor(
+        EvaluatorRegistry &registry,
+        QWidget *parent,
+        QTextDocument *sourceDocument,
+        const std::shared_ptr<multidocument::ObjectSession> &source);
+
+    quint64 workGeneration() const;
+
+    bool acceptsWork(quint64 generation) const;
+
     EvaluatorRegistry &registry;
+    std::weak_ptr<multidocument::ObjectSession> sourceSession;
+    bool objectBound = false;
+    QPointer<BracketHighlighter> bracketHighlighter;
 
     struct PendingEvaluation
     {
@@ -61,6 +85,7 @@ private:
         QString markerText;
         QString output;
         bool macroEvaluation = false;
+        quint64 generation = 0;
     };
 
     QList<std::shared_ptr<PendingEvaluation>> pendingEvaluations;
@@ -71,6 +96,7 @@ private:
         int start;
         int end;
         QString input;
+        quint64 generation = 0;
     };
 
     std::unique_ptr<PendingMacro> pendingMacro;

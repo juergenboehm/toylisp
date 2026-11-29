@@ -13,9 +13,10 @@ editor remains planned.
 - `src/app/`: application entry point.
 - `src/ui/`: main window, text editors, menus and file dialogs, plus the M04
   DocumentTab contract and TextDocumentTab adapter for existing editor tabs.
-- `src/ui/multidocument/`: M05 MultiDocumentEditor shell and MultiDocumentTab
-  adapter, with local toolbar, object selector, read-only archive listing and
-  whole-session ZIP file actions. Subeditors/file-management controls follow in M06.
+- `src/ui/multidocument/`: MultiDocumentEditor and MultiDocumentTab adapter,
+  with full source subeditors, an image viewer, file-list/toolbar/context-menu
+  actions and separate file undo/redo. ObjectView ties each widget to its content
+  incarnation; fileactions.cpp owns the local file dialogs and actions.
 - `src/macro/`: shared Python macro service, per-request jobs, bundled dispatcher
   and editable `macro_runtime.py`; `src/macro/python/` contains selectable macros,
   including Sanskrit lookup and verse. `src/macro/sanskrit_macros/` contains their
@@ -38,7 +39,7 @@ editor remains planned.
   single-object export. M03 adds the separate widget-independent QtGui session
   library with reversible file actions, retained text histories and shared
   saved-state comparison. M05 connects the session to the archive UI shell;
-  subeditor/view integration remains planned.
+  M06 binds source editors and file-management controls. Composed views remain planned.
 - `cmake/QuaZip.cmake` discovers QuaZip for Qt5 and exposes the
   `toylisp_zip` dependency target without network fallback.
 - `src/evaluators/test/` contains the development evaluator for local transliteration.
@@ -51,7 +52,7 @@ editor remains planned.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
   contract/schema, dependency setup and M03 session contract.
-  M01–M05 are implemented; later stages remain planned. The common tab contract
+  M01–M06 are implemented; later stages remain planned. The common tab contract
   is documented in `docs/multidocument/tabs.md`; the visible shell in `shell.md`.
 
 Update README.md and this file with each relevant change in project progress,
@@ -140,10 +141,10 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
-implementation and test plans beside it. M01–M05 are implemented and tested in
+implementation and test plans beside it. M01–M06 are implemented and tested in
 `toylisp_multidocument_tests`, `toylisp_multidocument_archive_tests` and
 `toylisp_multidocument_session_tests`, `toylisp_document_tab_tests` and
-`toylisp_multidocument_ui_tests`;
+`toylisp_multidocument_ui_tests` and `toylisp_multidocument_editor_tests`;
 later stages are still planned. Consult these
 documents when that work is requested; documentation alone does not authorize
 starting implementation.
@@ -177,7 +178,7 @@ Metadata changes keep object IDs and content instances; replacement keeps the
 UUID but creates a new content instance. Imports are independent copies, and a
 batch with all conflict decisions is one atomic file action.
 Removing/replacing an incarnation invalidates its generation permanently for
-old jobs. Later Editor bindings must cancel jobs on ObjectSession::invalidated
+old jobs. Editor bindings cancel jobs on ObjectSession::invalidated
 and capture both incarnation and generation, not UUID/generation alone.
 Global dirty state compares actual current metadata/bytes with the saved
 snapshot, including after both undo types; do not infer it from one text flag
@@ -202,8 +203,29 @@ Open classifies .zip names (case-insensitive) or ZIP signatures as archive
 candidates and never falls back to text after an archive error. Validate/load
 the candidate before publishing any new tab; failed opens must preserve the
 current tab, its state and selection. Saves default to .zip only for MultiDocuments.
-The shell's object selection is read-only; there are no M06 subeditors or file
-actions yet, and the overall view is explicitly unavailable. Route UI reads and
+M06 opens text/HTML/CSS as existing Editor widgets directly on the session's
+QTextDocument, supplying QPlainTextDocumentLayout without reinitializing text.
+Preserve cursor/selection, scroll, zoom, wrap and text histories across switches
+and file undo. The session/history owns each incarnation; its ObjectView QObject
+attachment owns the corresponding page, with weak back-references and a QPointer
+cache in the meta-widget. Release attachments before the source document and
+before MultiDocumentEditor member teardown. Truncating file redo releases unused
+editors; do not keep every discarded version alive in a UI-owned strong cache.
+Editor completion checks incarnation and generation as well as the original range.
+Inactive versions are read-only and have no jobs; file undo never restores jobs.
+Do not call standalone Editor load/save on an object-bound editor.
+The global registry/services serve simple tabs and all subeditors. MultiDocumentTab
+observes every created Editor and adds its current internal path to diagnostics.
+Structural changes rebuild selectors; text changes update size/dirty cells only,
+so a hidden job cannot steal focus or reset the selection.
+Local file actions and the context menu share QAction instances. File undo/redo
+have no shortcuts; Ctrl+Z on the file list does not undo file actions. Toolbar
+overflow keeps actions reachable at narrow widths. Imports infer types through
+Qt MIME/suffix information, copy bytes independently and resolve conflicts within
+one atomic session action. Image pages decode with Qt and a 32-megapixel display
+limit; failure leaves the original bytes manageable/exportable. Audio and binary
+objects are only managed, with no playback or execution.
+The overall view is explicitly unavailable. Route UI reads and
 whole-archive saves through the existing session, not a duplicate byte model.
 Cancel affected tab jobs before modal close/save-path prompts. App shutdown
 cancels all tabs and restarts/stops the shared macro worker before prompts.

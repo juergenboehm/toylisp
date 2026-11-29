@@ -10,7 +10,7 @@ Linux build instructions, is available in [toylisp.md](toylisp.md).
 The ZIP-based MultiDocument editor is specified in German under
 [docs/multidocument/](docs/multidocument/README.md), with a staged
 [implementation plan](docs/multidocument/implementation-plan.md) and
-[test plan](docs/multidocument/test-plan.md). M01–M05 are implemented: a QtCore-only
+[test plan](docs/multidocument/test-plan.md). M01–M06 are implemented: a QtCore-only
 model, version-1 manifest validation, canonical internal paths and focused tests.
 The separate archive library loads complete validated ZIP candidates, saves the
 whole model atomically and exports individual objects without changing the model.
@@ -21,12 +21,15 @@ M04 routes MainWindow's file actions, active text targets, diagnostics and job
 lifecycle through a common [document-tab adapter](docs/multidocument/tabs.md).
 Existing simple tabs retain their Editor widgets.
 M05 adds a visible [MultiDocument shell](docs/multidocument/shell.md):
-File → New MultiDocument, its toolbar button, object selection and a read-only
+File → New MultiDocument, its toolbar button, object selection and an
 archive listing. Open recognizes ZIP archives by suffix or signature; Save,
 Save As and close use the whole session. ZIP saves default to `.zip`.
 The [format contract](docs/multidocument/format-v1.md) and
 [dependency setup](docs/multidocument/dependencies.md) describe the foundation.
-Editing individual objects, file-management controls and composed views remain planned.
+M06 adds full text/HTML/CSS source editors, file-management controls and an image
+viewer. Subeditors retain their own selection, scroll, zoom, wrap and text undo;
+they share the existing evaluator environments and Python macro worker.
+Composed views and restoring display state after closing remain planned.
 
 ## Current capabilities
 
@@ -35,10 +38,16 @@ Editing individual objects, file-management controls and composed views remain p
   full-width bottom Output tab. Both boundaries can be resized with splitters.
 - UTF-8 text files, Save As, modified indicators and save/discard/cancel prompts.
   Saves use `QSaveFile` for atomic replacement. Invalid UTF-8 is rejected.
-- MultiDocument tabs alongside text tabs, with object/role/size listings and
-  atomic ZIP load/save. Individual object editing and the overall view are
-  visibly unavailable until their later implementation stages.
-  CRLF files retain CRLF when saved; new files use LF. Mixed endings are normalized.
+- MultiDocument tabs alongside text tabs, with object/role/size/modified listings,
+  atomic ZIP load/save, full existing text subeditors and image viewing.
+  Local buttons and the file-list context menu create/import/export, rename,
+  delete/replace and select the main document or stylesheet. Curved file undo/redo
+  buttons have no shortcuts; Ctrl+Z remains text undo. Deleted/replaced editors
+  retain their state for file undo, while cancelled jobs stay cancelled.
+  Audio and opaque bytes can be managed and exported; audio playback and the
+  composed overall view remain unavailable.
+- CRLF files retain CRLF when saved; new files use LF. Mixed endings in edited
+  texts are normalized. Untouched MultiDocument objects retain their exact bytes.
 - Qt's Fusion widget style, with Segoe UI requested at 9 points for the application
   and DejaVu Sans Mono at 12 points for editors. Qt substitutes an available font
   if needed.
@@ -605,7 +614,7 @@ and covers M03/U01–U06 plus the session aspects of A02–A05: atomic import ba
 conflict choices, both undo histories, content-version lifetime/invalidation,
 exact saved-state comparisons, current draft export and failed/cancelled saves.
 It also checks UTF-8 errors, untouched byte preservation and LF/CRLF behavior.
-Binding existing Editor widgets to MultiDocument object sessions remains M06 work.
+M06 binds existing Editor widgets directly to these source documents.
 The `toylisp_document_tab_tests` checks M04's common contract with mixed tab
 fixtures: outer-document save/close and titles, editor/view switching, disabled
 text actions, modal cancellation/failure, tab moves, hidden jobs, macro restart
@@ -615,7 +624,14 @@ The additional `toylisp_multidocument_ui_tests` covers the real M05 shell:
 new/save/reopen, mixed tabs, ZIP detection and corrupt archive rejection,
 preservation of the active tab on failed opens, current-session roundtrips,
 save-as/close cancellation and injected commit failures. It records screenshots
-at normal and narrower window sizes. Full subeditor/job integration remains M06 work.
+at normal and narrower window sizes.
+The additional `toylisp_multidocument_editor_tests` covers M06 with real
+subeditors, file-action dialogs/conflicts/cancellation, shared evaluator and macro
+state, hidden jobs, deletion/replacement invalidation and file undo. It checks
+selection, scroll, zoom, wrap and text histories, image replacement and undo,
+audio/binary byte preservation, export of current drafts, diagnostics and
+toolbar/context-menu/overflow access. Screenshots show source editors and file
+lists at normal and narrower window sizes.
 The format and remaining planned tests are documented under
 [docs/multidocument/](docs/multidocument/README.md).
 

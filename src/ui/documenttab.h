@@ -66,6 +66,8 @@ protected:
     // Document state is supplied separately by the concrete tab's data owner.
     void observeEditor(Editor &editor);
 
+    virtual QString editorDiagnostic(Editor &editor, const QString &message) const;
+
 private:
     QPointer<QWidget> tabWidget;
     QSet<Editor *> observedEditors;

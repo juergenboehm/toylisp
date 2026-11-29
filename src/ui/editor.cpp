@@ -2,10 +2,12 @@
 #include "editor/blocks.h"
 #include "editor/brackets.h"
 #include "macro/pythonmacrojob.h"
+#include "multidocument/objectsession.h"
 #include <cmath>
 #include <QFile>
 #include <QFontMetricsF>
 #include <QKeyEvent>
+#include <QPlainTextDocumentLayout>
 #include <QSaveFile>
 #include <QSignalBlocker>
 #include <QTextBlock>
@@ -26,19 +28,40 @@ QString outputText(QTextDocument *document, const EvaluationBlock &block)
 } // namespace
 
 Editor::Editor(EvaluatorRegistry &registry, QWidget *parent)
+    : Editor(registry, parent, nullptr, {})
+{}
+
+Editor::Editor(
+    EvaluatorRegistry &registry,
+    QTextDocument &sourceDocument,
+    const std::shared_ptr<multidocument::ObjectSession> &source,
+    QWidget *parent)
+    : Editor(registry, parent, &sourceDocument, source)
+{}
+
+Editor::Editor(
+    EvaluatorRegistry &registry,
+    QWidget *parent,
+    QTextDocument *sourceDocument,
+    const std::shared_ptr<multidocument::ObjectSession> &source)
     : QPlainTextEdit(parent)
     , registry(registry)
+    , sourceSession(source)
+    , objectBound(sourceDocument != nullptr)
 {
-    //setFont(QFont("Courier New"));
+    if (sourceDocument) {
+        if (!qobject_cast<QPlainTextDocumentLayout *>(sourceDocument->documentLayout()))
+            sourceDocument->setDocumentLayout(new QPlainTextDocumentLayout(sourceDocument));
+        setDocument(sourceDocument);
+    }
 
     QFont iastFont("DejaVu Sans Mono");
-    //iastFont.setStyleStrategy(QFont::PreferAntialias);
 
     setFont(iastFont);
 
     resetTextSize();
     setLineWrapMode(QPlainTextEdit::NoWrap);
-    new BracketHighlighter(document());
+    bracketHighlighter = new BracketHighlighter(document());
 
     connect(this, &QPlainTextEdit::cursorPositionChanged, this, &Editor::scheduleBracketHighlight);
     connect(this, &QPlainTextEdit::textChanged, this, &Editor::scheduleBracketHighlight);
@@ -51,6 +74,21 @@ Editor::~Editor()
     const QSignalBlocker blocker(this);
     cancelEvaluations();
     cancelMacro();
+    delete bracketHighlighter.data();
+}
+
+quint64 Editor::workGeneration() const
+{
+    const auto source = sourceSession.lock();
+    return source ? source->generation() : 0;
+}
+
+bool Editor::acceptsWork(quint64 generation) const
+{
+    if (!objectBound)
+        return true;
+    const auto source = sourceSession.lock();
+    return source && source->acceptsResult(generation);
 }
 
 bool Editor::macroIsRunning() const
@@ -67,7 +105,7 @@ bool Editor::macroIsRunning() const
 void Editor::runMacro(PythonMacroService &service, const QString &path)
 {
     const auto cursor = textCursor();
-    if (!cursor.hasSelection() || isReadOnly() || macroIsRunning())
+    if (!cursor.hasSelection() || isReadOnly() || macroIsRunning() || !acceptsWork(workGeneration()))
         return;
     auto *job = new PythonMacroJob(service, this);
     pendingMacro = std::make_unique<PendingMacro>();
@@ -75,6 +113,7 @@ void Editor::runMacro(PythonMacroService &service, const QString &path)
     pendingMacro->start = cursor.selectionStart();
     pendingMacro->end = cursor.selectionEnd();
     pendingMacro->input = cursor.selectedText();
+    pendingMacro->generation = workGeneration();
     QString text = pendingMacro->input;
     text.replace(QChar::ParagraphSeparator, '\n');
     text.replace(QChar::LineSeparator, '\n');
@@ -141,6 +180,10 @@ void Editor::completeMacro(PythonMacroJob *job, const QString &text, const QStri
     QTextCursor cursor(document());
     cursor.setPosition(pending->start);
     cursor.setPosition(pending->end, QTextCursor::KeepAnchor);
+    if (!acceptsWork(pending->generation)) {
+        emit macroActivityChanged();
+        return;
+    }
     if (!error.isEmpty()) {
         emit diagnostic("Macro failed: " + error);
     } else if (!isReadOnly() && cursor.selectedText() == pending->input) {
@@ -180,6 +223,8 @@ void Editor::cancelEvaluations()
 
 bool Editor::evaluationIsCurrent(const PendingEvaluation &pending) const
 {
+    if (!acceptsWork(pending.generation))
+        return false;
     const auto markerBlock = pending.marker.block();
     if (markerBlock.text() != pending.markerText)
         return false;
@@ -248,6 +293,10 @@ void Editor::completeEvaluation(const std::shared_ptr<PendingEvaluation> &pendin
 
 bool Editor::load(const QString &path, QString &error)
 {
+    if (objectBound) {
+        error = QStringLiteral("Load the object through its MultiDocument session.");
+        return false;
+    }
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
         error = file.errorString();
@@ -279,6 +328,10 @@ bool Editor::load(const QString &path, QString &error)
 
 bool Editor::save(const QString &path, QString &error)
 {
+    if (objectBound) {
+        error = QStringLiteral("Save the MultiDocument or export the object.");
+        return false;
+    }
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) {
         error = file.errorString();
@@ -307,7 +360,8 @@ bool Editor::save(const QString &path, QString &error)
 void Editor::keyPressEvent(QKeyEvent *event)
 {
     auto cursor = textCursor();
-    if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)
+    if (!isReadOnly() && acceptsWork(workGeneration())
+        && (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)
         && event->modifiers() == Qt::NoModifier && !cursor.hasSelection() && cursor.atBlockEnd()
         && cursor.block().text().startsWith("==")) {
         auto block = locateBlock(cursor.block());
@@ -316,8 +370,9 @@ void Editor::keyPressEvent(QKeyEvent *event)
             return;
         }
 
-        const bool macroEvaluation
-            = (block.evaluator.isEmpty() ? registry.defaultName : block.evaluator) == "macro";
+        const bool macroEvaluation = (block.evaluator.isEmpty() ? registry.defaultName
+                                                                : block.evaluator)
+                                     == "macro";
         if (macroEvaluation) {
             bool busy = pendingMacro != nullptr;
             for (const auto &pending : pendingEvaluations) {
@@ -352,6 +407,7 @@ void Editor::keyPressEvent(QKeyEvent *event)
         pending->evaluator = block.evaluator;
         pending->output = outputText(document(), block);
         pending->macroEvaluation = macroEvaluation;
+        pending->generation = workGeneration();
 
         pending->job = registry.startEvaluation(block.evaluator, block.input, this);
         pendingEvaluations.append(pending);

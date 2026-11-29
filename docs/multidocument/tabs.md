@@ -16,7 +16,7 @@ auf den Adapter. Es setzt nicht voraus, dass das Widget selbst ein Editor ist.
 `TextDocumentTab` adaptiert den bestehenden Editor ohne zusätzliches
 Wrapper-Widget. Sein äußeres Tab-Widget bleibt derselbe Editor. Textdokument,
 EvaluatorRegistry, Makrodienst, Undo, Zoom und Umbruch werden nicht neu angelegt.
-Die spätere Anbindung an die M03-Objektsitzungen bleibt M06 vorbehalten.
+M06 bindet dieselbe Editor-Klasse direkt an die M03-Objektsitzungen.
 
 Beim Fensterabbau werden zunächst alle Jobs abgebrochen, dann ausgehende
 Benachrichtigungen an das Hauptfenster getrennt und die zentralen Widgets
@@ -54,6 +54,8 @@ Konkrete Adapter melden Zustandswechsel über folgende Signale:
 `observeEditor` verbindet Diagnose-, Aktivitäts- und Auswahlmeldungen eines
 Editors einmalig. Es ist auch für später hinzugefügte Editoren aufzurufen.
 Dokumentspezifische Zustandsmeldungen bleiben Sache des konkreten Adapters.
+M06 verwendet den überschreibbaren Hook editorDiagnostic, um Meldungen eines
+MultiDocument-Subeditors mit dessen aktuellem internen Dateipfad zu ergänzen.
 Die Methoden und Widget-/Editorzugriffe gehören in denselben UI-Thread.
 
 ## Routing und Dialoge
@@ -98,5 +100,7 @@ Die bisherigen Editor-, Datei-, Wrap-/Zoom-, Block- und Makrotests laufen weiter
 
 Details und verbleibende UI-Anteile stehen im [Testplan](test-plan.md) und
 [Umsetzungsplan](implementation-plan.md). MultiDocument-Dateiaktionen und
-Job-Token werden mit den Subeditoren in M06 verbunden. Back-/Forward-Actions
+Job-Token sind seit M06 mit den Subeditoren verbunden. Die eigene
+toylisp_multidocument_editor_tests-Suite prüft die realen Widgets und Dienste.
+Back-/Forward-Actions
 bleiben ihrer Navigationsetappe vorbehalten.

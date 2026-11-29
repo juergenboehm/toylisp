@@ -179,9 +179,9 @@ den bestehenden Bestand bei Fehlern unverändert. Das Wertmodell liefert nur
 konstante Objektzugriffe. Objektzeiger gelten bis zur nächsten Mutation;
 langfristige Zuordnungen verwenden IDs.
 
-## Noch nicht Bestandteil von M01–M05
+## Noch nicht Bestandteil von M01–M06
 
-Die Anbindung der bestehenden Editor-Widgets an die Textsitzungen, neue
-lokale Dateiaktionen und Views bleiben ihren folgenden Etappen vorbehalten.
-M05 bindet den Archiv-/Sitzungsvertrag über die globale Datei-UI und eine lesende
-Dateiansicht an; die einzelnen Texteditoren folgen in M06.
+Komposition, Includes, aufbereitete Views, Navigation und lokale Wiederherstellung
+bleiben ihren folgenden Etappen vorbehalten.
+M05 bindet den Archiv-/Sitzungsvertrag über die globale Datei-UI und Dateiansicht
+an; M06 ergänzt Texteditoren, Dateiverwaltung und Bildbetrachter.

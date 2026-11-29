@@ -1,9 +1,16 @@
 #include "multidocumenteditor.h"
 
+#include "objectview.h"
+#include "ui/editor.h"
 #include <QAction>
+#include <QBuffer>
 #include <QComboBox>
 #include <QHeaderView>
+#include <QImageReader>
 #include <QLabel>
+#include <QMenu>
+#include <QScopedValueRollback>
+#include <QScrollArea>
 #include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QStyle>
@@ -13,8 +20,10 @@
 
 using namespace multidocument;
 
-MultiDocumentEditor::MultiDocumentEditor(QWidget *parent, const ArchiveStore &store)
+MultiDocumentEditor::MultiDocumentEditor(
+    EvaluatorRegistry &registry, QWidget *parent, const ArchiveStore &store)
     : QWidget(parent)
+    , registry(registry)
     , store(store)
 {
     setObjectName("multiDocumentEditor");
@@ -26,13 +35,11 @@ MultiDocumentEditor::MultiDocumentEditor(QWidget *parent, const ArchiveStore &st
     toolbar->setMovable(false);
     toolbar->setFloatable(false);
     toolbar->setIconSize(QSize(16, 16));
-    toolbar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    auto *showFiles = toolbar->addAction(style()->standardIcon(QStyle::SP_DirIcon), tr("Files"));
-    showFiles->setObjectName("multiDocumentFilesAction");
-    showFiles->setCheckable(true);
-    showFiles->setChecked(true);
+    toolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    filesAction = toolbar->addAction(style()->standardIcon(QStyle::SP_DirIcon), tr("Files"));
+    filesAction->setObjectName("multiDocumentFilesAction");
+    filesAction->setCheckable(true);
     toolbar->addSeparator();
-    toolbar->addWidget(new QLabel(tr(" Objects: "), toolbar));
     objects = new QComboBox(toolbar);
     objects->setObjectName("multiDocumentObjectSelector");
     objects->setAccessibleName(tr("Document objects"));
@@ -40,15 +47,12 @@ MultiDocumentEditor::MultiDocumentEditor(QWidget *parent, const ArchiveStore &st
     objects->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     toolbar->addWidget(objects);
     toolbar->addSeparator();
-    auto *overall = toolbar->addAction(tr("Overall view"));
-    overall->setObjectName("multiDocumentOverallViewAction");
-    overall->setToolTip(tr("The overall view is not available yet."));
-    overall->setEnabled(false);
+    createActions(*toolbar);
     layout->addWidget(toolbar);
 
     pages = new QStackedWidget(this);
     pages->setObjectName("multiDocumentPages");
-    auto *filePage = new QWidget(pages);
+    filePage = new QWidget(pages);
     auto *fileLayout = new QVBoxLayout(filePage);
     summary = new QLabel(filePage);
     summary->setObjectName("multiDocumentSummary");
@@ -57,49 +61,92 @@ MultiDocumentEditor::MultiDocumentEditor(QWidget *parent, const ArchiveStore &st
     fileLayout->addWidget(summary);
     files = new QTreeWidget(filePage);
     files->setObjectName("multiDocumentFiles");
-    files->setHeaderLabels({tr("File"), tr("Type"), tr("Role"), tr("Bytes")});
+    files->setHeaderLabels({tr("File"), tr("Type"), tr("Role"), tr("Bytes"), tr("Modified")});
     files->setRootIsDecorated(false);
     files->setSelectionMode(QAbstractItemView::SingleSelection);
     files->setSelectionBehavior(QAbstractItemView::SelectRows);
     files->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    files->setContextMenuPolicy(Qt::CustomContextMenu);
     files->header()->setStretchLastSection(false);
     files->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-    for (int column = 1; column < 4; ++column)
+    for (int column = 1; column < 5; ++column)
         files->header()->setSectionResizeMode(column, QHeaderView::ResizeToContents);
     fileLayout->addWidget(files);
     auto *hint = new QLabel(
-        tr("Individual file editing and the overall view are not available yet."), filePage);
+        tr("Double-click a file to open it. The overall view is not available yet."), filePage);
     hint->setObjectName("multiDocumentAvailability");
-    hint->setTextFormat(Qt::PlainText);
     hint->setWordWrap(true);
     fileLayout->addWidget(hint);
     pages->addWidget(filePage);
     layout->addWidget(pages);
 
-    connect(showFiles, &QAction::triggered, this, [this, showFiles] {
-        pages->setCurrentIndex(0);
-        showFiles->setChecked(true);
-    });
-    connect(objects, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this] {
-        selectObject(objects->currentData().toString());
-    });
+    connect(filesAction, &QAction::triggered, this, &MultiDocumentEditor::showFiles);
+    connect(
+        objects,
+        QOverload<int>::of(&QComboBox::currentIndexChanged),
+        this,
+        &MultiDocumentEditor::openSelected);
+    connect(
+        objects,
+        QOverload<int>::of(&QComboBox::activated),
+        this,
+        &MultiDocumentEditor::openSelected);
     connect(files, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *item) {
-        if (!item)
-            return;
-        const QSignalBlocker blocker(objects);
-        objects->setCurrentIndex(objects->findData(item->data(0, Qt::UserRole)));
+        if (item) {
+            const QSignalBlocker blocker(objects);
+            objects->setCurrentIndex(objects->findData(item->data(0, Qt::UserRole)));
+        }
+        updateActions();
+    });
+    connect(files, &QTreeWidget::itemDoubleClicked, this, &MultiDocumentEditor::openSelected);
+    connect(files, &QTreeWidget::customContextMenuRequested, this, [this](const QPoint &position) {
+        if (auto *item = files->itemAt(position))
+            files->setCurrentItem(item);
+        QMenu menu(this);
+        menu.addAction(openAction);
+        menu.addSeparator();
+        for (const auto *name : {"multiDocumentNewFileAction", "multiDocumentImportAction"})
+            menu.addAction(findChild<QAction *>(name));
+        menu.addAction(exportAction);
+        menu.addAction(renameAction);
+        menu.addAction(replaceAction);
+        menu.addAction(deleteAction);
+        menu.addSeparator();
+        menu.addAction(mainAction);
+        menu.addAction(styleAction);
+        menu.addSeparator();
+        menu.addAction(undoAction);
+        menu.addAction(redoAction);
+        menu.exec(files->viewport()->mapToGlobal(position));
     });
     connect(
         &session,
-        &MultiDocumentSession::contentsChanged,
+        &MultiDocumentSession::fileHistoryChanged,
         this,
         &MultiDocumentEditor::refreshContents);
-    connect(
-        &session,
-        &MultiDocumentSession::storageStateChanged,
-        this,
-        &MultiDocumentEditor::documentStateChanged);
+    connect(&session, &MultiDocumentSession::storageStateChanged, this, [this] {
+        updateFileRows();
+        emit documentStateChanged();
+    });
     refreshContents();
+}
+
+MultiDocumentEditor::~MultiDocumentEditor()
+{
+    destroying = true;
+    disconnect(&session, nullptr, this, nullptr);
+    const auto attachments = views.values();
+    views.clear();
+    for (auto view : attachments) {
+        if (!view)
+            continue;
+        disconnect(view, nullptr, this, nullptr);
+        if (auto *editor = view->textEditor()) {
+            editor->cancelEvaluations();
+            editor->cancelMacro();
+        }
+        delete view.data();
+    }
 }
 
 MultiDocumentSession &MultiDocumentEditor::documentSession()
@@ -114,7 +161,11 @@ const MultiDocumentSession &MultiDocumentEditor::documentSession() const
 
 bool MultiDocumentEditor::load(const QString &path, QString &error)
 {
-    return session.load(path, store, error);
+    QScopedValueRollback<bool> guard(loading, true);
+    if (!session.load(path, store, error))
+        return false;
+    showFiles();
+    return true;
 }
 
 bool MultiDocumentEditor::save(const QString &path, QString &error)
@@ -122,57 +173,267 @@ bool MultiDocumentEditor::save(const QString &path, QString &error)
     return session.save(path, store, error);
 }
 
+QString MultiDocumentEditor::selectedObjectId() const
+{
+    return objects->currentData().toString();
+}
+
+Editor *MultiDocumentEditor::activeEditor() const
+{
+    if (destroying || pages->currentWidget() == filePage)
+        return nullptr;
+    for (auto view : views) {
+        const auto source = view ? view->content() : nullptr;
+        if (source && source->isActive() && view->widget() == pages->currentWidget())
+            return view->textEditor();
+    }
+    return nullptr;
+}
+
+QList<Editor *> MultiDocumentEditor::textEditors() const
+{
+    QList<Editor *> result;
+    if (!destroying) {
+        for (auto view : views) {
+            if (view && view->textEditor())
+                result.append(view->textEditor());
+        }
+    }
+    return result;
+}
+
+void MultiDocumentEditor::showFiles()
+{
+    viewingObject = false;
+    pages->setCurrentWidget(filePage);
+    filesAction->setChecked(true);
+    updateActions();
+    emit activeEditorChanged();
+}
+
+void MultiDocumentEditor::openSelected()
+{
+    if (selectedObjectId().isEmpty())
+        return;
+    QString error;
+    if (!openObject(selectedObjectId(), error))
+        reportError(error);
+}
+
+bool MultiDocumentEditor::openObject(const QString &id, QString &error)
+{
+    error.clear();
+    const auto content = session.objectSession(id);
+    if (!content) {
+        error = tr("The selected object no longer exists.");
+        return false;
+    }
+    const auto manifest = session.manifest();
+    ObjectMetadata metadata;
+    for (const auto &entry : manifest.objects) {
+        if (entry.id == id)
+            metadata = entry;
+    }
+    const auto failed = [this, &metadata, &error, &id] {
+        openedObjectId = id;
+        viewingObject = true;
+        {
+            const QSignalBlocker blocker(objects);
+            objects->setCurrentIndex(objects->findData(id));
+        }
+        selectObject(id);
+        pages->setCurrentWidget(filePage);
+        filesAction->setChecked(true);
+        updateActions();
+        emit activeEditorChanged();
+        error = metadata.path + QStringLiteral(": ") + error;
+        return false;
+    };
+    auto view = views.value(content.get());
+    if (!view) {
+        QWidget *page;
+        Editor *editor = nullptr;
+        if (isTextObject(metadata.type)) {
+            auto *document = content->textDocument(error);
+            if (!document)
+                return failed();
+            editor = new Editor(registry, *document, content, pages);
+            editor->setProperty("multiDocumentObjectId", id);
+            editor->crlf = content->usesCrlf();
+            page = editor;
+        } else {
+            page = mediaPage(metadata, content, error);
+            if (!page)
+                return failed();
+        }
+        pages->addWidget(page);
+        view = new ObjectView(content, *page, editor);
+        views.insert(content.get(), view);
+        connect(view, &QObject::destroyed, this, [this, key = content.get()] { views.remove(key); });
+        connect(view, &ObjectView::invalidated, this, [this, view] {
+            if (view && pages->currentWidget() == view->widget()) {
+                pages->setCurrentWidget(filePage);
+                filesAction->setChecked(true);
+                emit activeEditorChanged();
+            }
+        });
+        if (editor)
+            emit editorCreated(editor);
+    }
+    view->activate();
+    if (auto *label = qobject_cast<QLabel *>(view->widget())) {
+        label->setText(
+            metadata.type == ObjectType::Audio
+                ? tr("%1\nAudio file — %2 bytes\nPlayback is not available.")
+                      .arg(metadata.path)
+                      .arg(content->data().size())
+                : tr("%1\nBinary file — %2 bytes\nUse Export to save a copy.")
+                      .arg(metadata.path)
+                      .arg(content->data().size()));
+    }
+    openedObjectId = id;
+    viewingObject = true;
+    {
+        const QSignalBlocker blocker(objects);
+        objects->setCurrentIndex(objects->findData(id));
+    }
+    selectObject(id);
+    pages->setCurrentWidget(view->widget());
+    filesAction->setChecked(false);
+    updateActions();
+    emit activeEditorChanged();
+    view->widget()->setFocus();
+    return true;
+}
+
+QWidget *MultiDocumentEditor::mediaPage(
+    const ObjectMetadata &metadata, const std::shared_ptr<ObjectSession> &content, QString &error)
+{
+    if (metadata.type == ObjectType::Image) {
+        QBuffer buffer;
+        buffer.setData(content->data());
+        buffer.open(QIODevice::ReadOnly);
+        QImageReader reader(&buffer);
+        reader.setAutoTransform(true);
+        const auto size = reader.size();
+        constexpr qint64 maxPixels = 32 * 1024 * 1024;
+        if (!size.isValid() || qint64(size.width()) * size.height() > maxPixels) {
+            error = tr(
+                "Cannot display this image (invalid dimensions or image exceeds 32 megapixels).");
+            return nullptr;
+        }
+        const auto image = reader.read();
+        if (image.isNull()) {
+            error = tr("Cannot display image: %1").arg(reader.errorString());
+            return nullptr;
+        }
+        auto *area = new QScrollArea(pages);
+        auto *label = new QLabel;
+        label->setObjectName("multiDocumentImage");
+        label->setPixmap(QPixmap::fromImage(image));
+        area->setWidget(label);
+        return area;
+    }
+    auto *label = new QLabel(pages);
+    label->setTextFormat(Qt::PlainText);
+    label->setAlignment(Qt::AlignCenter);
+    label->setWordWrap(true);
+    return label;
+}
+
+QIcon MultiDocumentEditor::objectIcon(ObjectType type) const
+{
+    QString name;
+    switch (type) {
+    case ObjectType::Text:
+        name = QStringLiteral("text-x-generic");
+        break;
+    case ObjectType::Html:
+        name = QStringLiteral("text-html");
+        break;
+    case ObjectType::Css:
+        name = QStringLiteral("text-css");
+        break;
+    case ObjectType::Image:
+        name = QStringLiteral("image-x-generic");
+        break;
+    case ObjectType::Audio:
+        name = QStringLiteral("audio-x-generic");
+        break;
+    case ObjectType::Binary:
+        name = QStringLiteral("application-octet-stream");
+        break;
+    }
+    return QIcon::fromTheme(name, style()->standardIcon(QStyle::SP_FileIcon));
+}
+
 void MultiDocumentEditor::refreshContents()
 {
-    const auto selected = objects->currentData().toString();
+    const auto selected = selectedObjectId();
     const auto manifest = session.manifest();
-    const QSignalBlocker objectBlocker(objects);
-    const QSignalBlocker fileBlocker(files);
-    objects->clear();
-    files->clear();
-    QString mainPath;
-    for (const auto &metadata : manifest.objects) {
-        const auto type = objectTypeName(metadata.type);
-        objects->addItem(metadata.path, metadata.id);
-        QString role;
-        if (metadata.id == manifest.mainObjectId) {
-            role = tr("Main document");
-            mainPath = metadata.path;
-        } else if (metadata.id == manifest.styleSheetObjectId) {
-            role = tr("Stylesheet");
+    {
+        const QSignalBlocker objectBlocker(objects);
+        const QSignalBlocker fileBlocker(files);
+        objects->clear();
+        files->clear();
+        rows.clear();
+        QString mainPath;
+        for (const auto &metadata : manifest.objects) {
+            const auto icon = objectIcon(metadata.type);
+            objects->addItem(icon, metadata.path, metadata.id);
+            QString role;
+            if (metadata.id == manifest.mainObjectId) {
+                role = tr("Main document");
+                mainPath = metadata.path;
+            } else if (metadata.id == manifest.styleSheetObjectId)
+                role = tr("Stylesheet");
+            auto *item = new QTreeWidgetItem(
+                files, {metadata.path, objectTypeName(metadata.type), role, {}, {}});
+            item->setData(0, Qt::UserRole, metadata.id);
+            item->setIcon(0, icon);
+            item->setToolTip(0, metadata.path);
+            item->setTextAlignment(3, Qt::AlignRight | Qt::AlignVCenter);
+            rows.insert(metadata.id, item);
         }
-        auto *item = new QTreeWidgetItem(
-            files,
-            {metadata.path,
-             type,
-             role,
-             QString::number(session.objectSession(metadata.id)->data().size())});
-        item->setData(0, Qt::UserRole, metadata.id);
-        item->setTextAlignment(3, Qt::AlignRight | Qt::AlignVCenter);
+        objects->setEnabled(!manifest.objects.isEmpty());
+        int index = objects->findData(selected);
+        if (index < 0)
+            index = objects->findData(manifest.mainObjectId);
+        if (index < 0 && objects->count() > 0)
+            index = 0;
+        objects->setCurrentIndex(index);
+        selectObject(selectedObjectId());
+        summary->setText(
+            mainPath.isEmpty()
+                ? tr("%1 objects — no main document selected").arg(manifest.objects.size())
+                : tr("%1 objects — main document: %2").arg(manifest.objects.size()).arg(mainPath));
     }
-    objects->setEnabled(!manifest.objects.isEmpty());
-    int index = objects->findData(selected);
-    if (index < 0)
-        index = objects->findData(manifest.mainObjectId);
-    if (index < 0 && objects->count() > 0)
-        index = 0;
-    objects->setCurrentIndex(index);
-    selectObject(objects->currentData().toString());
-    summary->setText(
-        mainPath.isEmpty()
-            ? tr("%1 objects — no main document selected").arg(manifest.objects.size())
-            : tr("%1 objects — main document: %2").arg(manifest.objects.size()).arg(mainPath));
+    updateFileRows();
+    if (viewingObject && !loading && session.objectSession(openedObjectId)) {
+        QString error;
+        if (!openObject(openedObjectId, error))
+            emit diagnostic(error);
+    }
+    emit activeEditorChanged();
+}
+
+void MultiDocumentEditor::updateFileRows()
+{
+    for (auto it = rows.constBegin(); it != rows.constEnd(); ++it) {
+        const auto content = session.objectSession(it.key());
+        if (!content)
+            continue;
+        it.value()->setText(3, QString::number(content->data().size()));
+        it.value()->setText(4, session.isObjectModified(it.key()) ? QStringLiteral("*") : QString());
+    }
+    updateActions();
 }
 
 void MultiDocumentEditor::selectObject(const QString &id)
 {
     const QSignalBlocker blocker(files);
-    for (int row = 0; row < files->topLevelItemCount(); ++row) {
-        auto *item = files->topLevelItem(row);
-        if (item->data(0, Qt::UserRole).toString() == id) {
-            files->setCurrentItem(item);
-            files->scrollToItem(item);
-            return;
-        }
+    if (auto *item = rows.value(id)) {
+        files->setCurrentItem(item);
+        files->scrollToItem(item);
     }
 }

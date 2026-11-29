@@ -1,6 +1,6 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M05 sind abgeschlossen; M06 bis M14 sind offen.
+Stand: 29. November 2026. M01–M06 sind abgeschlossen; M07 bis M14 sind offen.
 Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
@@ -25,8 +25,9 @@ Die Aufteilung beschreibt den technischen Zielzustand. Modell, Manifest und
 Pfade unter `src/multidocument/` sind mit M01 vorhanden, der Archivadapter mit
 M02, die QtGui-Objektsitzungen und Dateiaktionshistorie mit M03.
 M04 ergänzt den gemeinsamen Tabvertrag und seine Anbindung im Hauptfenster.
-M05 ergänzt die MultiDocument-Shell mit lesender Dateiansicht und Archiv-I/O.
-Composer, Subeditoren und vollständige Dateiverwaltung sind weiterhin vorgeschlagen:
+M05 ergänzt die MultiDocument-Shell mit Dateiansicht und Archiv-I/O;
+M06 ergänzt Subeditoren, vollständige Dateiverwaltung und Bildbetrachter.
+Die Aufteilung der Komposition und der weiteren Schritte bleibt vorgeschlagen:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
 | --- | --- | --- |
@@ -371,6 +372,55 @@ korrekt; Undo belebt keine alten Jobs.
 
 **Tests:** E01–E05, G03–G05, U01–U06. Vollständige bestehende Makro-/Blocktests.
 
+**Abgeschlossen am 29. November 2026:**
+
+- Bestehende Editor-Instanzen arbeiten direkt auf den autoritativen QTextDocuments
+  der Objektsitzungen, mit öffentlichem QPlainTextDocumentLayout. Text, HTML und
+  CSS bleiben Quelltext. Umschalten lädt den Inhalt nicht erneut ein und erhält
+  Auswahl/Cursor, Scrollpositionen, Zoom, Wrap und Text-Undo/Redo.
+- Pro Inhaltsversion hält ein QObject-Anhang ObjectView das Widget; Sitzung und
+  Datei-Historie bestimmen die Lebensdauer. Die UI hält nur schwache Verweise.
+  Löschen/Ersetzen sperrt den alten Editor, bricht Aufträge ab und invalidiert
+  ihre Generation. Undo stellt den alten Editor wieder her, ohne Jobs zu beleben.
+  Ein neuer Dateischritt gibt nicht mehr benötigte Redo-Editoren frei.
+- Lokale Toolbar und Kontextmenü teilen Actions für Öffnen, Anlegen, Import,
+  Export, Umbenennen, Löschen, Ersetzen, Hauptdokument- und CSS-Auswahl.
+  Konfliktdialoge bieten Ersetzen/anderen Namen/Abbrechen; ein Mehrfachimport
+  bleibt ein atomarer Dateiaktionsschritt. Dateiliste mit Icons, Rollen,
+  Größen und Änderungssternen; kompakte Buttons und Toolbarüberlauf.
+- Gebogene lokale Datei-Undo-/Redo-Pfeile ohne Shortcuts und mit Schrittnamen
+  im Tooltip. Ctrl+Z bleibt Text-Undo. Export sichert den aktuellen Entwurf
+  atomar, ohne den Archiv-Speicherstatus zu ändern.
+- Hauptfenster und alle Subeditoren verwenden denselben Makrodienst und
+  dieselben Evaluatorumgebungen. Verborgene Jobs bleiben gezählt; Neustart,
+  Interpreterwechsel und Schließen erfassen sie. Diagnosen ergänzen den
+  aktuellen internen Objektpfad. Textänderungen aktualisieren Tabellenzellen,
+  ohne den Fokus oder die Objektauswahl umzulenken.
+- Bildbetrachter über QImageReader mit 32-Megapixel-Anzeigelimit; ungültige
+  Bilder bleiben als Bytes verwaltbar. Ersetzen und Datei-Undo erhalten beide
+  Versionen. Audio und Binärdaten werden verwaltet/exportiert, ohne Wiedergabe.
+
+**Ausgeführte Prüfung:**
+
+- `toylisp_multidocument_editor_tests`: 34 bestandene Qt-Testprüfungen, keine
+  Skips, mit realen Subeditoren/Dialogs und standardbibliotheksbasierten
+  Python-Makros. Prüft E01–E03/E05, Öffnen ohne automatische Auswertung als
+  bestehenden Teil von E04, G03–G05, UI-Anteile von U01–U06 und A05 sowie Medien.
+  Kompositions-/Refresh-Anteile von E04 bleiben den folgenden Etappen vorbehalten.
+- Vollständiger Build in `build` und `cmake-build-debug` erfolgreich;
+  vollständiges CTest in `build`: 14/14 bestanden, außerhalb der Sandbox wegen
+  lokaler Sockets und atomarer Einstellungen/Dateien. Bestehende Makro-, Block-,
+  Sanskrit- und Lisp500-Regressionen laufen weiter. Keine neuen externen APIs.
+- Qt-freies Sanskrit-Projekt separat konfiguriert, gebaut und 1/1 CTest bestanden.
+- Screenshots von Subeditor, Dateiansicht und schmaler Oberfläche erzeugt und
+  gesichtet. Überlauf und geteilte Kontextmenü-Actions automatisiert geprüft.
+  Native Desktopdialoge und Windows sind nicht manuell verifiziert.
+- `git diff --check` ohne Befund.
+
+Die Gesamtansicht bleibt deaktiviert. Quelltextkomposition/Markdown beginnt mit
+M07, Includes mit M08, persistierter Darstellungsstand mit M13. M06 verändert
+weder ZIP-Format noch bestehende einfache Texttab-Defaults. Anleitung: [Oberfläche](shell.md).
+
 ### M07 — Absatzautomatik, HTML und literale Codebereiche
 
 **Voraussetzung:** M06.
@@ -506,5 +556,5 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01–M05-Nachweise sind der aktuelle Abschlussstand. M06 bis M14 bleiben
+Die obigen M01–M06-Nachweise sind der aktuelle Abschlussstand. M07 bis M14 bleiben
 geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.

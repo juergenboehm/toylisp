@@ -1,8 +1,8 @@
 # MultiDocument: Spezifikation der ersten Ausbaustufe
 
-Stand: 29. November 2026. Status: M01–M05 einschließlich einer sichtbaren
-MultiDocument-Shell implementiert. Subeditoren, Dateiverwaltung und die weiteren
-Etappen M06–M14 sind noch geplant.
+Stand: 29. November 2026. Status: M01–M06 einschließlich vollwertiger Subeditoren,
+Dateiverwaltung und Bildbetrachter implementiert. Gesamtansicht und die weiteren
+Etappen M07–M14 sind noch geplant.
 
 - [Umsetzungsplan mit einzeln abschließbaren Etappen](implementation-plan.md)
 - [Testplan und Abnahmekriterien](test-plan.md)

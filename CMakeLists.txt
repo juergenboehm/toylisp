@@ -46,6 +46,8 @@ add_library(toylisp_ui
         src/ui/textdocumenttab.cpp
         src/ui/multidocument/multidocumenteditor.cpp
         src/ui/multidocument/multidocumenttab.cpp
+        src/ui/multidocument/objectview.cpp
+        src/ui/multidocument/fileactions.cpp
         src/ui/mainwindow.cpp
         src/ui/macroselector.cpp
         src/macro/pythonmacrojob.cpp
@@ -120,6 +122,11 @@ if (BUILD_TESTING)
     add_executable(toylisp_macro_tests tests/macrotests.cpp)
     target_link_libraries(toylisp_macro_tests PRIVATE toylisp_ui Qt5::Test)
     add_test(NAME toylisp_macro_tests COMMAND toylisp_macro_tests)
+    add_executable(toylisp_multidocument_editor_tests tests/multidocumenteditortests.cpp)
+    target_link_libraries(toylisp_multidocument_editor_tests PRIVATE toylisp_ui Qt5::Test)
+    add_test(NAME toylisp_multidocument_editor_tests COMMAND toylisp_multidocument_editor_tests)
+    set_tests_properties(toylisp_multidocument_editor_tests PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
     add_executable(toylisp_bracket_benchmarks tests/bracketbenchmarks.cpp)
     target_link_libraries(toylisp_bracket_benchmarks PRIVATE toylisp_ui Qt5::Test)
     set_tests_properties(toylisp_tests toylisp_block_tests toylisp_bracket_tests toylisp_lookup_tests

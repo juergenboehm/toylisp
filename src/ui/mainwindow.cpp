@@ -383,7 +383,7 @@ Editor *MainWindow::addEditor()
 
 void MainWindow::addMultiDocument()
 {
-    auto *editor = new MultiDocumentEditor(editors);
+    auto *editor = new MultiDocumentEditor(registry, editors);
     addDocumentTab(
         new MultiDocumentTab(*editor, tr("MultiDocument %1").arg(++untitledMultiDocumentCount)));
     editor->setFocus();
@@ -491,7 +491,7 @@ bool MainWindow::openDocument(const QString &path, QString &error)
     std::unique_ptr<QWidget> candidate;
     DocumentTab *tab;
     if (archive) {
-        auto editor = std::make_unique<MultiDocumentEditor>();
+        auto editor = std::make_unique<MultiDocumentEditor>(registry);
         tab = new MultiDocumentTab(*editor, tr("MultiDocument"));
         candidate = std::move(editor);
     } else {

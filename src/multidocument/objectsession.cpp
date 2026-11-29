@@ -16,7 +16,12 @@ ObjectSession::ObjectSession(ObjectType type, const QByteArray &data)
     , crlf(data.contains("\r\n"))
 {}
 
-ObjectSession::~ObjectSession() = default;
+ObjectSession::~ObjectSession()
+{
+    // Optional QObject view attachments must release their widgets before the
+    // uniquely owned source document is destroyed.
+    qDeleteAll(children());
+}
 
 const QByteArray &ObjectSession::data() const
 {

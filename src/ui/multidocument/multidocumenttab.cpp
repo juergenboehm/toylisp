@@ -1,6 +1,7 @@
 #include "multidocumenttab.h"
 
 #include "multidocumenteditor.h"
+#include "ui/editor.h"
 #include <QFileInfo>
 
 MultiDocumentTab::MultiDocumentTab(MultiDocumentEditor &editor, const QString &untitledName)
@@ -13,6 +14,14 @@ MultiDocumentTab::MultiDocumentTab(MultiDocumentEditor &editor, const QString &u
         &MultiDocumentEditor::documentStateChanged,
         this,
         &DocumentTab::documentStateChanged);
+    connect(
+        &editor, &MultiDocumentEditor::activeEditorChanged, this, &DocumentTab::activeEditorChanged);
+    connect(&editor, &MultiDocumentEditor::diagnostic, this, &DocumentTab::diagnostic);
+    connect(&editor, &MultiDocumentEditor::editorCreated, this, [this](Editor *source) {
+        observeEditor(*source);
+    });
+    for (auto *source : editor.textEditors())
+        observeEditor(*source);
 }
 
 QString MultiDocumentTab::documentPath() const
@@ -66,10 +75,22 @@ QString MultiDocumentTab::defaultSuffix() const
 
 Editor *MultiDocumentTab::activeEditor() const
 {
-    return nullptr;
+    return editor ? editor->activeEditor() : nullptr;
 }
 
 QList<Editor *> MultiDocumentTab::textEditors() const
 {
-    return {};
+    return editor ? editor->textEditors() : QList<Editor *>();
+}
+
+QString MultiDocumentTab::editorDiagnostic(Editor &source, const QString &message) const
+{
+    if (editor) {
+        const auto id = source.property("multiDocumentObjectId").toString();
+        for (const auto &metadata : editor->documentSession().manifest().objects) {
+            if (metadata.id == id)
+                return metadata.path + QStringLiteral(": ") + message;
+        }
+    }
+    return message;
 }

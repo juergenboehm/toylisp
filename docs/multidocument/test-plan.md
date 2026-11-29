@@ -3,8 +3,9 @@
 Stand: 29. November 2026. F01–F03 sind mit M01, A01–A06 auf Archivebene mit M02
 implementiert und ausgeführt. M03 ergänzt U01–U06 und die Sitzungsteile von
 A02–A05. M04 ergänzt die gemeinsame Tabebene von G01/G02/E01.
-M05 ergänzt die reale Shell-Ebene von G01–G03/A01–A04. Subeditoren,
-Dateiverwaltung, Views und die weiteren Prüffälle bleiben geplant.
+M05 ergänzt die reale Shell-Ebene von G01–G03/A01–A04. M06 ergänzt reale
+Subeditoren, Dateiverwaltung, Job-Lebensdauer und Medien. Komposition, Navigation
+und die weiteren Prüffälle bleiben geplant.
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
@@ -25,7 +26,8 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_session_tests` | M03 implementiert: Dateiaktionen, Konflikte, Inhaltssitzungen, beide Historien, gemeinsamer Speicherstatus und Archiv-/Exportschnittstelle; QtGui ohne Widgets. |
 | `toylisp_document_tab_tests` | M04 implementiert: gemeinsamer Tabvertrag, gemischte Testtabs, Dialoge, Zielauflösung, Statuszähler und Job-/Worker-Lebensdauer. |
 | `toylisp_multidocument_render_tests` | Geplant: Sprachkontexte, Includes, Ressourcen, CSS, Verse und Build-Verträge |
-| `toylisp_multidocument_ui_tests` | M05-Shell implementiert: gemischte reale Tabs, Archiv-I/O, Objektliste, Dialoge und Dateierhaltung. Subeditoren, Medien, Navigation und lokale Zustände folgen. |
+| `toylisp_multidocument_ui_tests` | M05-Shell implementiert: gemischte reale Tabs, Archiv-I/O, Objektliste, Dialoge und Dateierhaltung. |
+| `toylisp_multidocument_editor_tests` | M06 implementiert: reale Subeditoren, Dateiaktionen, Dialoge/Konflikte/Abbruch, Historien, Jobs, Bildbetrachter und Medienverwaltung. Navigation und persistierte lokale Zustände folgen. |
 
 Die endgültige Aufteilung darf den technischen Abhängigkeiten folgen. Entscheidend
 sind überprüfbares Verhalten und die folgenden Fall-IDs, nicht ein Target je Klasse.
@@ -179,7 +181,7 @@ er ist kein MultiDocumentEditor. Die Suite prüft:
 
 Die bisherigen Fenster-/Datei-, Undo-, Wrap-/Zoom-, Block- und Makroregressionen
 laufen unverändert weiter. Reale MultiDocument-Tabs sind seit M05 vorhanden;
-Subeditoren folgen in M06, die Back-/Forward-Aspekte von G02 mit der Navigation.
+Subeditoren seit M06, die Back-/Forward-Aspekte von G02 folgen mit der Navigation.
 Native Dateidialoge sind damit nicht manuell geprüft; Testdialoge sind offscreen.
 
 **M05-Nachweis:** `tests/multidocumentuitests.h/.cpp` ergänzt 27 bestandene
@@ -208,8 +210,45 @@ Qt-Testprüfungen ohne Skips für die tatsächliche MultiDocument-Shell:
 
 Die Textentwürfe/Dateiänderungen dieser Shell-Tests werden gezielt über die
 Sitzungs-API erzeugt. Reale GUI-Bearbeitung und Jobs mehrerer Subeditoren sowie
-Export per UI (A05) folgen in M06. Die bestehenden A05-Archiv-/Sitzungstests
+Export per UI (A05) sind mit M06 ergänzt. Die A05-Archiv-/Sitzungstests
 laufen in der vollständigen Suite weiter.
+
+**M06-Nachweis:** `tests/multidocumenteditortests.h/.cpp` ergänzt 34 bestandene
+Qt-Testprüfungen ohne Skips:
+
+- Direktes Anbinden eines bereits bearbeiteten QTextDocuments erhält Text und
+  Undo. Widgets werden vor ihrem Quelldokument zerstört, auch bei extern
+  gehaltener Objektsitzung und beim Abschneiden des Datei-Redo-Zweigs.
+- Quelltexteditoren für Text/HTML/CSS, aktive globale Clipboard-/Undo-/Zoom-/
+  Wrap-Actions, kein Textziel in Dateiansicht. Wechsel und Datei-Undo erhalten
+  Auswahl, Cursor, beide Scrollpositionen und Text-Historien. Textänderungen
+  aktualisieren Größe/Stern, ohne Tabellenzeilen neu anzulegen.
+- Echte Anlege-, Import-, Export-, Umbenennungs-, Ersatz- und Konfliktdialoge.
+  Mehrfachimport mit Ersetzen/anderem Namen/Abbruch; externe Änderungen nach
+  Import wirken nicht auf den Bestand. Dialogabbrüche erhalten Entwürfe und
+  Historien. Hauptdokument-/CSS-Auswahl, Löschen und Datei-Undo/Redo.
+- Keine Datei-Shortcuts; Ctrl+Z ändert nur Text. Dieselben QAction-Instanzen
+  stehen im Kontextmenü; schmale Toolbar bietet Redo im Überlauf an.
+- Export aktueller Entwürfe ohne Cleanmarker-Veränderung; globales Speichern
+  erhält Text-Undo und dessen anschließende Dirty-/Clean-Übergänge.
+- Verzögerte Evaluierung nach Umbenennen bleibt gültig und bearbeitet nur den
+  Ursprung. Löschen/Ersetzen plus Undo verwirft alte Jobs dauerhaft; neue Jobs
+  auf der wiederhergestellten Version funktionieren.
+- Geteilte Arithmetikumgebung sowie echter gemeinsamer Python-Worker für einfache
+  Tabs, mehrere Subeditoren und `==macro`. Verborgene Aufträge, Statuszähler,
+  Queue-Reihenfolge, Restart und Interpreterwechsel. Soft-Abbruch erhält den
+  Workerzustand, expliziter Reset beginnt frisch. Schließabbruch erhält das
+  Dokument, nachdem verborgene Jobs bereits vor der Nachfrage gestoppt wurden.
+- Bildanzeige, Ersetzen und Undo mit geprüften Pixeln; Audio/opaque Bytes ohne
+  Veränderung und binärer Export. Ungültiges UTF-8/Bild meldet Fehler ohne
+  Inhaltsänderung; UI-Diagnose nennt den internen Pfad im Output.
+- Screenshots für Subeditor, Dateiansicht und schmale Oberfläche erzeugt und
+  gesichtet. Native Desktopdialoge bleiben manuell zu prüfen.
+
+Die bestehenden Makro-/Blocktests prüfen zusätzlich unverändert Spannenänderung,
+Überlappungsabbruch, Queue-Limits, Fehler, Timeout und Interpreterzustand. E04s
+Composer-/Refresh-/Navigationsanteile sowie persistierte Anzeigezustände sind
+noch keine ausgeführten M06-Nachweise.
 
 | ID | Prüffall |
 | --- | --- |
@@ -333,7 +372,7 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01–M05 haben ihre Testtargets in CTest registriert;
+Diese Kommandos existieren bereits. M01–M06 haben ihre Testtargets in CTest registriert;
 weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
@@ -371,5 +410,5 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Die Abschlüsse von M01–M05 sind im [Umsetzungsplan](implementation-plan.md)
+Die Abschlüsse von M01–M06 sind im [Umsetzungsplan](implementation-plan.md)
 protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

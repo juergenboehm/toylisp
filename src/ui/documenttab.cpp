@@ -72,7 +72,9 @@ void DocumentTab::observeEditor(Editor &editor)
     if (observedEditors.contains(&editor))
         return;
     observedEditors.insert(&editor);
-    connect(&editor, &Editor::diagnostic, this, &DocumentTab::diagnostic);
+    connect(&editor, &Editor::diagnostic, this, [this, source = &editor](const QString &message) {
+        emit diagnostic(editorDiagnostic(*source, message));
+    });
     connect(&editor, &Editor::evaluationActivityChanged, this, &DocumentTab::activityChanged);
     connect(&editor, &Editor::macroActivityChanged, this, &DocumentTab::activityChanged);
     connect(&editor, &Editor::selectionChanged, this, &DocumentTab::textActionsChanged);
@@ -83,4 +85,9 @@ void DocumentTab::observeEditor(Editor &editor)
             emit activityChanged();
         }
     });
+}
+
+QString DocumentTab::editorDiagnostic(Editor &, const QString &message) const
+{
+    return message;
 }

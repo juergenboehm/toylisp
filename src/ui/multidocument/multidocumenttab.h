@@ -31,6 +31,9 @@ public:
 
     QList<Editor *> textEditors() const override;
 
+protected:
+    QString editorDiagnostic(Editor &editor, const QString &message) const override;
+
 private:
     QPointer<MultiDocumentEditor> editor;
     QString untitledName;
