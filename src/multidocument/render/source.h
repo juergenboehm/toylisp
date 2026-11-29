@@ -1,6 +1,7 @@
 #pragma once
 
 #include "multidocument/documentobject.h"
+#include <memory>
 #include <QMap>
 #include <QVector>
 
@@ -31,9 +32,18 @@ struct Diagnostic
     QString toString() const;
 };
 
+struct StoredEvaluation
+{
+    QString input;
+    QString output;
+    QString evaluator;
+    SourceSpan inputSource;
+    SourceSpan outputSource;
+};
+
 struct MarkupNode
 {
-    enum class Kind { Text, Html, Literal, Markdown, Lines, Include, Included };
+    enum class Kind { Text, Html, Literal, Markdown, Lines, Include, Included, Evaluation, Verse };
 
     Kind kind = Kind::Text;
     SourceSpan source;
@@ -44,6 +54,7 @@ struct MarkupNode
     bool selfClosing = false;
     QVector<MarkupNode> children;
     ObjectType inputType = ObjectType::Text;
+    std::shared_ptr<const StoredEvaluation> evaluation;
 };
 
 struct ParsedSource

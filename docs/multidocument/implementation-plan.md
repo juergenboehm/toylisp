@@ -1,6 +1,6 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M08 sind abgeschlossen; M09 bis M14 sind offen.
+Stand: 29. November 2026. M01–M09 sind abgeschlossen; M10 bis M14 sind offen.
 Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
@@ -28,7 +28,8 @@ M04 ergänzt den gemeinsamen Tabvertrag und seine Anbindung im Hauptfenster.
 M05 ergänzt die MultiDocument-Shell mit Dateiansicht und Archiv-I/O;
 M06 ergänzt Subeditoren, vollständige Dateiverwaltung und Bildbetrachter.
 M07 ergänzt den Einzelquellen-Sprachkern und abgetrennte Qt-Kandidaten.
-M08 ergänzt Include-/Paketressourcenauflösung. Die weiteren View-Schritte bleiben vorgeschlagen:
+M08 ergänzt Include-/Paketressourcenauflösung, M09 gespeicherte Auswertungen und
+Sanskrit-Verse-Darstellung. Die weiteren View-Schritte bleiben vorgeschlagen:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
 | --- | --- | --- |
@@ -568,6 +569,51 @@ Unbekannte oder nicht vollständig strukturierbare Ergebnisse bleiben lesbar.
 
 **Tests:** V01–V04, E04, vorhandene Sanskrit- und Blocktests.
 
+**Abgeschlossen am 29. November 2026:**
+
+- Vorhandene locateBlock-Implementierung in der gemeinsamen widgetfreien
+  QtGui-Bibliothek `toylisp_editor_blocks`; Editor und Renderer nutzen dieselben
+  Grenzen. Zusätzliche Positions-/Endmarker-Metadaten ändern die bestehende
+  Auswertungs-/Ersetzungslogik nicht.
+- Schreibgeschützter Quellenindex für vollständige gespeicherte Blöcke. Die
+  Steuerzeilen werden im Kandidaten verborgen, Eingabe und Ergebnis bleiben als
+  literale Daten erhalten. Nächste Eingabe begrenzt die Suche; unvollständige
+  Blöcke bleiben Quelltext. Code-/Kommentar-/Attributkontexte aktivieren keine
+  gespeicherten Auswertungen. CRLF-/Unicode-Zeilentrenner behalten ihre Zuordnung.
+- C++- und Python-Versberichte mit MW/PWG: unabhängig umbrechende horizontale
+  Padapāṭha-/Grammatikabsätze und vertikale Wörterbuchtabelle. Reihenfolge,
+  Wiederholungen, gegebene Formzuordnung und alle ausgegebenen Bedeutungen bleiben
+  erhalten. Keine Aufteilung an Semikolons, keine zusätzliche Kürzung/Übersetzung.
+- Teilfehler, Notices, fehlende Glossen und unstrukturierte Restzeilen bleiben
+  sichtbar. Unbekannte Ausgabe erhält eine vollständige Textdarstellung.
+  Versberichte aus Auswahlmakros ohne Blockmarker werden nur mit starker
+  Header-/Wörterbuchsignatur innerhalb einer klaren Quellabsatzgrenze erkannt.
+- CSS-Klassen und niedriger priorisierte Vorgaben für die Darstellung. Keine
+  Veränderung der Quellbytes, Auswahl, Undo-/Dateihistorien oder Sitzungsrevision;
+  keine automatischen Evaluator-, Makro- oder Provideraufrufe.
+
+**Ausgeführte Prüfung:**
+
+- `toylisp_multidocument_evaluation_tests`: 26 bestandene Qt-Testprüfungen ohne
+  Skips, QtGui/offscreen ohne Widgets. V01–V04, C++-/Python-Formatfixtures,
+  Semikolons/lange Bedeutungen, Wiederholungen/deduplizierte Lemmata, Unspecified/_,
+  Teilfehler/Fallbacks, vollständige/mehrfache/unvollständige Blöcke, Codebereiche,
+  Bare-Reports, Includes, Quelloffsets, CSS und echter Qt-Umbruch.
+- Bestehender Offline-C++-Vers-Test komponiert seine tatsächlich erzeugte Ausgabe
+  und prüft unveränderte Netzwerk-Requestzahl, Editorinhalt, Cursor und Undo
+  (E04). Die vollständigen Sanskrit-, Makro- und Blockregressionen laufen weiter.
+- Vollständige Builds in `build` und `cmake-build-debug` erfolgreich;
+  vollständiges CTest in `build`: 17/17 bestanden, außerhalb der Sandbox wegen
+  bestehender Socket-/Datei-/Einstellungstests.
+- Qt-freies Sanskrit separat konfiguriert/gebaut und 1/1 CTest bestanden.
+- `build/toylisp-multidocument-evaluation.png` erzeugt und gesichtet;
+  Darstellungsprobe eines Kandidaten, keine neue GUI-Gesamtansicht.
+- `git diff --check` ohne Befund. Native Desktop-/Windows-Prüfung nicht behauptet.
+
+Die Gesamtansicht bleibt bis M10 deaktiviert. Die aktiven Quelltexteditoren und
+deren bisheriges Plaintext-Ausgabeformat bleiben unverändert. Vertrag und
+Erkennungsgrenzen: [Gespeicherte Auswertungen](evaluations.md).
+
 ### M10 — Gesamtansicht und Aktualisierungszyklus
 
 **Voraussetzung:** M09.
@@ -657,5 +703,5 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01–M08-Nachweise sind der aktuelle Abschlussstand. M09 bis M14 bleiben
+Die obigen M01–M09-Nachweise sind der aktuelle Abschlussstand. M10 bis M14 bleiben
 geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.

@@ -179,10 +179,12 @@ den bestehenden Bestand bei Fehlern unverändert. Das Wertmodell liefert nur
 konstante Objektzugriffe. Objektzeiger gelten bis zur nächsten Mutation;
 langfristige Zuordnungen verwenden IDs.
 
-## Noch nicht Bestandteil von M01–M08
+## Noch nicht Bestandteil von M01–M09
 
 Aufbereitete GUI-Views, Navigation und lokale Wiederherstellung bleiben ihren
 folgenden Etappen vorbehalten. M07 ergänzt die [Einzelquellen-Komposition](render.md),
 M08 die [Include-/Paketressourcenauflösung](resources.md) für Qt-Dokumentkandidaten.
+M09 ergänzt [gespeicherte Auswertungen und Versberichte](evaluations.md).
+Das Archiv speichert weiterhin die unveränderten Quelltexte, keine gerenderten Tabellen.
 M05 bindet den Archiv-/Sitzungsvertrag über die globale Datei-UI und Dateiansicht
 an; M06 ergänzt Texteditoren, Dateiverwaltung und Bildbetrachter.

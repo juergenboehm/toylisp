@@ -21,8 +21,9 @@ editor remains planned.
   and editable `macro_runtime.py`; `src/macro/python/` contains selectable macros,
   including Sanskrit lookup and verse. `src/macro/sanskrit_macros/` contains their
   independent, standard-library-only Python implementation.
-- `src/editor/`: widget-independent QtGui block operations and a bracket highlighter
-  with metadata-based matching; both are built into `toylisp_ui`.
+- `src/editor/`: widget-independent QtGui block operations in the shared
+  `toylisp_editor_blocks` library, reused by the editor and M09 renderer; the
+  metadata-based bracket highlighter remains built into `toylisp_ui`.
 - `src/evaluators/`: shared evaluator interface, result, job and registry.
 - `src/evaluators/arith/`: arithmetic parser, evaluator and persistent environment.
 - `src/evaluators/macro/`: asynchronous Macro evaluator using the shared macro worker.
@@ -43,6 +44,7 @@ editor remains planned.
 - `src/multidocument/render/` contains the M07 QtGui-only language parser/composer,
   source spans/diagnostics, CSS ordering and detached CandidateDocument. M08 adds
   PackageResolver, per-candidate PackageResources and reference/CSS lexing.
+  M09 adds a stored-evaluation index and verse renderer, reusing locateBlock.
   The visible overall view follows with M10.
 - `cmake/QuaZip.cmake` discovers QuaZip for Qt5 and exposes the
   `toylisp_zip` dependency target without network fallback.
@@ -56,7 +58,7 @@ editor remains planned.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
   contract/schema, dependency setup and M03 session contract.
-  M01–M08 are implemented; later stages remain planned. The common tab contract
+  M01–M09 are implemented; later stages remain planned. The common tab contract
   is documented in `docs/multidocument/tabs.md`; the visible shell in `shell.md`.
 
 Update README.md and this file with each relevant change in project progress,
@@ -145,11 +147,12 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
-implementation and test plans beside it. M01–M08 are implemented and tested in
+implementation and test plans beside it. M01–M09 are implemented and tested in
 `toylisp_multidocument_tests`, `toylisp_multidocument_archive_tests` and
 `toylisp_multidocument_session_tests`, `toylisp_document_tab_tests` and
 `toylisp_multidocument_ui_tests`, `toylisp_multidocument_editor_tests` and
-`toylisp_multidocument_render_tests` and `toylisp_multidocument_resource_tests`;
+`toylisp_multidocument_render_tests`, `toylisp_multidocument_resource_tests` and
+`toylisp_multidocument_evaluation_tests`;
 later stages are still planned. Consult these
 documents when that work is requested; documentation alone does not authorize
 starting implementation.
@@ -197,7 +200,8 @@ Existing simple-tab zoom/wrap defaults remain unchanged; persistence described
 in the plan applies to MultiDocument subeditors/views.
 
 M07's `toylisp_multidocument_render` links QtGui and the model, without Widgets,
-archive I/O, editor/evaluator or macro dependencies. Read `docs/multidocument/render.md`
+archive I/O, Editor widget/evaluator or macro dependencies. M09 reuses only the
+shared widget-independent QtGui block helper. Read `docs/multidocument/render.md`
 before extending it. SourceParser scans contexts and emits source-bearing nodes;
 do not replace it with global tag regex substitution. Text mode adds paragraphs
 outside explicit HTML blocks; HTML mode does not. Only explicit markdown regions
@@ -240,6 +244,22 @@ queries/decoding. Allow self-contained forms/local fragments/raster data images,
 reject linked SVG assets, DTD/XML-stylesheet references, nested SVG data and SVGZ.
 Keep ordinary HTML/CSS validation separate from these transport/decoder constraints.
 The visible error/stale/rebuild cycle and viewer publication remain M10 work.
+
+M09's stored-output contract is in `docs/multidocument/evaluations.md`. Reuse
+locateBlock through `toylisp_editor_blocks`; its additional source/end-marker
+metadata must not change editor replacement/undo semantics. Recognize complete
+saved blocks before markup interpretation of their literal input/output, while
+respecting the surrounding HTML/Markdown code, comment and attribute contexts.
+Do not search an end marker beyond the next input. Preserve raw source offsets
+through line-ending normalization and keep incomplete markers visible in source mode.
+Sanskrit rendering depends only on existing report text, including bare selection-
+macro reports with a strong header pair/dictionary section bounded by a paragraph.
+Never run evaluators/macros/providers during rendering. Padapatha and grammar
+are independent flowing paragraphs, with no aligned word boxes. Dictionary rows
+retain all emitted meaning text and existing lemma/form mapping; do not split
+meanings at semicolons, expand deduplicated rows, shorten further or infer data.
+Keep partial failures, notices and unparsed lines visible. Unknown payloads are
+literal text, not document commands. CSS defaults stay below user styles.
 
 MainWindow now registers DocumentTab QObject adapters owned by their outer tab
 widgets. Do not cast outer widgets to Editor or infer document state from a

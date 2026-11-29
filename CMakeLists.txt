@@ -7,6 +7,10 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 find_package(Qt5 5.15.13 REQUIRED COMPONENTS Widgets Network)
 include(cmake/QuaZip.cmake)
+add_library(toylisp_editor_blocks src/editor/blocks.cpp)
+target_include_directories(toylisp_editor_blocks PUBLIC src)
+target_link_libraries(toylisp_editor_blocks PUBLIC Qt5::Gui)
+set_target_properties(toylisp_editor_blocks PROPERTIES AUTOMOC OFF AUTORCC OFF)
 add_library(toylisp_multidocument
         src/multidocument/documentobject.cpp
         src/multidocument/internalpath.cpp
@@ -30,12 +34,15 @@ set_target_properties(toylisp_multidocument_sessions PROPERTIES AUTORCC OFF)
 add_library(toylisp_multidocument_render
         src/multidocument/render/source.cpp
         src/multidocument/render/sourceparser.cpp
+        src/multidocument/render/evaluationblocks.cpp
+        src/multidocument/render/evaluationrenderer.cpp
         src/multidocument/render/candidatedocument.cpp
         src/multidocument/render/references.cpp
         src/multidocument/render/packageresources.cpp
         src/multidocument/render/packageresolver.cpp
         src/multidocument/render/composer.cpp)
-target_link_libraries(toylisp_multidocument_render PUBLIC toylisp_multidocument Qt5::Gui)
+target_link_libraries(toylisp_multidocument_render PUBLIC toylisp_multidocument Qt5::Gui
+        PRIVATE toylisp_editor_blocks)
 set_target_properties(toylisp_multidocument_render PROPERTIES AUTOMOC OFF AUTORCC OFF)
 add_library(toylisp_core
         src/evaluators/evaluator.cpp
@@ -63,11 +70,11 @@ add_library(toylisp_ui
         src/macro/pythonmacrojob.cpp
         src/macro/pythonmacroservice.cpp
         src/macro/macro_python.qrc
-        src/editor/blocks.cpp
         src/editor/brackets.cpp
         resources/icons.qrc)
 target_link_libraries(toylisp_ui PUBLIC toylisp_sanskrit_evaluators sanskrit_qt
-        toylisp_multidocument_sessions toylisp_multidocument_render Qt5::Widgets)
+        toylisp_multidocument_sessions toylisp_multidocument_render
+        toylisp_editor_blocks Qt5::Widgets)
 target_compile_definitions(toylisp_ui PRIVATE
         TOYLISP_PYTHON_MACRO_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/src/macro/python"
         TOYLISP_MACRO_RUNTIME_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/src/macro")
@@ -118,6 +125,12 @@ if (BUILD_TESTING)
             toylisp_multidocument_render toylisp_multidocument_sessions Qt5::Test)
     add_test(NAME toylisp_multidocument_resource_tests COMMAND toylisp_multidocument_resource_tests)
     set_tests_properties(toylisp_multidocument_resource_tests PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+    add_executable(toylisp_multidocument_evaluation_tests tests/multidocumentevaluationtests.cpp)
+    target_link_libraries(toylisp_multidocument_evaluation_tests PRIVATE
+            toylisp_multidocument_render toylisp_multidocument_sessions Qt5::Test)
+    add_test(NAME toylisp_multidocument_evaluation_tests COMMAND toylisp_multidocument_evaluation_tests)
+    set_tests_properties(toylisp_multidocument_evaluation_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_document_tab_tests tests/documenttabtests.cpp)
     target_link_libraries(toylisp_document_tab_tests PRIVATE toylisp_ui Qt5::Test)

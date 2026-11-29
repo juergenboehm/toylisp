@@ -1,7 +1,7 @@
 # MultiDocument: Sprachkern und Qt-Kandidat
 
-Stand: 29. November 2026. Der M07-Sprachkern und die M08-Paketauflösung sind
-implementiert. Die Gesamtansicht in der Oberfläche folgt mit M10.
+Stand: 29. November 2026. Sprachkern, Paketauflösung und M09-Auswertungsdarstellung
+sind implementiert. Die Gesamtansicht in der Oberfläche folgt mit M10.
 
 ## Sprache
 
@@ -68,7 +68,8 @@ scheinbaren eigenen Elementen durchsucht.
 
 Die separate Bibliothek toylisp_multidocument_render unter
 src/multidocument/render/ hängt von QtGui und dem QtCore-Modell ab, nicht von
-Widgets, Archiv-I/O, Editoren, Evaluatoren oder Makrodiensten.
+Widgets, Archiv-I/O, Editor-Widgets, Evaluatoren oder Makrodiensten. M09 verwendet
+zusätzlich die gemeinsame widgetfreie QtGui-Blockerkennung aus toylisp_editor_blocks.
 
 - SourceParser erzeugt kontextbewusste Markup-Knoten aus SourceInput.
   Fehlende Endtags und fehlerhafte eigene Attribute erhalten Pfad, Zeile und
@@ -90,6 +91,8 @@ Widgets, Archiv-I/O, Editoren, Evaluatoren oder Makrodiensten.
 Die Komposition liest ausschließlich den übergebenen Snapshot. Sie verändert
 weder Quelltext, Auswahl/Cursor, Undo, Dirty-Status noch Sitzungsrevision und
 startet keine Evaluierung, Makros oder Providerabfragen.
+M09 erkennt außerdem [gespeicherte Auswertungen und Versberichte](evaluations.md).
+Ihre literalen Daten werden vor der allgemeinen Markup-Verarbeitung aufgenommen.
 
 ## CSS und Qt-Anpassungen
 

@@ -8,6 +8,7 @@ namespace multidocument::render {
 
 SourceScanner::SourceScanner(const SourceInput &input)
     : input(input)
+    , evaluations(input)
 {
     lineStarts.append(0);
     for (int i = 0; i < input.text.size(); ++i) {
@@ -270,6 +271,41 @@ bool SourceScanner::scan(QVector<MarkupNode> &nodes, const QString &endTag, int 
             const int codeEnd = markdownCodeEnd(position);
             if (codeEnd > position) {
                 position = codeEnd;
+                continue;
+            }
+        }
+        if ((text[position] == '>' || text[position] == 'P') && literals.isEmpty()
+            && rawElement.isEmpty()) {
+            if (const auto *stored = evaluations.at(position)) {
+                int end = stored->end;
+                if (stored->standaloneVerse && !endTag.isEmpty()) {
+                    const auto closer = "</" + endTag;
+                    int at = text.indexOf(closer, position, Qt::CaseInsensitive);
+                    while (at >= 0 && at < end) {
+                        const int after = at + closer.size();
+                        if (after == text.size() || text[after].isSpace() || text[after] == '>'
+                            || text[after] == '/') {
+                            end = at;
+                            break;
+                        }
+                        at = text.indexOf(closer, after, Qt::CaseInsensitive);
+                    }
+                }
+                appendText(nodes, textStart, position);
+                MarkupNode node;
+                node.kind = stored->standaloneVerse ? MarkupNode::Kind::Verse
+                                                    : MarkupNode::Kind::Evaluation;
+                node.source = span(position, end);
+                node.evaluation = stored->evaluation;
+                if (end < stored->end) {
+                    auto clipped = std::make_shared<StoredEvaluation>(*stored->evaluation);
+                    clipped->output = text.mid(position, end - position);
+                    clipped->outputSource = node.source;
+                    node.evaluation = std::move(clipped);
+                }
+                nodes.append(std::move(node));
+                ++nodeCount;
+                position = textStart = end;
                 continue;
             }
         }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "evaluationblocks_p.h"
 #include "sourceparser.h"
 
 namespace multidocument::render {
@@ -49,6 +50,7 @@ private:
     int position = 0;
     int nodeCount = 0;
     Diagnostic diagnostic;
+    StoredEvaluationIndex evaluations;
 };
 
 } // namespace multidocument::render

@@ -10,7 +10,7 @@ Linux build instructions, is available in [toylisp.md](toylisp.md).
 The ZIP-based MultiDocument editor is specified in German under
 [docs/multidocument/](docs/multidocument/README.md), with a staged
 [implementation plan](docs/multidocument/implementation-plan.md) and
-[test plan](docs/multidocument/test-plan.md). M01–M08 are implemented: a QtCore-only
+[test plan](docs/multidocument/test-plan.md). M01–M09 are implemented: a QtCore-only
 model, version-1 manifest validation, canonical internal paths and focused tests.
 The separate archive library loads complete validated ZIP candidates, saves the
 whole model atomically and exports individual objects without changing the model.
@@ -38,6 +38,12 @@ source-relative URLs, include-cycle errors and reference checks. Images and CSS
 remain owned by each candidate after the snapshot/build ends. Missing resources
 fail the new build and preserve the previous candidate. Restoring display state
 after closing remains planned.
+M09 adds [stored evaluation presentation](docs/multidocument/evaluations.md):
+complete block markers are hidden in the candidate while input/output are retained.
+Stored Sanskrit verse reports get independently wrapping Padapāṭha/grammar paragraphs
+and vertical MW/PWG tables, including reports returned by selection macros.
+This formats existing text without running evaluators, macros or provider requests.
+Source editors and their existing plain-text output remain unchanged.
 
 ## Current capabilities
 
@@ -656,6 +662,12 @@ host-file blocking and self-contained SVG handling. Linked SVG assets, SVGZ and
 DTD-based SVGs are currently rejected by the package adapter. The rendered
 `build/toylisp-multidocument-resources.png` is an in-memory composition example;
 the overall-view button stays disabled until M10.
+`toylisp_multidocument_evaluation_tests` covers saved block boundaries, next-input
+limits, source offsets/line endings, literal code contexts, both verse formats,
+partial/unknown results, complete long meanings, bare reports and source/undo
+preservation. The offline C++ verse test also composes its actual output and
+checks that request counts, text, cursor and undo remain unchanged. The rendered
+`build/toylisp-multidocument-evaluation.png` shows a candidate, not a new GUI view.
 
 CTest sets `QT_QPA_PLATFORM=offscreen`, so tests need no display server. Tests
 cover arithmetic, malformed input, transactional variables, shared sessions,

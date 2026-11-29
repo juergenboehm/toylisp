@@ -6,6 +6,7 @@
 #include "processes/jsonprocess.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
+#include "multidocument/render/composer.h"
 #include <functional>
 #include <QAction>
 #include <QComboBox>
@@ -24,6 +25,7 @@
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTextBlock>
+#include <QTextTable>
 #include <QUrlQuery>
 #include <QtTest>
 
@@ -183,6 +185,26 @@ void LookupTests::verseEvaluation()
     QVERIFY(output.contains(QString::fromUtf8("त्वद् (tvad → te): thou")));
     QVERIFY(output.contains(QString::fromUtf8("कदाचन (kadācana): No usable MW gloss")));
     QVERIFY(output.contains("HTTP 500"));
+
+    const auto requestsBeforeView = server.requests.size();
+    const auto stepsBeforeView = editor.document()->availableUndoSteps();
+    const auto cursorBeforeView = editor.textCursor();
+    std::unique_ptr<multidocument::render::RenderCandidate> view;
+    multidocument::render::Diagnostic viewError;
+    QVERIFY2(
+        multidocument::render::Composer::compose(
+            {"recorded-verse.txt", multidocument::ObjectType::Text, output}, {}, view, viewError),
+        qPrintable(viewError.toString()));
+    auto *table = view->document->find("Bedeutungen").currentTable();
+    QVERIFY(table);
+    QCOMPARE(table->columns(), 3);
+    QVERIFY(view->document->toPlainText().contains("HTTP 500"));
+    QVERIFY(!view->document->toPlainText().contains("==sanskrit-verse"));
+    QCOMPARE(server.requests.size(), requestsBeforeView);
+    QCOMPARE(editor.toPlainText(), output);
+    QCOMPARE(editor.document()->availableUndoSteps(), stepsBeforeView);
+    QCOMPARE(editor.textCursor().position(), cursorBeforeView.position());
+    QCOMPARE(editor.textCursor().anchor(), cursorBeforeView.anchor());
 
     QStringList keys;
     for (const auto &url : server.requests) {

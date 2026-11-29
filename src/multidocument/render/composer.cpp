@@ -1,4 +1,5 @@
 #include "composer_p.h"
+#include "evaluationrenderer.h"
 #include "packageresolver_p.h"
 
 #include "multidocument/documentlimits.h"
@@ -19,9 +20,10 @@ bool buildCandidate(
     std::unique_ptr<RenderCandidate> &output,
     Diagnostic &error)
 {
+    const auto defaults = StoredEvaluationRenderer::styleSheet() + "\n" + baseStyleSheet;
     HtmlComposer composer;
     MappedHtml html;
-    if (!composer.render(source, styleSheet, baseStyleSheet, html, error, package, transform))
+    if (!composer.render(source, styleSheet, defaults, html, error, package, transform))
         return false;
     auto candidate = std::make_unique<RenderCandidate>();
     candidate->html = std::move(html.text);
@@ -32,7 +34,7 @@ bool buildCandidate(
     QUrl base("multidocument:/");
     base.setPath("/" + source.input.path);
     candidate->document->setBaseUrl(package ? package->url(source.input.path) : base);
-    candidate->document->setDefaultStyleSheet(baseStyleSheet);
+    candidate->document->setDefaultStyleSheet(defaults);
     auto option = candidate->document->defaultTextOption();
     option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
     candidate->document->setDefaultTextOption(option);
@@ -163,6 +165,16 @@ QString HtmlComposer::attributes(const MarkupNode &node, const QString &defaultC
 
 bool HtmlComposer::custom(const MarkupNode &node, MappedHtml &output)
 {
+    if (node.kind == MarkupNode::Kind::Verse)
+        return append(
+            output,
+            "\n\n" + StoredEvaluationRenderer::renderVerse(node.evaluation->output) + "\n\n",
+            node.source);
+    if (node.kind == MarkupNode::Kind::Evaluation)
+        return append(
+            output,
+            "\n\n" + StoredEvaluationRenderer::render(*node.evaluation) + "\n\n",
+            node.source);
     if (node.kind == MarkupNode::Kind::Included)
         return nodes(node.children, node.inputType == ObjectType::Text, false, output);
     if (node.kind == MarkupNode::Kind::Include) {
@@ -281,7 +293,8 @@ bool HtmlComposer::nodes(
     };
     for (const auto &node : input) {
         if (node.kind == MarkupNode::Kind::Markdown || node.kind == MarkupNode::Kind::Lines
-            || node.kind == MarkupNode::Kind::Include || node.kind == MarkupNode::Kind::Included) {
+            || node.kind == MarkupNode::Kind::Include || node.kind == MarkupNode::Kind::Included
+            || node.kind == MarkupNode::Kind::Evaluation || node.kind == MarkupNode::Kind::Verse) {
             if (!flush() || !custom(node, output))
                 return false;
             continue;

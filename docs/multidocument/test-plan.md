@@ -6,7 +6,8 @@ A02–A05. M04 ergänzt die gemeinsame Tabebene von G01/G02/E01.
 M05 ergänzt die reale Shell-Ebene von G01–G03/A01–A04. M06 ergänzt reale
 Subeditoren, Dateiverwaltung, Job-Lebensdauer und Medien. M07 ergänzt den
 Einzelquellen-Sprachkern und Qt-Kandidaten. M08 ergänzt Includes und
-Paketressourcen. GUI-Views, Navigation und die weiteren Prüffälle bleiben geplant.
+Paketressourcen. M09 ergänzt gespeicherte Auswertungen und Sanskrit-Versberichte.
+GUI-Views, Navigation und die weiteren Prüffälle bleiben geplant.
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
@@ -26,8 +27,9 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_archive_tests` | M02 implementiert: ZIP-Roundtrip, transaktionales Laden, atomare Sicherung/Export, Fehler/Abbrüche und unabhängiger ZIP-Leser. |
 | `toylisp_multidocument_session_tests` | M03 implementiert: Dateiaktionen, Konflikte, Inhaltssitzungen, beide Historien, gemeinsamer Speicherstatus und Archiv-/Exportschnittstelle; QtGui ohne Widgets. |
 | `toylisp_document_tab_tests` | M04 implementiert: gemeinsamer Tabvertrag, gemischte Testtabs, Dialoge, Zielauflösung, Statuszähler und Job-/Worker-Lebensdauer. |
-| `toylisp_multidocument_render_tests` | M07 implementiert: Sprachkontexte, Absatzbildung, Markdown/HTML/lines, CSS, Quellzuordnung und reine Kandidatenerzeugung. Includes/Paketressourcen prüft die M08-Suite; Verse und weitere Build-Verträge folgen. |
+| `toylisp_multidocument_render_tests` | M07 implementiert: Sprachkontexte, Absatzbildung, Markdown/HTML/lines, CSS, Quellzuordnung und reine Kandidatenerzeugung. Includes/Paketressourcen prüft die M08-Suite, Versberichte die M09-Suite. |
 | `toylisp_multidocument_resource_tests` | M08 implementiert: Includes, Pfade/URLs, Paketbilder/-CSS, Referenzfehler und getrennte Ressourcenlebensdauer. GUI-View-Verträge folgen. |
+| `toylisp_multidocument_evaluation_tests` | M09 implementiert: gespeicherte Blockgrenzen, literale Daten, C++-/Python-Versberichte, Fallbacks und echte Qt-Darstellung. |
 | `toylisp_multidocument_ui_tests` | M05-Shell implementiert: gemischte reale Tabs, Archiv-I/O, Objektliste, Dialoge und Dateierhaltung. |
 | `toylisp_multidocument_editor_tests` | M06 implementiert: reale Subeditoren, Dateiaktionen, Dialoge/Konflikte/Abbruch, Historien, Jobs, Bildbetrachter und Medienverwaltung. Navigation und persistierte lokale Zustände folgen. |
 
@@ -363,6 +365,32 @@ ausgeführt. Die sichtbare Veraltet-/Reparaturanzeige bleibt M10 vorbehalten.
 
 ### Vorhandene Verse und Auswertungsblöcke — MD-09
 
+**M09-Nachweis:** `tests/multidocumentevaluationtests.h/.cpp` enthält 26 bestandene
+Qt-Testprüfungen ohne Skips mit QGuiApplication/offscreen:
+
+- Vollständige Blockgrenzen, LF/CRLF/CR/Unicode-Zeilentrenner und Originaloffsets.
+  Marker werden nur im Kandidaten ausgelassen. Nächster Input begrenzt die Suche,
+  unvollständige Blöcke verlieren weder Ergebnis noch folgende Absätze.
+- Codebeispiele in HTML-pre/code und Markdown-Fence-/Inline-/eingerücktem Code,
+  Kommentare und Attribute bleiben ohne Auswertungsaktivierung.
+- C++-/Python-MW-/PWG-Formatfixtures mit echten Qt-Tabellen, sichtbaren Bedeutungen,
+  Semikolons, erhaltenen Ellipsen, wiederholten Wörtern und deduplizierten Einträgen.
+  IAST-/Formzuordnung und Unspecified/ungewohnte/leere Merkmale bleiben erhalten.
+- Hinweise, fehlende Stichwörter/Glossen, Teilfehler und ungewöhnliche Restzeilen
+  bleiben sichtbar. Unbekannte Ergebnisse werden literal gezeigt, auch mit
+  scheinbarem HTML/Include. Kein daraus abgeleitetes Ressourcenladen.
+- Mehrfachblöcke in HTML, lange Bedeutungstexte ohne zusätzliche Kürzung,
+  Auswahlmakro-Berichte ohne Marker innerhalb klarer Absatz-/Markupgrenzen.
+  Bare-Reports in Code werden nicht als Versdarstellung aktiviert.
+- Unabhängige Padapāṭha-/Grammatikabsätze mit tatsächlichen Layoutzeilen bei
+  unterschiedlichen Breiten; vom Benutzer gesetzte CSS-Farben an echten Formaten.
+- Included Auswertung behält Herkunft; Komposition erhält Quelltext, Auswahl,
+  Undo-Schritte, Dirty-Status und Revision. Die bestehende Offline-C++-Verse-Suite
+  komponiert zusätzlich ihre tatsächliche Ausgabe und prüft unveränderte Anzahl
+  der Provideranfragen sowie Editorinhalt, Cursor und Undo (E04).
+- Kandidaten-Darstellungsprobe erzeugt und gesichtet. Die vorhandenen Block-,
+  Makro- und Sanskrit-Regressionen laufen weiter; GUI-Veröffentlichung folgt M10.
+
 | ID | Prüffall |
 | --- | --- |
 | V01 | Aufgezeichnete C++- und Python-Verse-Ausgaben mit Padapāṭha, Grammatik und MW/PWG: horizontale Wortfolgen, vollständige ausgegebene Bedeutungen in vertikaler Tabelle. Semikolons innerhalb einer Glosse nicht als neue Wörterbucheinträge missdeuten. |
@@ -450,7 +478,7 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01–M08 haben ihre Testtargets in CTest registriert;
+Diese Kommandos existieren bereits. M01–M09 haben ihre Testtargets in CTest registriert;
 weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
@@ -488,5 +516,5 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Die Abschlüsse von M01–M08 sind im [Umsetzungsplan](implementation-plan.md)
+Die Abschlüsse von M01–M09 sind im [Umsetzungsplan](implementation-plan.md)
 protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

@@ -1,8 +1,8 @@
 # MultiDocument: Spezifikation der ersten Ausbaustufe
 
-Stand: 29. November 2026. Status: M01–M08 einschließlich Subeditoren,
-Dateiverwaltung, Sprachkern und Include-/Paketressourcenauflösung implementiert.
-Sichtbare Gesamtansicht und die Etappen M09–M14 sind noch geplant.
+Stand: 29. November 2026. Status: M01–M09 einschließlich Subeditoren,
+Dateiverwaltung, Sprachkern, Paketressourcen und gespeicherter Versdarstellung implementiert.
+Sichtbare Gesamtansicht und die Etappen M10–M14 sind noch geplant.
 
 - [Umsetzungsplan mit einzeln abschließbaren Etappen](implementation-plan.md)
 - [Testplan und Abnahmekriterien](test-plan.md)
@@ -304,6 +304,10 @@ Ein Build lädt keine externen Dateien oder Netzwerkressourcen nach; externe
 Webseiten können ausdrücklich über Links geöffnet werden.
 
 ## 9. Auswertungsblöcke und Sanskrit-Verse — MD-09
+
+M09 implementiert die [Aufbereitung gespeicherter Auswertungen](evaluations.md)
+im Dokumentkandidaten. Auch Versberichte aus Auswahlmakros ohne Steuerzeilen
+werden mit klarer Abschnittsgrenze erkannt. Die GUI-Anbindung folgt mit M10.
 
 Der Gesamt-View zeigt Eingabetext und vorhandenes Ergebnis eines erkannten
 Auswertungsblocks. Steuerzeilen `>>`, `==...` und `##` werden dabei verborgen.

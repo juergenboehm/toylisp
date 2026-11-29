@@ -25,12 +25,16 @@ EvaluationBlock locateBlock(const QTextBlock &markerBlock)
     for (auto block = markerBlock.previous(); block.isValid() && !foundStart;
          block = block.previous()) {
         const auto lines = plainTextLines(block);
+        int position = block.position() + block.text().size();
         for (int i = lines.size() - 1; i >= 0; --i) {
+            position -= lines[i].size();
             if (lines[i] == ">>") {
                 foundStart = true;
+                result.inputMarkerStart = position;
                 break;
             }
             inputLines.prepend(lines[i]);
+            --position;
         }
     }
 
@@ -41,6 +45,7 @@ EvaluationBlock locateBlock(const QTextBlock &markerBlock)
 
     const auto markerLines = plainTextLines(markerBlock);
     result.valid = true;
+    result.markerStart = markerBlock.position();
     result.evaluator = markerLines.first().mid(2).trimmed();
     result.input = inputLines.join('\n');
     result.insertion = markerBlock.position() + markerLines.first().size();
@@ -56,6 +61,8 @@ EvaluationBlock locateBlock(const QTextBlock &markerBlock)
                 if (line == ">>")
                     return result;
                 if (line == "##") {
+                    result.hasEndMarker = true;
+                    result.endMarkerStart = position;
                     result.replacementEnd = position + line.size();
                     return result;
                 }

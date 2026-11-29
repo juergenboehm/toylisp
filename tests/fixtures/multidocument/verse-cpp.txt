@@ -1,0 +1,17 @@
+>>
+कर्मण्येवाधिकारस्ते मा फलेषु कदाचन
+==sanskrit-verse
+Padapāṭha: कर्मणि | एव | अधिकारः | ते | मा | फलेषु | कदाचन
+Grammatik: karmaṇi (Loc.Sg.n) | eva (Unspecified) | adhikāraḥ (Nom.Sg.m) | te (Gen.Sg) | mā (Unspecified) | phaleṣu (Loc.Pl.n) | kadācana (Unspecified)
+Dharmamitra: recorded analysis
+MW-Einträge:
+  कर्मन् (karman → karmaṇi): test gloss
+  एव (eva): test gloss
+  अधिकार (adhikāra → adhikāraḥ): test gloss
+  त्वद् (tvad → te): thou
+  मा (mā): test gloss
+  फल (phala → phaleṣu): No usable MW gloss
+  कदाचन (kadācana): No usable MW gloss
+Lookup incomplete:
+फल (MW): dictionary lookup failed: HTTP 500
+##
