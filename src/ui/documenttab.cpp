@@ -24,6 +24,11 @@ QString DocumentTab::fileDialogFilter() const
     return {};
 }
 
+QString DocumentTab::defaultSuffix() const
+{
+    return {};
+}
+
 int DocumentTab::activeEvaluationCount() const
 {
     int count = 0;

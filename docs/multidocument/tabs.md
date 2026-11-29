@@ -1,8 +1,9 @@
 # Dokumenttabs: Vertrag zwischen Hauptfenster und Tab
 
 Stand: 29. November 2026. M04 ist implementiert. Die bisherigen einfachen
-Texteditoren verwenden den Vertrag bereits. Der MultiDocumentEditor samt
-Bedienelementen folgt ab M05; zusammengesetzte Tabs sind bislang Testfixtures.
+Texteditoren verwenden den Vertrag bereits. Seit M05 adaptiert MultiDocumentTab
+auch die [MultiDocument-Shell](shell.md). Die zusammengesetzten M04-Hosts bleiben
+Testfixtures für den allgemeinen Vertrag.
 
 ## Adapter und Eigentum
 
@@ -30,7 +31,7 @@ Adapter dürfen ihre äußeren Widgets nicht zusätzlich selbst löschen.
 | `documentPath()`, `displayName()` | Pfad und Anzeigename des ganzen äußeren Dokuments. |
 | `isModified()` | Gemeinsamer Speicherstatus des äußeren Dokuments. |
 | `load`, `save` | Datei-I/O des gesamten Dokuments; Pfad/Cleanstand erst nach Erfolg ändern. |
-| `saveDialogTitle()`, `fileDialogFilter()` | Zum Dokumenttyp passende Speicherabfrage. |
+| `saveDialogTitle()`, `fileDialogFilter()`, `defaultSuffix()` | Zum Dokumenttyp passende Speicherabfrage; die Standardendung kam mit M05 hinzu. |
 | `activeEditor()` | Tatsächlich aktiver Texteditor oder nullptr bei reiner Anzeige/Dateiansicht. |
 | `textEditors()` | Alle lebenden zugehörigen Editoren genau einmal, einschließlich verborgener. |
 | `activeEvaluationCount()`, `activeMacroCount()` | Über alle zugehörigen Editoren aggregierte Aktivität. |
@@ -38,8 +39,8 @@ Adapter dürfen ihre äußeren Widgets nicht zusätzlich selbst löschen.
 
 Bei einem einfachen Texttab leitet TextDocumentTab Datei-I/O und Speicherstatus
 an den bisherigen Editor weiter. Nach Erfolg meldet er auch einen Pfadwechsel
-bei zuvor schon sauberem Text. Ein späterer MultiDocument-Adapter muss dafür
-die [Sitzung](sessions.md) verwenden; den Speicherstatus nur vom gerade
+bei zuvor schon sauberem Text. Der MultiDocument-Adapter verwendet dafür
+die [Sitzung](sessions.md); den Speicherstatus nur vom gerade
 sichtbaren Subeditor abzuleiten wäre falsch.
 
 Konkrete Adapter melden Zustandswechsel über folgende Signale:
@@ -83,8 +84,8 @@ Verschieben während einer Nachfrage kein Dokument überspringt oder doppelt pr�
 
 Die Öffnen-Action prüft vorhandene kanonische **äußere** Dateipfade über den
 Vertrag und wählt ein bereits geöffnetes Dokument wieder aus. Neue Dateien
-werden in M04 weiterhin ausschließlich als einfache Texttabs geöffnet.
-Archiv-Erkennung und MultiDocument-Shell folgen in M05.
+wurden in M04 ausschließlich als einfache Texttabs geöffnet. M05 ergänzt die
+Archiv-Erkennung und lädt einen Kandidaten vor der Veröffentlichung als neuen Tab.
 
 ## Nachweise und nächste Schritte
 
@@ -97,5 +98,5 @@ Die bisherigen Editor-, Datei-, Wrap-/Zoom-, Block- und Makrotests laufen weiter
 
 Details und verbleibende UI-Anteile stehen im [Testplan](test-plan.md) und
 [Umsetzungsplan](implementation-plan.md). MultiDocument-Dateiaktionen und
-Job-Token werden in M05/M06 mit der Oberfläche verbunden. Back-/Forward-Actions
+Job-Token werden mit den Subeditoren in M06 verbunden. Back-/Forward-Actions
 bleiben ihrer Navigationsetappe vorbehalten.

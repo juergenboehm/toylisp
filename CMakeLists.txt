@@ -44,6 +44,8 @@ add_library(toylisp_ui
         src/ui/editor.cpp
         src/ui/documenttab.cpp
         src/ui/textdocumenttab.cpp
+        src/ui/multidocument/multidocumenteditor.cpp
+        src/ui/multidocument/multidocumenttab.cpp
         src/ui/mainwindow.cpp
         src/ui/macroselector.cpp
         src/macro/pythonmacrojob.cpp
@@ -52,7 +54,8 @@ add_library(toylisp_ui
         src/editor/blocks.cpp
         src/editor/brackets.cpp
         resources/icons.qrc)
-target_link_libraries(toylisp_ui PUBLIC toylisp_sanskrit_evaluators sanskrit_qt Qt5::Widgets)
+target_link_libraries(toylisp_ui PUBLIC toylisp_sanskrit_evaluators sanskrit_qt
+        toylisp_multidocument_sessions Qt5::Widgets)
 target_compile_definitions(toylisp_ui PRIVATE
         TOYLISP_PYTHON_MACRO_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/src/macro/python"
         TOYLISP_MACRO_RUNTIME_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/src/macro")
@@ -96,6 +99,11 @@ if (BUILD_TESTING)
     target_link_libraries(toylisp_document_tab_tests PRIVATE toylisp_ui Qt5::Test)
     add_test(NAME toylisp_document_tab_tests COMMAND toylisp_document_tab_tests)
     set_tests_properties(toylisp_document_tab_tests PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+    add_executable(toylisp_multidocument_ui_tests tests/multidocumentuitests.cpp)
+    target_link_libraries(toylisp_multidocument_ui_tests PRIVATE toylisp_ui toylisp_zip Qt5::Test)
+    add_test(NAME toylisp_multidocument_ui_tests COMMAND toylisp_multidocument_ui_tests)
+    set_tests_properties(toylisp_multidocument_ui_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_tests tests/tests.cpp)
     target_link_libraries(toylisp_tests PRIVATE toylisp_ui Qt5::Test)

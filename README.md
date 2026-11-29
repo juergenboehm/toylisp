@@ -10,7 +10,7 @@ Linux build instructions, is available in [toylisp.md](toylisp.md).
 The ZIP-based MultiDocument editor is specified in German under
 [docs/multidocument/](docs/multidocument/README.md), with a staged
 [implementation plan](docs/multidocument/implementation-plan.md) and
-[test plan](docs/multidocument/test-plan.md). M01–M04 are implemented: a QtCore-only
+[test plan](docs/multidocument/test-plan.md). M01–M05 are implemented: a QtCore-only
 model, version-1 manifest validation, canonical internal paths and focused tests.
 The separate archive library loads complete validated ZIP candidates, saves the
 whole model atomically and exports individual objects without changing the model.
@@ -20,9 +20,13 @@ comparison across text and structural changes.
 M04 routes MainWindow's file actions, active text targets, diagnostics and job
 lifecycle through a common [document-tab adapter](docs/multidocument/tabs.md).
 Existing simple tabs retain their Editor widgets.
+M05 adds a visible [MultiDocument shell](docs/multidocument/shell.md):
+File → New MultiDocument, its toolbar button, object selection and a read-only
+archive listing. Open recognizes ZIP archives by suffix or signature; Save,
+Save As and close use the whole session. ZIP saves default to `.zip`.
 The [format contract](docs/multidocument/format-v1.md) and
 [dependency setup](docs/multidocument/dependencies.md) describe the foundation.
-MultiDocument editor integration, its controls and views remain planned.
+Editing individual objects, file-management controls and composed views remain planned.
 
 ## Current capabilities
 
@@ -31,6 +35,9 @@ MultiDocument editor integration, its controls and views remain planned.
   full-width bottom Output tab. Both boundaries can be resized with splitters.
 - UTF-8 text files, Save As, modified indicators and save/discard/cancel prompts.
   Saves use `QSaveFile` for atomic replacement. Invalid UTF-8 is rejected.
+- MultiDocument tabs alongside text tabs, with object/role/size listings and
+  atomic ZIP load/save. Individual object editing and the overall view are
+  visibly unavailable until their later implementation stages.
   CRLF files retain CRLF when saved; new files use LF. Mixed endings are normalized.
 - Qt's Fusion widget style, with Segoe UI requested at 9 points for the application
   and DejaVu Sans Mono at 12 points for editors. Qt substitutes an available font
@@ -603,7 +610,12 @@ The `toylisp_document_tab_tests` checks M04's common contract with mixed tab
 fixtures: outer-document save/close and titles, editor/view switching, disabled
 text actions, modal cancellation/failure, tab moves, hidden jobs, macro restart
 and interpreter changes. It uses real Editor widgets and standard-library Python
-macros; its compound host is a test fixture, not the planned MultiDocument UI.
+macros; its compound host is a test fixture, not the production MultiDocument UI.
+The additional `toylisp_multidocument_ui_tests` covers the real M05 shell:
+new/save/reopen, mixed tabs, ZIP detection and corrupt archive rejection,
+preservation of the active tab on failed opens, current-session roundtrips,
+save-as/close cancellation and injected commit failures. It records screenshots
+at normal and narrower window sizes. Full subeditor/job integration remains M06 work.
 The format and remaining planned tests are documented under
 [docs/multidocument/](docs/multidocument/README.md).
 

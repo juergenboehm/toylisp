@@ -3,7 +3,8 @@
 Stand: 29. November 2026. F01–F03 sind mit M01, A01–A06 auf Archivebene mit M02
 implementiert und ausgeführt. M03 ergänzt U01–U06 und die Sitzungsteile von
 A02–A05. M04 ergänzt die gemeinsame Tabebene von G01/G02/E01.
-Die tatsächliche MultiDocument-Oberfläche und weiteren Prüffälle bleiben geplant.
+M05 ergänzt die reale Shell-Ebene von G01–G03/A01–A04. Subeditoren,
+Dateiverwaltung, Views und die weiteren Prüffälle bleiben geplant.
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
@@ -24,7 +25,7 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_session_tests` | M03 implementiert: Dateiaktionen, Konflikte, Inhaltssitzungen, beide Historien, gemeinsamer Speicherstatus und Archiv-/Exportschnittstelle; QtGui ohne Widgets. |
 | `toylisp_document_tab_tests` | M04 implementiert: gemeinsamer Tabvertrag, gemischte Testtabs, Dialoge, Zielauflösung, Statuszähler und Job-/Worker-Lebensdauer. |
 | `toylisp_multidocument_render_tests` | Geplant: Sprachkontexte, Includes, Ressourcen, CSS, Verse und Build-Verträge |
-| `toylisp_multidocument_ui_tests` | Geplant: gemischte Tabs, Subeditoren, Medien, Navigation und lokale Zustände |
+| `toylisp_multidocument_ui_tests` | M05-Shell implementiert: gemischte reale Tabs, Archiv-I/O, Objektliste, Dialoge und Dateierhaltung. Subeditoren, Medien, Navigation und lokale Zustände folgen. |
 
 Die endgültige Aufteilung darf den technischen Abhängigkeiten folgen. Entscheidend
 sind überprüfbares Verhalten und die folgenden Fall-IDs, nicht ein Target je Klasse.
@@ -154,7 +155,7 @@ Verknüpfung. Text-Undo/-Redo wird am wirklichen QTextDocument ausgeführt.
 **M04-Nachweis:** `tests/documenttabtests.h/.cpp` enthält 21 bestandene
 Qt-Testprüfungen ohne Skips. Der zusammengesetzte Host ist eine generische
 Testfixture mit mehreren echten Editoren und einer Anzeige ohne aktiven Editor;
-er ist noch nicht der MultiDocumentEditor aus M05. Die Suite prüft:
+er ist kein MultiDocumentEditor. Die Suite prüft:
 
 - Bestehender Editor als unverändertes äußeres Widget, korrekter Datei-/Dirty-
   Vertrag und Save-As-Pfadmeldungen auch bei bereits sauberem Text.
@@ -177,9 +178,38 @@ er ist noch nicht der MultiDocumentEditor aus M05. Die Suite prüft:
   Ein neuer Auftrag bestätigt den frischen Workerzustand.
 
 Die bisherigen Fenster-/Datei-, Undo-, Wrap-/Zoom-, Block- und Makroregressionen
-laufen unverändert weiter. Reale MultiDocument-Tabs/Subeditoren folgen in
-M05/M06; die Back-/Forward-Aspekte von G02 erst mit der Navigation.
+laufen unverändert weiter. Reale MultiDocument-Tabs sind seit M05 vorhanden;
+Subeditoren folgen in M06, die Back-/Forward-Aspekte von G02 mit der Navigation.
 Native Dateidialoge sind damit nicht manuell geprüft; Testdialoge sind offscreen.
+
+**M05-Nachweis:** `tests/multidocumentuitests.h/.cpp` ergänzt 27 bestandene
+Qt-Testprüfungen ohne Skips für die tatsächliche MultiDocument-Shell:
+
+- New-MultiDocument-Action, eigene Toolbar, Dateiliste/Objektwahl und klar
+  deaktivierte Gesamtansicht. Ein vorhandener Texttab und seine Auswahl bleiben
+  erhalten; globale Textactions sind in der Shell deaktiviert.
+- Neu speichern, Standardendung .zip, explizit andere Endung, schließen und
+  wieder öffnen. ZIP-Signatur und .ZIP-Namen werden erkannt; Textdateien und
+  ihr bisheriges Speicherverhalten bleiben erhalten.
+- Gemischter Roundtrip mit Unicode-Pfaden, UTF-8-/CRLF-Text, HTML, CSS, PNG,
+  Audio und unbekannten Bytes. Sitzungsänderungen werden über die globalen
+  Datei-Actions gesichert; Text- und Datei-Historien bleiben erhalten.
+- Save As erfolgreich, abgebrochen und mit injiziertem atomarem Commitfehler.
+  Ursprüngliche Archive, vorhandene Ziele und der aktuelle Pfad bleiben bei
+  Fehlschlag erhalten. Schließen prüft Save/Discard/Cancel, Commitfehler und
+  Abbruch des Dateinamendialogs auch bei einem neuen Bestand.
+- Gewöhnliches ZIP ohne Manifest, falsche Version, fehlende Payload, trunkiertes
+  ZIP, Nicht-ZIP mit .zip-Endung und ungültige Textdatei melden Fehler.
+  Kein fehlerhafter Kandidat wird als Tab veröffentlicht; vorheriger Tab,
+  Entwürfe und Objektauswahl bleiben unverändert.
+- Leerer Manifestbestand, Duplikatöffnung, keine automatische Auswertung und
+  gemeinsames Anwendungsschließen mit einem Texttab.
+- Screenshots bei normaler und schmalerer Fensterbreite erzeugt und gesichtet.
+
+Die Textentwürfe/Dateiänderungen dieser Shell-Tests werden gezielt über die
+Sitzungs-API erzeugt. Reale GUI-Bearbeitung und Jobs mehrerer Subeditoren sowie
+Export per UI (A05) folgen in M06. Die bestehenden A05-Archiv-/Sitzungstests
+laufen in der vollständigen Suite weiter.
 
 | ID | Prüffall |
 | --- | --- |
@@ -303,7 +333,7 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01–M04 haben ihre Testtargets in CTest registriert;
+Diese Kommandos existieren bereits. M01–M05 haben ihre Testtargets in CTest registriert;
 weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
@@ -341,5 +371,5 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Die Abschlüsse von M01–M04 sind im [Umsetzungsplan](implementation-plan.md)
+Die Abschlüsse von M01–M05 sind im [Umsetzungsplan](implementation-plan.md)
 protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

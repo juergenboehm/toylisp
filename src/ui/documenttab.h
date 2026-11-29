@@ -33,6 +33,8 @@ public:
 
     virtual QString fileDialogFilter() const;
 
+    virtual QString defaultSuffix() const;
+
     virtual Editor *activeEditor() const = 0;
 
     // Include hidden editors. Each live editor must appear exactly once.

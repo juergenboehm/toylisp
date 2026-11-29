@@ -32,6 +32,9 @@ public:
 
     DocumentTab *currentDocumentTab() const;
 
+    // Load and validate a candidate before publishing a new tab. No modal UI.
+    bool openDocument(const QString &path, QString &error);
+
 protected:
     void closeEvent(QCloseEvent *event) override;
 
@@ -56,12 +59,15 @@ private:
     QList<QAction *> textActions;
     QList<QAction *> writeActions;
     int untitledCount = 0;
+    int untitledMultiDocumentCount = 0;
 
     Editor *currentEditor() const;
 
     DocumentTab *tabAt(int index) const;
 
     Editor *addEditor();
+
+    void addMultiDocument();
 
     void openFile();
 

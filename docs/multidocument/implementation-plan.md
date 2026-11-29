@@ -1,6 +1,6 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M04 sind abgeschlossen; M05 bis M14 sind offen.
+Stand: 29. November 2026. M01–M05 sind abgeschlossen; M06 bis M14 sind offen.
 Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
@@ -25,7 +25,8 @@ Die Aufteilung beschreibt den technischen Zielzustand. Modell, Manifest und
 Pfade unter `src/multidocument/` sind mit M01 vorhanden, der Archivadapter mit
 M02, die QtGui-Objektsitzungen und Dateiaktionshistorie mit M03.
 M04 ergänzt den gemeinsamen Tabvertrag und seine Anbindung im Hauptfenster.
-Composer und die MultiDocument-Oberfläche sind weiterhin vorgeschlagen:
+M05 ergänzt die MultiDocument-Shell mit lesender Dateiansicht und Archiv-I/O.
+Composer, Subeditoren und vollständige Dateiverwaltung sind weiterhin vorgeschlagen:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
 | --- | --- | --- |
@@ -311,6 +312,49 @@ Ein gescheitertes Öffnen zerstört keinen bestehenden Tab.
 
 **Tests:** G01–G03, A01–A05.
 
+**Abgeschlossen am 29. November 2026:**
+
+- [Sichtbare MultiDocument-Shell](shell.md) unter `src/ui/multidocument/`
+  implementiert: Meta-Widget mit lokaler Toolbar, synchronisierter Objektwahl
+  und lesender Dateitabelle im QStackedWidget. Hauptdokument-/CSS-Rolle und
+  Byteanzahl sind sichtbar. Die Gesamtansicht ist ausdrücklich deaktiviert.
+- Neue globale Action `New MultiDocument` in File-Menü und Haupttoolbar.
+  Bisheriges New/Ctrl+N erzeugt weiterhin einen einfachen Texttab.
+  Neue MultiDocuments enthalten main.txt/style.css und sind zunächst dirty.
+- MultiDocumentTab bindet Dateipfad, gemeinsamen Speicherstatus und Archiv-I/O
+  an den vorhandenen Tabvertrag an. Es gibt keine zweite UI-Datenkopie.
+  Die globale Toolbar hat in der Shell kein Textziel und bearbeitet keine
+  verborgene Auswahl.
+- Open erkennt .zip-Namen sowie ZIP-Signaturen. Ein Kandidat wird vollständig
+  geladen, bevor ein Tab registriert wird. Fehler erhalten bisherigen Tab,
+  Bearbeitungen und Objektauswahl; Meldung in Dialog und Output.
+  Bereits geöffnete kanonische Dateipfade werden wieder ausgewählt.
+- Save/Save As schreiben die gesamte Sitzung atomar, verwenden für
+  MultiDocuments die Standardendung .zip und erhalten alte Pfade/Dateien bei
+  Abbruch oder Fehler. Andere explizite Dateiendungen bleiben möglich.
+  Die ursprüngliche Textdatei-Speichersemantik bleibt erhalten.
+- Save/Discard/Cancel beim Tab-/Anwendungsschließen funktioniert mit realen
+  MultiDocument- und Texttabs. Ein Fehler beim Commit verhindert das Schließen.
+- `toylisp_multidocument_ui_tests`: 27 bestandene Qt-Testprüfungen, keine Skips.
+  G01–G03/A01–A04 auf Shell-Ebene mit neuen und geladenen Archiven, Unicode,
+  Text/HTML/CSS/Bild/Audio/Binärdaten, aktuellen Sitzungsentwürfen, leeren
+  Manifestarchiven, beschädigten/inkompletten Archiven und Commitfehlern.
+  A05 bleibt über die vorhandenen Archiv-/Sitzungstests abgedeckt; die
+  Export-Action wird erst mit M06 Teil der Oberfläche.
+- Vollständige Builds in `build` und `cmake-build-debug` erfolgreich.
+  CTest in `build`: 13/13 bestanden, wegen Socket-/Dateizugriffen außerhalb
+  der Sandbox. Separater Qt-freier Sanskrit-Build und CTest: 1/1 bestanden.
+  Bestehende optionale Live-/Paketproben bleiben übersprungen; keine Live-Anfragen.
+- Clang-Format-Prüfung und `git diff --check` erfolgreich. Screenshots
+  `build/toylisp-multidocument-screenshot.png` und
+  `build/toylisp-multidocument-narrow-screenshot.png` erzeugt und gesichtet.
+  Dialoge automatisiert offscreen geprüft; keine manuelle native Windows-Prüfung.
+
+Einzelobjektbearbeitung, Datei-Actions, lokales Datei-Undo und deren echte
+Editor-Jobs folgen in M06. Aktuelle Entwürfe wurden für die Shell-Abnahme über
+die bereits vorhandene Sitzung erzeugt; das ist noch keine Subeditor-UI.
+Die Komposition der Gesamtansicht bleibt ihren späteren Etappen vorbehalten.
+
 ### M06 — Vollwertige Subeditoren und Dateiverwaltung
 
 **Voraussetzung:** M05.
@@ -462,5 +506,5 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01–M04-Nachweise sind der aktuelle Abschlussstand. M05 bis M14 bleiben
+Die obigen M01–M05-Nachweise sind der aktuelle Abschlussstand. M06 bis M14 bleiben
 geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.

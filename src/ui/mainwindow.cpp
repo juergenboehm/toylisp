@@ -5,13 +5,17 @@
 #include "evaluators/sanskrit/sanskritevaluator.h"
 #include "evaluators/test/testevaluator.h"
 #include "macroselector.h"
+#include "multidocument/multidocumenteditor.h"
+#include "multidocument/multidocumenttab.h"
 #include "textdocumenttab.h"
+#include <memory>
 #include <QAction>
 #include <QActionGroup>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -159,6 +163,9 @@ MainWindow::MainWindow(const QString &macroDirectory, const QString &runtimeDire
     addFileAction("&New", ":/icons/new.svg", QKeySequence::New, [this] {
         addEditor();
     })->setObjectName("newTextAction");
+    addFileAction("New &MultiDocument", ":/icons/new-multidocument.svg", QKeySequence(), [this] {
+        addMultiDocument();
+    })->setObjectName("newMultiDocumentAction");
     addFileAction("&Open…", ":/icons/open.svg", QKeySequence::Open, [this] {
         openFile();
     })->setObjectName("openAction");
@@ -374,6 +381,14 @@ Editor *MainWindow::addEditor()
     return editor;
 }
 
+void MainWindow::addMultiDocument()
+{
+    auto *editor = new MultiDocumentEditor(editors);
+    addDocumentTab(
+        new MultiDocumentTab(*editor, tr("MultiDocument %1").arg(++untitledMultiDocumentCount)));
+    editor->setFocus();
+}
+
 void MainWindow::updateActions()
 {
     const auto *tab = currentDocumentTab();
@@ -429,33 +444,68 @@ void MainWindow::updateTitle(DocumentTab *tab)
 
 void MainWindow::openFile()
 {
-    QString path = QFileDialog::getOpenFileName(this, "Open text file");
+    const auto path = QFileDialog::getOpenFileName(
+        this,
+        tr("Open document"),
+        {},
+        tr("All files (*);;MultiDocument archives (*.zip);;Text files (*.txt *.html *.htm *.css)"));
     if (path.isEmpty())
         return;
 
+    QString error;
+    if (!openDocument(path, error)) {
+        output->appendPlainText(tr("Open failed: %1 — %2").arg(path, error));
+        QMessageBox::warning(this, tr("Open failed"), error);
+    }
+}
+
+bool MainWindow::openDocument(const QString &path, QString &error)
+{
+    error.clear();
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        error = tr("Could not open %1: %2").arg(path, file.errorString());
+        return false;
+    }
     for (int i = 0; i < editors->count(); ++i) {
         const auto *tab = tabAt(i);
         if (tab && !tab->documentPath().isEmpty()
             && QFileInfo(tab->documentPath()).canonicalFilePath()
                    == QFileInfo(path).canonicalFilePath()) {
             editors->setCurrentIndex(i);
-            return;
+            return true;
         }
     }
 
-    addEditor();
-    QPointer<DocumentTab> tab(currentDocumentTab());
+    const auto signature = file.peek(4);
+    if (file.error() != QFileDevice::NoError) {
+        error = file.errorString();
+        return false;
+    }
+    const bool archive = QFileInfo(path).suffix().compare("zip", Qt::CaseInsensitive) == 0
+                         || signature == QByteArray("PK\003\004", 4)
+                         || signature == QByteArray("PK\005\006", 4)
+                         || signature == QByteArray("PK\007\010", 4);
+    file.close();
 
-    QString error;
+    std::unique_ptr<QWidget> candidate;
+    DocumentTab *tab;
+    if (archive) {
+        auto editor = std::make_unique<MultiDocumentEditor>();
+        tab = new MultiDocumentTab(*editor, tr("MultiDocument"));
+        candidate = std::move(editor);
+    } else {
+        auto editor = std::make_unique<Editor>(registry);
+        tab = new TextDocumentTab(*editor, tr("Untitled"));
+        candidate = std::move(editor);
+    }
     if (!tab->load(path, error)) {
-        QMessageBox::warning(this, "Open failed", error);
-        if (tab) {
-            editors->removeTab(editors->indexOf(tab->widget()));
-            tab->widget()->deleteLater();
-        }
-        return;
+        return false;
     }
-    updateTitle(tab);
+    addDocumentTab(tab);
+    candidate.release();
+    tab->widget()->setFocus();
+    return true;
 }
 
 bool MainWindow::saveTab(DocumentTab *tab, bool saveAs)
@@ -466,8 +516,11 @@ bool MainWindow::saveTab(DocumentTab *tab, bool saveAs)
     QString path = tab->documentPath();
     if (path.isEmpty() || saveAs) {
         tab->cancelPendingWork();
-        path = QFileDialog::getSaveFileName(
-            this, tab->saveDialogTitle(), path, tab->fileDialogFilter());
+        QFileDialog dialog(this, tab->saveDialogTitle(), path, tab->fileDialogFilter());
+        dialog.setAcceptMode(QFileDialog::AcceptSave);
+        dialog.setFileMode(QFileDialog::AnyFile);
+        dialog.setDefaultSuffix(tab->defaultSuffix());
+        path = dialog.exec() == QDialog::Accepted ? dialog.selectedFiles().value(0) : QString();
     }
     if (!target)
         return false;
@@ -476,6 +529,7 @@ bool MainWindow::saveTab(DocumentTab *tab, bool saveAs)
 
     QString error;
     if (!target->save(path, error)) {
+        output->appendPlainText(tr("Save failed: %1 — %2").arg(path, error));
         QMessageBox::warning(this, "Save failed", error);
         return false;
     }

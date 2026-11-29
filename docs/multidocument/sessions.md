@@ -1,9 +1,9 @@
 # MultiDocument: Sitzungen und Dateiaktionen
 
 Stand: 29. November 2026. Mit M03 implementiert. Dieser Vertrag beschreibt die
-widget-unabhängige Sitzungsschicht. M04 ergänzt den [Tabvertrag](tabs.md);
-Toolbar, Dateiansicht und Anbindung an die vorhandenen Editor-Widgets folgen
-in M05–M06.
+widget-unabhängige Sitzungsschicht. M04 ergänzt den [Tabvertrag](tabs.md),
+M05 die [sichtbare Shell](shell.md) mit lesender Dateiansicht. Vollständige
+Dateiverwaltung und die Anbindung an die Editor-Widgets folgen in M06.
 
 ## Schichten und autoritativer Inhalt
 
