@@ -1,17 +1,16 @@
 #include "multidocumenteditor.h"
 
+#include "imageview.h"
+#include "multidocument/render/imagedecoder.h"
 #include "objectview.h"
 #include "overallview.h"
 #include "ui/editor.h"
 #include <QAction>
-#include <QBuffer>
 #include <QComboBox>
 #include <QHeaderView>
-#include <QImageReader>
 #include <QLabel>
 #include <QMenu>
 #include <QScopedValueRollback>
-#include <QScrollArea>
 #include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QStyle>
@@ -60,6 +59,12 @@ MultiDocumentEditor::MultiDocumentEditor(
     summary->setTextFormat(Qt::PlainText);
     summary->setWordWrap(true);
     fileLayout->addWidget(summary);
+    resourceError = new QLabel(filePage);
+    resourceError->setObjectName("multiDocumentResourceError");
+    resourceError->setTextFormat(Qt::PlainText);
+    resourceError->setWordWrap(true);
+    resourceError->hide();
+    fileLayout->addWidget(resourceError);
     files = new QTreeWidget(filePage);
     files->setObjectName("multiDocumentFiles");
     files->setHeaderLabels({tr("File"), tr("Type"), tr("Role"), tr("Bytes"), tr("Modified")});
@@ -169,6 +174,7 @@ bool MultiDocumentEditor::load(const QString &path, QString &error)
         return false;
     if (overallView)
         overallView->reset();
+    resourceError->hide();
     showFiles();
     return true;
 }
@@ -268,6 +274,21 @@ bool MultiDocumentEditor::openObject(const QString &id, QString &error)
         if (entry.id == id)
             metadata = entry;
     }
+    resourceError->hide();
+    if (metadata.type == ObjectType::Audio || metadata.type == ObjectType::Binary) {
+        viewingObject = false;
+        {
+            const QSignalBlocker blocker(objects);
+            objects->setCurrentIndex(objects->findData(id));
+        }
+        selectObject(id);
+        pages->setCurrentWidget(filePage);
+        filesAction->setChecked(true);
+        updateActions();
+        emit activeEditorChanged();
+        files->setFocus();
+        return true;
+    }
     const auto failed = [this, &metadata, &error, &id] {
         openedObjectId = id;
         viewingObject = true;
@@ -281,6 +302,8 @@ bool MultiDocumentEditor::openObject(const QString &id, QString &error)
         updateActions();
         emit activeEditorChanged();
         error = metadata.path + QStringLiteral(": ") + error;
+        resourceError->setText(error);
+        resourceError->show();
         return false;
     };
     auto view = views.value(content.get());
@@ -296,7 +319,7 @@ bool MultiDocumentEditor::openObject(const QString &id, QString &error)
             editor->crlf = content->usesCrlf();
             page = editor;
         } else {
-            page = mediaPage(metadata, content, error);
+            page = imagePage(metadata, content, error);
             if (!page)
                 return failed();
         }
@@ -315,16 +338,8 @@ bool MultiDocumentEditor::openObject(const QString &id, QString &error)
             emit editorCreated(editor);
     }
     view->activate();
-    if (auto *label = qobject_cast<QLabel *>(view->widget())) {
-        label->setText(
-            metadata.type == ObjectType::Audio
-                ? tr("%1\nAudio file — %2 bytes\nPlayback is not available.")
-                      .arg(metadata.path)
-                      .arg(content->data().size())
-                : tr("%1\nBinary file — %2 bytes\nUse Export to save a copy.")
-                      .arg(metadata.path)
-                      .arg(content->data().size()));
-    }
+    if (auto *image = qobject_cast<ImageView *>(view->widget()))
+        image->setPath(metadata.path);
     openedObjectId = id;
     viewingObject = true;
     {
@@ -340,39 +355,16 @@ bool MultiDocumentEditor::openObject(const QString &id, QString &error)
     return true;
 }
 
-QWidget *MultiDocumentEditor::mediaPage(
+ImageView *MultiDocumentEditor::imagePage(
     const ObjectMetadata &metadata, const std::shared_ptr<ObjectSession> &content, QString &error)
 {
-    if (metadata.type == ObjectType::Image) {
-        QBuffer buffer;
-        buffer.setData(content->data());
-        buffer.open(QIODevice::ReadOnly);
-        QImageReader reader(&buffer);
-        reader.setAutoTransform(true);
-        const auto size = reader.size();
-        constexpr qint64 maxPixels = 32 * 1024 * 1024;
-        if (!size.isValid() || qint64(size.width()) * size.height() > maxPixels) {
-            error = tr(
-                "Cannot display this image (invalid dimensions or image exceeds 32 megapixels).");
-            return nullptr;
-        }
-        const auto image = reader.read();
-        if (image.isNull()) {
-            error = tr("Cannot display image: %1").arg(reader.errorString());
-            return nullptr;
-        }
-        auto *area = new QScrollArea(pages);
-        auto *label = new QLabel;
-        label->setObjectName("multiDocumentImage");
-        label->setPixmap(QPixmap::fromImage(image));
-        area->setWidget(label);
-        return area;
+    render::DecodedImage decoded;
+    render::Diagnostic diagnostic;
+    if (!render::ImageDecoder::decode(content->data(), {}, decoded, diagnostic)) {
+        error = diagnostic.message;
+        return nullptr;
     }
-    auto *label = new QLabel(pages);
-    label->setTextFormat(Qt::PlainText);
-    label->setAlignment(Qt::AlignCenter);
-    label->setWordWrap(true);
-    return label;
+    return new ImageView(decoded, metadata.path, pages);
 }
 
 QIcon MultiDocumentEditor::objectIcon(ObjectType type) const
@@ -403,6 +395,7 @@ QIcon MultiDocumentEditor::objectIcon(ObjectType type) const
 
 void MultiDocumentEditor::refreshContents()
 {
+    resourceError->hide();
     const auto selected = selectedObjectId();
     const auto manifest = session.manifest();
     {

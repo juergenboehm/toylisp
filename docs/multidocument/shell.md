@@ -1,6 +1,6 @@
 # MultiDocument: Oberfläche und Subeditoren
 
-Stand: 29. November 2026. Shell, Subeditoren/Dateiverwaltung und M10-Gesamtansicht implementiert.
+Stand: 29. November 2026. Shell, Subeditoren/Dateiverwaltung, Gesamt- und Bildansicht implementiert.
 
 ## Ausprobieren
 
@@ -27,7 +27,9 @@ Stand: 29. November 2026. Shell, Subeditoren/Dateiverwaltung und M10-Gesamtansic
    Tastaturbindung. Ctrl+Z bleibt Text-Undo und bewirkt in der Dateiliste kein Datei-Undo.
 7. Bilder lassen sich betrachten und ersetzen; die vorherige Version bleibt
    über Datei-Undo verfügbar. Audio und sonstige Dateien werden nur verwaltet
-   und exportiert, ohne Wiedergabe oder Ausführung.
+   und exportiert, ohne Wiedergabe oder Ausführung. Ihre Auswahl öffnet die
+   Dateiansicht. Die Bildansicht zeigt seit M11 Pfad, Format und Pixelmaße;
+   nicht darstellbare Bilder bleiben mit einer Fehlermeldung zur Verwaltung ausgewählt.
 8. Über das normale **Save** oder **Save As** das ganze Dokument sichern.
    Die vorgeschlagene Dateiendung ist `.zip`; bei einem Namen ohne Endung
    ergänzt der Speicherdialog sie. Explizit angegebene andere Endungen bleiben
@@ -98,7 +100,9 @@ Datei-Undo reaktiviert keine alten Aufträge. Diagnosemeldungen nennen Archiv
 und internen Pfad. Textänderungen aktualisieren nur Größe und Änderungsstern;
 sie bauen keine Auswahlwidgets neu auf.
 
-Die Bildansicht verwendet QImageReader und begrenzt die Anzeige auf 32 Megapixel.
+Bildansicht und Paketbilder verwenden seit M11 denselben ImageDecoder mit
+QImageReader und einem Limit von 32 Mi Pixel je Bild. SVG-Prüfung und Budgets
+gelten in beiden Ansichten; Details stehen unter [Medien](media.md).
 Nicht darstellbare Bilder oder ungültiger UTF-8-Quelltext melden einen Fehler;
 die Objektbytes bleiben verwaltbar und exportierbar.
 

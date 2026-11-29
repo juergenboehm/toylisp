@@ -8,6 +8,7 @@ Subeditoren, Dateiverwaltung, Job-Lebensdauer und Medien. M07 ergänzt den
 Einzelquellen-Sprachkern und Qt-Kandidaten. M08 ergänzt Includes und
 Paketressourcen. M09 ergänzt gespeicherte Auswertungen und Sanskrit-Versberichte.
 M10 ergänzt die reale Gesamtansicht und ihren Aktualisierungs-/Fehlerzyklus.
+M11 vervollständigt Bildansicht, gemeinsame Bildprüfung und Medienverwaltung.
 Navigation und die weiteren Prüffälle bleiben geplant.
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
@@ -29,9 +30,10 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_session_tests` | M03 implementiert: Dateiaktionen, Konflikte, Inhaltssitzungen, beide Historien, gemeinsamer Speicherstatus und Archiv-/Exportschnittstelle; QtGui ohne Widgets. |
 | `toylisp_document_tab_tests` | M04 implementiert: gemeinsamer Tabvertrag, gemischte Testtabs, Dialoge, Zielauflösung, Statuszähler und Job-/Worker-Lebensdauer. |
 | `toylisp_multidocument_render_tests` | M07 implementiert: Sprachkontexte, Absatzbildung, Markdown/HTML/lines, CSS, Quellzuordnung und reine Kandidatenerzeugung. Includes/Paketressourcen prüft die M08-Suite, Versberichte die M09-Suite. |
-| `toylisp_multidocument_resource_tests` | M08 implementiert: Includes, Pfade/URLs, Paketbilder/-CSS, Referenzfehler und getrennte Ressourcenlebensdauer. GUI-View-Verträge folgen. |
+| `toylisp_multidocument_resource_tests` | M08 implementiert: Includes, Pfade/URLs, Paketbilder/-CSS, Referenzfehler und getrennte Ressourcenlebensdauer. GUI-Verträge prüfen die M10-/M11-Suiten. |
 | `toylisp_multidocument_evaluation_tests` | M09 implementiert: gespeicherte Blockgrenzen, literale Daten, C++-/Python-Versberichte, Fallbacks und echte Qt-Darstellung. |
 | `toylisp_multidocument_view_tests` | M10 implementiert: reale Gesamtansicht, Revisionen, Aktualisierung, Fehler/Reparatur, CSS/Ressourcen und Quellen-/Fokuserhaltung. |
+| `toylisp_multidocument_media_tests` | M11 implementiert: gemeinsame Bildprüfung, Einzelbild-/Gesamtansicht mit Ersetzen/Undo, defekte Bilder, Medien-Dateiansicht und bytegleicher Archiv-/Export-Roundtrip. |
 | `toylisp_multidocument_ui_tests` | M05-Shell implementiert: gemischte reale Tabs, Archiv-I/O, Objektliste, Dialoge und Dateierhaltung. |
 | `toylisp_multidocument_editor_tests` | M06 implementiert: reale Subeditoren, Dateiaktionen, Dialoge/Konflikte/Abbruch, Historien, Jobs, Bildbetrachter und Medienverwaltung. Navigation und persistierte lokale Zustände folgen. |
 
@@ -455,6 +457,32 @@ Es gibt keine Timing-Pass/Fail-Schwellen für normale Maschinenlast.
 
 ### Medien und übrige Dateien — MD-13
 
+**M11-Nachweis:** `tests/multidocumentmediatests.h/.cpp` enthält 25 bestandene
+Qt-Testprüfungen ohne Skips mit Qt 5.15.13/Fusion/offscreen:
+
+- B01/U04: tatsächliche Pixel von Einzelbild und eingebettetem Bild nach
+  Ersetzen, Datei-Undo und Redo; erhaltene Objekt-ID/Pfad und Bildwidget-Historie.
+  Metadatenanzeige bei Umbenennen, erhaltene Scrollposition bei Objektwechsel
+  und Freigabe verworfener Redo-Widgets.
+- B02: unbekannte, abgeschnittene, zu große und ungültige Bilddaten in beiden
+  Ansichten. Gemeinsame PNG-/SVG-Prüfung einschließlich lokaler Fragmente,
+  Rasterdaten, externer Verweise, CSS/DTD, verschachtelter SVGs und SVGZ.
+  Kleine injizierte Pixelbudgets prüfen die Grenzen ohne große Allokationen;
+  ein Fehler erhält den bisherigen Decoder-Ausgabewert.
+- B02: fehlerhafter Bildersatz bleibt in der Dateiansicht ausgewählt und
+  verständlich gemeldet. Der Gesamt-View behält sein letztes gutes Dokument.
+  Speichern/Laden und Export erhalten auch defekte Bildbytes exakt; Undo
+  repariert beide Anzeigen und stellt den zutreffenden Dirty-Status her.
+- B03/A01: Audio und unbekannte Binärtypen mit Nullbytes, ungültigem UTF-8 und
+  allen Bytewerten. Öffnen führt in die Dateiansicht ohne Textziel, Player oder
+  Ausführung. Umbenennen/Ersetzen/Löschen/Undo, ZIP-Roundtrip, erneutes UI-Öffnen
+  und Export bleiben bytegleich. Reines Betrachten ändert weder Revision noch ZIP.
+
+`build/toylisp-multidocument-image-screenshot.png` wurde erzeugt und gesichtet.
+Die bisherigen M06-, M08- und M10-Regressionen laufen weiter. Gesamtes CTest:
+19/19 bestanden; separate Qt-freie Sanskrit-Suite: 1/1. Native Desktop- und
+Windows-Abnahme werden nicht behauptet. Details: [Medienvertrag](media.md).
+
 | ID | Prüffall |
 | --- | --- |
 | B01 | Bild aus der Dateiansicht und als eingebettete Ressource anzeigen. Ersetzen und Datei-Undo aktualisieren beide Darstellungen. |
@@ -512,7 +540,7 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01–M10 haben ihre Testtargets in CTest registriert;
+Diese Kommandos existieren bereits. M01–M11 haben ihre Testtargets in CTest registriert;
 weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
@@ -550,5 +578,5 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Die Abschlüsse von M01–M10 sind im [Umsetzungsplan](implementation-plan.md)
+Die Abschlüsse von M01–M11 sind im [Umsetzungsplan](implementation-plan.md)
 protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

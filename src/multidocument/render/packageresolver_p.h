@@ -55,8 +55,6 @@ private:
 
     bool image(const DocumentObject &object, const SourceSpan &source, Diagnostic &error);
 
-    bool svg(const QByteArray &data, const SourceSpan &source, Diagnostic &error);
-
     bool style(const DocumentObject &object, const SourceSpan &source, Diagnostic &error);
 
     SourceSpan origin(const SourceSpan &source, const QString &value) const;

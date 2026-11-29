@@ -604,10 +604,9 @@ void MultiDocumentEditorTests::imageReplacementAndAudio()
     QCOMPARE(md->documentSession().objectSession(audio)->data(), QByteArray("RIFF\0audio", 10));
     plan.input = "renamed.wav";
     respond([&] { action(*md, "multiDocumentRenameAction")->trigger(); }, plan);
-    bool renamedLabel = false;
-    for (auto *label : md->findChildren<QLabel *>())
-        renamedLabel |= label->isVisibleTo(md) && label->text().contains("renamed.wav");
-    QVERIFY(renamedLabel);
+    auto *files = md->findChild<QTreeWidget *>("multiDocumentFiles");
+    QVERIFY(files->isVisibleTo(md));
+    QCOMPARE(files->currentItem()->text(0), QStringLiteral("renamed.wav"));
     QVERIFY(md->openObject(binary, error));
     QVERIFY(!md->activeEditor());
     plan.files = QStringList{directory.filePath("binary-export")};

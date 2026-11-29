@@ -17,6 +17,7 @@ class Editor;
 class EvaluatorRegistry;
 class ObjectView;
 class OverallView;
+class ImageView;
 
 class MultiDocumentEditor : public QWidget
 {
@@ -106,7 +107,7 @@ private:
 
     QIcon objectIcon(multidocument::ObjectType type) const;
 
-    QWidget *mediaPage(
+    ImageView *imagePage(
         const multidocument::ObjectMetadata &metadata,
         const std::shared_ptr<multidocument::ObjectSession> &content,
         QString &error);
@@ -121,6 +122,7 @@ private:
     QStackedWidget *pages;
     QWidget *filePage;
     QLabel *summary;
+    QLabel *resourceError;
     OverallView *overallView = nullptr;
     QAction *overallAction;
     QAction *filesAction;

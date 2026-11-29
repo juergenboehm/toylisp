@@ -10,7 +10,7 @@ Linux build instructions, is available in [toylisp.md](toylisp.md).
 The ZIP-based MultiDocument editor is specified in German under
 [docs/multidocument/](docs/multidocument/README.md), with a staged
 [implementation plan](docs/multidocument/implementation-plan.md) and
-[test plan](docs/multidocument/test-plan.md). M01–M10 are implemented: a QtCore-only
+[test plan](docs/multidocument/test-plan.md). M01–M11 are implemented: a QtCore-only
 model, version-1 manifest validation, canonical internal paths and focused tests.
 The separate archive library loads complete validated ZIP candidates, saves the
 whole model atomically and exports individual objects without changing the model.
@@ -49,6 +49,11 @@ to the local toolbar. The QTextBrowser displays unsaved session contents, reuses
 its last successful result, coalesces visible changes and waits while hidden.
 Failed builds retain the last good view with a clear stale/error status and
 source diagnostics in Output. Explicit refresh preserves the active subeditor.
+M11 completes [images and opaque resources](docs/multidocument/media.md):
+the image view shows path, format and dimensions, and shares its bounded decoder
+with embedded images. Replace and file undo/redo update both displays. Invalid
+images remain manageable, saveable and exportable. Audio and unknown files open
+in the file list and retain their exact bytes without playback or execution.
 
 ## Current capabilities
 
@@ -680,6 +685,10 @@ unsaved sources, hidden/debounced updates, stale/error recovery, revision checks
 CSS/resource file undo, late editor results, reading position and focus. It emits
 `build/toylisp-multidocument-view-screenshot.png` and the corresponding narrow
 screenshot. Link navigation and restoring display state after close remain planned.
+`toylisp_multidocument_media_tests` covers standalone/embedded image consistency,
+replace/undo/redo, shared PNG/SVG decoding and budgets, damaged-image preservation,
+retained/released image views and byte-exact audio/binary archive and export
+round trips. It writes `build/toylisp-multidocument-image-screenshot.png`.
 
 CTest sets `QT_QPA_PLATFORM=offscreen`, so tests need no display server. Tests
 cover arithmetic, malformed input, transactional variables, shared sessions,

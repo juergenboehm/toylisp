@@ -18,6 +18,7 @@ editor remains planned.
   actions and separate file undo/redo. ObjectView ties each widget to its content
   incarnation; fileactions.cpp owns the local file dialogs and actions.
   M10's OverallView owns the lazy QTextBrowser, refresh timer and last good candidate.
+  M11's ImageView shows image metadata and retains scrolling per content incarnation.
 - `src/macro/`: shared Python macro service, per-request jobs, bundled dispatcher
   and editable `macro_runtime.py`; `src/macro/python/` contains selectable macros,
   including Sanskrit lookup and verse. `src/macro/sanskrit_macros/` contains their
@@ -47,6 +48,7 @@ editor remains planned.
   PackageResolver, per-candidate PackageResources and reference/CSS lexing.
   M09 adds a stored-evaluation index and verse renderer, reusing locateBlock.
   M10 publishes candidates in the visible overall view.
+  M11 shares ImageDecoder between package resources and standalone image pages.
 - `cmake/QuaZip.cmake` discovers QuaZip for Qt5 and exposes the
   `toylisp_zip` dependency target without network fallback.
 - `src/evaluators/test/` contains the development evaluator for local transliteration.
@@ -59,7 +61,7 @@ editor remains planned.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
   contract/schema, dependency setup and M03 session contract.
-  M01–M10 are implemented; later stages remain planned. The common tab contract
+  M01–M11 are implemented; later stages remain planned. The common tab contract
   is documented in `docs/multidocument/tabs.md`; the visible shell in `shell.md`.
 
 Update README.md and this file with each relevant change in project progress,
@@ -148,12 +150,13 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
-implementation and test plans beside it. M01–M10 are implemented and tested in
+implementation and test plans beside it. M01–M11 are implemented and tested in
 `toylisp_multidocument_tests`, `toylisp_multidocument_archive_tests` and
 `toylisp_multidocument_session_tests`, `toylisp_document_tab_tests` and
 `toylisp_multidocument_ui_tests`, `toylisp_multidocument_editor_tests` and
 `toylisp_multidocument_render_tests`, `toylisp_multidocument_resource_tests` and
-`toylisp_multidocument_evaluation_tests` and `toylisp_multidocument_view_tests`;
+`toylisp_multidocument_evaluation_tests`, `toylisp_multidocument_view_tests` and
+`toylisp_multidocument_media_tests`;
 later stages are still planned. Consult these
 documents when that work is requested; documentation alone does not authorize
 starting implementation.
@@ -276,6 +279,18 @@ before releasing candidates and destroy the view before the owning session.
 No global Qt message handler or CSS conflict validator is introduced. Automatic
 QTextBrowser link opening stays disabled until M12; local restore remains M13.
 
+M11's media contract is in `docs/multidocument/media.md`. Use the shared QtGui
+ImageDecoder for both package and standalone images; never bypass its SVG checks
+with a separate QImageReader/QPixmap file load in the UI. Retain the 32 Mi pixel
+per-image and 64 Mi aggregate budget, including SVG raster data. Decode only
+memory buffers and preserve output on failure. ImageView belongs to a content
+incarnation through ObjectView, keeps scroll across switches/file undo, and updates
+its path on rename. A discarded redo branch releases its image widgets. Bad
+images stay selected in the file list with an inline error and remain saveable/
+exportable as exact bytes. Audio/binary open in the file list, with no standalone
+editor/player, execution or Multimedia dependency. Display failures never reject
+an otherwise valid archive or alter its bytes.
+
 MainWindow now registers DocumentTab QObject adapters owned by their outer tab
 widgets. Do not cast outer widgets to Editor or infer document state from a
 visible subeditor. Use documentPath/isModified/load/save for the whole document,
@@ -307,8 +322,8 @@ Local file actions and the context menu share QAction instances. File undo/redo
 have no shortcuts; Ctrl+Z on the file list does not undo file actions. Toolbar
 overflow keeps actions reachable at narrow widths. Imports infer types through
 Qt MIME/suffix information, copy bytes independently and resolve conflicts within
-one atomic session action. Image pages decode with Qt and a 32-megapixel display
-limit; failure leaves the original bytes manageable/exportable. Audio and binary
+one atomic session action. Image pages use the shared decoder and its 32 Mi pixel
+per-image limit; failure leaves the original bytes manageable/exportable. Audio and binary
 objects are only managed, with no playback or execution.
 The overall view is available through the local toolbar. Route UI reads and
 whole-archive saves through the existing session, not a duplicate byte model.

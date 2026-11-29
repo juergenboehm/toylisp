@@ -1,13 +1,11 @@
+#include "imagedecoder.h"
 #include "packageresolver_p.h"
 
 #include "multidocument/documentlimits.h"
 #include "multidocument/internalpath.h"
-#include <QBuffer>
-#include <QImageReader>
 #include <QScopedValueRollback>
 #include <QTextCodec>
 #include <QTextDocument>
-#include <QXmlStreamReader>
 
 namespace multidocument::render {
 
@@ -108,120 +106,15 @@ bool PackageResolver::image(const DocumentObject &object, const SourceSpan &sour
         error = {source, "The referenced object is not an image: " + object.metadata.path};
         return false;
     }
-    QBuffer buffer;
-    buffer.setData(object.data);
-    buffer.open(QIODevice::ReadOnly);
-    QImageReader reader(&buffer);
-    reader.setAutoTransform(true);
-    const auto format = reader.format();
-    if (format == "svgz") {
-        error = {source, "Compressed SVG is not supported by the package resource adapter."};
+    DecodedImage decoded;
+    if (!ImageDecoder::decode(
+            object.data, source, decoded, error, ImageDecoder::maxTotalPixels - imagePixels)) {
+        error.message += " (" + object.metadata.path + ")";
         return false;
     }
-    if (format == "svg" && !svg(object.data, source, error))
-        return false;
-    const auto size = reader.size();
-    const auto pixels = qint64(size.width()) * size.height();
-    if (!size.isValid() || pixels > 32 * 1024 * 1024 || pixels > 64 * 1024 * 1024 - imagePixels) {
-        error
-            = {source,
-               "Invalid image dimensions or decoded-image budget exceeded: " + object.metadata.path};
-        return false;
-    }
-    const auto image = reader.read();
-    if (image.isNull()) {
-        error
-            = {source,
-               "Cannot decode image \"" + object.metadata.path + "\": " + reader.errorString()};
-        return false;
-    }
-    imagePixels += pixels;
+    imagePixels += decoded.decodedPixels;
     images.insert(object.metadata.path);
-    catalog->insert(object.metadata.path, QTextDocument::ImageResource, image, source);
-    return true;
-}
-
-bool PackageResolver::svg(const QByteArray &data, const SourceSpan &source, Diagnostic &error)
-{
-    // QtSvg performs its own file reads for linked images and xml-stylesheet.
-    // Validate before even asking QImageReader for SVG dimensions.
-    QXmlStreamReader xml(data);
-    bool inStyle = false;
-    const auto localCss = [&](const QString &css) {
-        QString ignored;
-        return ReferenceText::rewriteCss(
-            css,
-            source,
-            [](ReferenceKind,
-               const QString &value,
-               const SourceSpan &source,
-               QString &rewritten,
-               Diagnostic &error) {
-                if (!value.startsWith('#')) {
-                    error = {source, "SVG resource URLs must be local fragment references."};
-                    return false;
-                }
-                rewritten = value;
-                return true;
-            },
-            ignored,
-            error);
-    };
-    while (!xml.atEnd()) {
-        xml.readNext();
-        if (xml.isDTD()
-            || (xml.isProcessingInstruction()
-                && xml.processingInstructionTarget() == "xml-stylesheet")) {
-            error
-                = {source,
-                   "SVG DTDs and linked stylesheets are not supported by the package adapter."};
-            return false;
-        }
-        if (xml.isStartElement()) {
-            inStyle = xml.name() == "style";
-            for (const auto &attribute : xml.attributes()) {
-                if (attribute.name() == "style" && !localCss(attribute.value().toString()))
-                    return false;
-                if (attribute.name() != "href")
-                    continue;
-                const auto value = attribute.value().toString().trimmed();
-                if (xml.name() != "image" && value.startsWith('#'))
-                    continue;
-                if (xml.name() != "image" || !value.startsWith("data:")
-                    || !value.contains("base64,")) {
-                    error = {
-                        source,
-                        "SVG images must be self-contained; linked SVG assets are not supported."};
-                    return false;
-                }
-                QByteArray embedded = QByteArray::fromBase64(
-                    value.mid(value.lastIndexOf("base64,") + 7).toLatin1());
-                QBuffer buffer(&embedded);
-                buffer.open(QIODevice::ReadOnly);
-                QImageReader reader(&buffer);
-                const auto format = reader.format();
-                if (format.isEmpty() || format == "svg" || format == "svgz") {
-                    error = {source, "SVG data images must contain a supported raster format."};
-                    return false;
-                }
-                const auto size = reader.size();
-                const auto pixels = qint64(size.width()) * size.height();
-                if (!size.isValid() || pixels > 32 * 1024 * 1024
-                    || pixels > 64 * 1024 * 1024 - imagePixels) {
-                    error = {source, "SVG embedded-image budget exceeded."};
-                    return false;
-                }
-                imagePixels += pixels;
-            }
-        } else if (xml.isEndElement() && xml.name() == "style")
-            inStyle = false;
-        else if (xml.isCharacters() && inStyle && !localCss(xml.text().toString()))
-            return false;
-    }
-    if (xml.hasError()) {
-        error = {source, "Invalid SVG XML: " + xml.errorString()};
-        return false;
-    }
+    catalog->insert(object.metadata.path, QTextDocument::ImageResource, decoded.image, source);
     return true;
 }
 

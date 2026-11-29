@@ -1,6 +1,6 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M10 sind abgeschlossen; M11 bis M14 sind offen.
+Stand: 29. November 2026. M01–M11 sind abgeschlossen; M12 bis M14 sind offen.
 Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
@@ -30,6 +30,8 @@ M06 ergänzt Subeditoren, vollständige Dateiverwaltung und Bildbetrachter.
 M07 ergänzt den Einzelquellen-Sprachkern und abgetrennte Qt-Kandidaten.
 M08 ergänzt Include-/Paketressourcenauflösung, M09 gespeicherte Auswertungen und
 Sanskrit-Verse-Darstellung. M10 ergänzt Gesamtansicht und Aktualisierungszyklus.
+M11 vervollständigt Bildansicht und Ressourcenverwaltung. Die Reihenfolge der
+verbleibenden Etappen ist unverändert.
 Die folgende Aufteilung berücksichtigt auch noch geplante Schritte:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
@@ -689,6 +691,42 @@ Kein Audioplayer und keine neue Multimedia-Pflichtabhängigkeit.
 
 **Tests:** B01–B03, U04, A01.
 
+**Abgeschlossen am 29. November 2026:**
+
+- Die Grundlage aus M06/M08/M10 bleibt erhalten; keine Umordnung von M12–M14.
+  Spezialisierter ImageView mit Pfad, Format, Pixelmaßen und Originalgröße in
+  einer Scrollansicht. Wiederverwendung pro Inhaltsversion; Ersetzen und
+  Datei-Undo/Redo wechseln die passenden Ansichten. Umbenennen aktualisiert die
+  Pfadanzeige; ein verworfener Redo-Zweig gibt Bildwidgets frei.
+- Gemeinsamer widgetfreier ImageDecoder für Paketbilder und Einzelansicht.
+  Die bisherigen SVG-Prüfungen und Pixelbudgets gelten einheitlich, bevor
+  QtSvg externe Ressourcen einlesen könnte. Kein neuer Qt-Modulzwang.
+- Defekte Bilder bleiben ausgewählt und zeigen eine inline Fehlermeldung in
+  der Dateiansicht. Die ursprünglichen Bytes bleiben speicher-/exportierbar.
+  Der Gesamt-View erhält bei Fehlern seinen letzten guten Kandidaten;
+  Reparatur oder Datei-Undo stellt beide Darstellungen wieder her.
+- Audio und unbekannte Binärtypen führen zur ausgewählten Zeile in der
+  Dateiansicht. Vorhandene Dateiaktionen bleiben verfügbar, ohne Texteditor,
+  Audioplayer, Ausführung oder Multimedia-Laufzeitabhängigkeit.
+
+**Ausgeführte Prüfung:**
+
+- Neue `toylisp_multidocument_media_tests`: 25 bestanden, keine Skips.
+  B01–B03/U04/A01 mit echten Pixelvergleichen, Fehlererhalt und Archivierung
+  defekter Bilder, SVG-/Format-/Budgetfällen, Bildwidget-/Scroll-Lebensdauer
+  sowie bytegleichen Audio-/Binärarchiven und Exporten.
+- Betroffene M06-/M08-/M10-Suiten zunächst gezielt bestanden; vollständiges
+  CTest anschließend 19/19 bestanden. Archiv-/Socket-/Einstellungstests laufen
+  außerhalb der Sandbox. Beide vollständigen Builds (`build`, `cmake-build-debug`)
+  erfolgreich; Qt-freies Sanskrit separat konfiguriert/gebaut und 1/1 bestanden.
+- `build/toylisp-multidocument-image-screenshot.png` erzeugt und gesichtet.
+  Offscreen-Anwendung, keine Behauptung einer nativen Desktop-/Windows-Abnahme.
+- `git diff --check` ohne Befund. Bedienung und Grenzen: [Medien](media.md).
+
+M12 bleibt die nächste Etappe für Linknavigation/Zurück/Vorwärts; M13 bleibt
+die lokale Wiederherstellung, M14 die zusammenhängende Abnahme. Bildbearbeitung,
+Audiowiedergabe und generierte Grafiken werden weiterhin nicht vorgezogen.
+
 ### M12 — Linknavigation und globale Zurück-/Vorwärts-Actions
 
 **Voraussetzung:** M11.
@@ -747,5 +785,5 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01–M10-Nachweise sind der aktuelle Abschlussstand. M11 bis M14 bleiben
+Die obigen M01–M11-Nachweise sind der aktuelle Abschlussstand. M12 bis M14 bleiben
 geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.

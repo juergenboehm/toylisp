@@ -127,6 +127,10 @@ werden seit M10 im OverallView geführt. Das ZIP-Format bleibt unverändert.
 
 ## Prüfung
 
+M11 verwendet denselben widgetfreien ImageDecoder für Paketbilder und
+[Einzelbildansichten](media.md). SVG-Prüfung und Pixelbudgets gelten damit
+einheitlich; der Archivadapter interpretiert Bildbytes weiterhin nicht.
+
 toylisp_multidocument_resource_tests ergänzt die bestehende Sprachsuite mit
 54 Prüfungen: I01–I05, Ressourcenherkunft in C02 und transaktionaler Fehlererhalt
 als Kandidatenanteil von R02. Geprüft sind tatsächliche Bildpixel/Qt-Formate,

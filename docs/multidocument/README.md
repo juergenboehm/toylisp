@@ -1,8 +1,8 @@
 # MultiDocument: Spezifikation der ersten Ausbaustufe
 
-Stand: 29. November 2026. Status: M01–M10 einschließlich Subeditoren,
-Dateiverwaltung, Sprachkern, Paketressourcen, Versdarstellung und Gesamtansicht implementiert.
-Die Etappen M11–M14 sind noch geplant.
+Stand: 29. November 2026. Status: M01–M11 einschließlich Subeditoren,
+Dateiverwaltung, Sprachkern, Ressourcen, Versdarstellung und Gesamt-/Bildansicht implementiert.
+Die Etappen M12–M14 sind noch geplant.
 
 - [Umsetzungsplan mit einzeln abschließbaren Etappen](implementation-plan.md)
 - [Testplan und Abnahmekriterien](test-plan.md)
@@ -11,6 +11,7 @@ Die Etappen M11–M14 sind noch geplant.
 - [Implementierter Vertrag für äußere Dokumenttabs](tabs.md)
 - [Sichtbare MultiDocument-Shell und Ausprobieren](shell.md)
 - [Gesamtansicht, Aktualisierung und Fehlerzustände](views.md)
+- [Bildansicht und Verwaltung übriger Ressourcen](media.md)
 - [Build-Abhängigkeiten und lokale Einrichtung](dependencies.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
@@ -404,6 +405,9 @@ einfachen Texteditortab. Navigation und Aktualisierung sind unterschiedliche
 Vorgänge: ein Refresh erzeugt keinen neuen Verlaufsschritt.
 
 ## 13. Bilder und übrige Objekte — MD-13
+
+M11 vervollständigt die [Bildansicht und Ressourcenverwaltung](media.md) auf
+der Grundlage von M06 und M10. Die Etappenreihenfolge bleibt unverändert.
 
 Bilder können als HTML-Ressource eingebettet und in einem spezialisierten
 Viewer betrachtet werden. Ersetzen tauscht den Objektinhalt aus und macht

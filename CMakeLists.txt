@@ -39,6 +39,7 @@ add_library(toylisp_multidocument_render
         src/multidocument/render/candidatedocument.cpp
         src/multidocument/render/references.cpp
         src/multidocument/render/packageresources.cpp
+        src/multidocument/render/imagedecoder.cpp
         src/multidocument/render/packageresolver.cpp
         src/multidocument/render/composer.cpp)
 target_link_libraries(toylisp_multidocument_render PUBLIC toylisp_multidocument Qt5::Gui
@@ -64,6 +65,7 @@ add_library(toylisp_ui
         src/ui/multidocument/multidocumenteditor.cpp
         src/ui/multidocument/multidocumenttab.cpp
         src/ui/multidocument/objectview.cpp
+        src/ui/multidocument/imageview.cpp
         src/ui/multidocument/overallview.cpp
         src/ui/multidocument/fileactions.cpp
         src/ui/mainwindow.cpp
@@ -158,6 +160,11 @@ if (BUILD_TESTING)
     add_executable(toylisp_macro_tests tests/macrotests.cpp)
     target_link_libraries(toylisp_macro_tests PRIVATE toylisp_ui Qt5::Test)
     add_test(NAME toylisp_macro_tests COMMAND toylisp_macro_tests)
+    add_executable(toylisp_multidocument_media_tests tests/multidocumentmediatests.cpp)
+    target_link_libraries(toylisp_multidocument_media_tests PRIVATE toylisp_ui Qt5::Test)
+    add_test(NAME toylisp_multidocument_media_tests COMMAND toylisp_multidocument_media_tests)
+    set_tests_properties(toylisp_multidocument_media_tests PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_multidocument_view_tests tests/multidocumentviewtests.cpp)
     target_link_libraries(toylisp_multidocument_view_tests PRIVATE toylisp_ui Qt5::Test)
     add_test(NAME toylisp_multidocument_view_tests COMMAND toylisp_multidocument_view_tests)
