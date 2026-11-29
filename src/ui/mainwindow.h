@@ -4,8 +4,12 @@
 #include "macro/pythonmacroservice.h"
 #include "sanskrit/sanskrit.h"
 #include "sanskrit/sanskritserviceqt.h"
+#include <QHash>
+#include <QList>
 #include <QMainWindow>
+#include <QPointer>
 
+class DocumentTab;
 class Editor;
 class QTabWidget;
 class QPlainTextEdit;
@@ -23,6 +27,11 @@ public:
 
     ~MainWindow() override;
 
+    // Registers a controller and takes ownership of its associated tab widget.
+    void addDocumentTab(DocumentTab *tab);
+
+    DocumentTab *currentDocumentTab() const;
+
 protected:
     void closeEvent(QCloseEvent *event) override;
 
@@ -33,26 +42,38 @@ private:
     PythonMacroService macroService;
     MacroEvaluator *macroEvaluator;
     QTabWidget *editors;
+    QHash<QWidget *, QPointer<DocumentTab>> tabsByWidget;
     QPlainTextEdit *output;
     QLabel *lookupStatus;
     QLabel *macroStatus;
     MacroSelector *macroSelector;
     QAction *runMacroAction;
+    QAction *lineWrapAction;
+    QAction *saveAction;
+    QAction *saveAsAction;
+    QAction *closeAction;
+    QAction *cancelWorkAction;
+    QList<QAction *> textActions;
+    QList<QAction *> writeActions;
     int untitledCount = 0;
 
     Editor *currentEditor() const;
+
+    DocumentTab *tabAt(int index) const;
 
     Editor *addEditor();
 
     void openFile();
 
-    bool saveEditor(Editor *editor, bool saveAs = false);
+    bool saveTab(DocumentTab *tab, bool saveAs = false);
 
-    bool confirmClose(Editor *editor);
+    bool confirmClose(DocumentTab *tab);
 
     void closeTab(int index);
 
-    void updateTitle(Editor *editor);
+    void updateTitle(DocumentTab *tab);
+
+    void updateActions();
 
     void findReplace();
 

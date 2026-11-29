@@ -10,13 +10,16 @@ Linux build instructions, is available in [toylisp.md](toylisp.md).
 The ZIP-based MultiDocument editor is specified in German under
 [docs/multidocument/](docs/multidocument/README.md), with a staged
 [implementation plan](docs/multidocument/implementation-plan.md) and
-[test plan](docs/multidocument/test-plan.md). M01–M03 are implemented: a QtCore-only
+[test plan](docs/multidocument/test-plan.md). M01–M04 are implemented: a QtCore-only
 model, version-1 manifest validation, canonical internal paths and focused tests.
 The separate archive library loads complete validated ZIP candidates, saves the
 whole model atomically and exports individual objects without changing the model.
 The widget-independent QtGui [session layer](docs/multidocument/sessions.md)
 adds reversible file actions, retained text histories and a shared saved-state
 comparison across text and structural changes.
+M04 routes MainWindow's file actions, active text targets, diagnostics and job
+lifecycle through a common [document-tab adapter](docs/multidocument/tabs.md).
+Existing simple tabs retain their Editor widgets.
 The [format contract](docs/multidocument/format-v1.md) and
 [dependency setup](docs/multidocument/dependencies.md) describe the foundation.
 MultiDocument editor integration, its controls and views remain planned.
@@ -595,7 +598,12 @@ and covers M03/U01–U06 plus the session aspects of A02–A05: atomic import ba
 conflict choices, both undo histories, content-version lifetime/invalidation,
 exact saved-state comparisons, current draft export and failed/cancelled saves.
 It also checks UTF-8 errors, untouched byte preservation and LF/CRLF behavior.
-Binding the existing Editor widgets and their real jobs remains a later stage.
+Binding existing Editor widgets to MultiDocument object sessions remains M06 work.
+The `toylisp_document_tab_tests` checks M04's common contract with mixed tab
+fixtures: outer-document save/close and titles, editor/view switching, disabled
+text actions, modal cancellation/failure, tab moves, hidden jobs, macro restart
+and interpreter changes. It uses real Editor widgets and standard-library Python
+macros; its compound host is a test fixture, not the planned MultiDocument UI.
 The format and remaining planned tests are documented under
 [docs/multidocument/](docs/multidocument/README.md).
 

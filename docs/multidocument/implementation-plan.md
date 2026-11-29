@@ -1,6 +1,6 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M03 sind abgeschlossen; M04 bis M14 sind offen.
+Stand: 29. November 2026. M01–M04 sind abgeschlossen; M05 bis M14 sind offen.
 Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
@@ -24,7 +24,8 @@ Nachweise stehen ausdrücklich bei den abgeschlossenen Etappen.
 Die Aufteilung beschreibt den technischen Zielzustand. Modell, Manifest und
 Pfade unter `src/multidocument/` sind mit M01 vorhanden, der Archivadapter mit
 M02, die QtGui-Objektsitzungen und Dateiaktionshistorie mit M03.
-Composer und neue UI-Komponenten sind weiterhin vorgeschlagen:
+M04 ergänzt den gemeinsamen Tabvertrag und seine Anbindung im Hauptfenster.
+Composer und die MultiDocument-Oberfläche sind weiterhin vorgeschlagen:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
 | --- | --- | --- |
@@ -256,6 +257,45 @@ es gibt keine ungeprüften Editor-Casts in gemischten Tabpfaden.
 
 **Tests:** G01–G02, E01, bestehende Fenster-, Datei-, Block- und Makrotests.
 
+**Abgeschlossen am 29. November 2026:**
+
+- [Dokumenttab-Vertrag](tabs.md) als QObject-Adapter für ein äußeres Widget
+  implementiert. `TextDocumentTab` bindet den bisherigen Editor an, ohne ein
+  zusätzliches Wrapper-Widget oder ein neues Textdokument zu erzeugen.
+- MainWindow löst Datei-I/O, Titel, Dirty-Markierung, Pfad und Schließen über
+  DocumentTab auf. Aktiver Texteditor und alle zugehörigen Editoren sind
+  getrennte Abfragen; kein Editor-Cast eines äußeren Tab-Widgets bleibt übrig.
+- Textaktionen adressieren nur den aktiven Editor und sind ohne Textziel
+  deaktiviert. Dateiaktionen bleiben für ein reines Anzeigeziel verfügbar.
+  Auswahl, Wrap, Zoom, Undo und Standalone-Dateiverhalten bleiben erhalten.
+- Aktivitätszählung, Escape, Makro-Neustart, Interpreterwechsel und
+  Anwendungsschluss berücksichtigen auch verborgene Editoren.
+  Bestehende globale Registry und Makrodienst werden weiterverwendet.
+- Job-Abbruch erfolgt vor modalen Schließ-/Speicherpfadfragen. Beim
+  Anwendungsschluss wird der gemeinsame Makro-Worker vor Nachfragen gestoppt.
+  QPointer und Dokumentidentitäten schützen den ursprünglichen Empfänger beim
+  Wechsel/Verschieben von Tabs während einer Nachfrage.
+- Fensterabbau trennt Benachrichtigungen und zerstört die Tab-Widgets vor den
+  Diensten und Verwaltungsdaten. Der neue gemischte Tabtest deckt diesen
+  Lebensdauerpfad ab.
+- `toylisp_document_tab_tests`: 21 bestandene Qt-Testprüfungen, keine Skips.
+  G01/G02/E01 auf Vertragsebene mit echten Editoren und generischem
+  zusammengesetztem Testtab geprüft: Save/Discard/Cancel, Save-As-Abbruch/-Fehler,
+  äußere Titel/Pfade, Zielwechsel, verschobene Tabs, verborgene Evaluierungen
+  sowie echte Python-Makros und Worker-Neustart/Interpreterwechsel.
+- Vollständige Builds in `build` und `cmake-build-debug` erfolgreich.
+  CTest in `build`: 12/12 bestanden, wegen Socket-/Dateizugriffen außerhalb
+  der Sandbox. Separater Qt-freier Sanskrit-Build und CTest: 1/1 bestanden.
+  Bestehende optionale Live-/Paketproben bleiben übersprungen; keine Live-Anfragen.
+- Clang-Format-Prüfung und `git diff --check` erfolgreich. Den erzeugten
+  `build/toylisp-screenshot.png` gesichtet; bisheriges Fensterlayout erhalten.
+  Dialoge automatisiert offscreen, keine manuelle native Desktop-/Windows-Prüfung.
+
+M04 liefert noch keine MultiDocument-Shell, Archiv-Öffnen-Action oder Navigation.
+Die echten MultiDocument-Anteile von G01/E01 werden in M05/M06 geprüft;
+Back-/Forward-Anteile von G02 bleiben der Navigationsetappe vorbehalten.
+Als Nächstes folgt M05.
+
 ### M05 — MultiDocument-Shell und globale Datei-Actions
 
 **Voraussetzung:** M04.
@@ -422,5 +462,5 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01-/M02-/M03-Nachweise sind der aktuelle Abschlussstand. M04 bis M14 bleiben
+Die obigen M01–M04-Nachweise sind der aktuelle Abschlussstand. M05 bis M14 bleiben
 geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.

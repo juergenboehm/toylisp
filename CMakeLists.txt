@@ -42,6 +42,8 @@ target_link_libraries(toylisp_sanskrit_evaluators PUBLIC toylisp_core sanskrit)
 add_library(toylisp_ui
         src/evaluators/macro/macroevaluator.cpp
         src/ui/editor.cpp
+        src/ui/documenttab.cpp
+        src/ui/textdocumenttab.cpp
         src/ui/mainwindow.cpp
         src/ui/macroselector.cpp
         src/macro/pythonmacrojob.cpp
@@ -90,6 +92,11 @@ if (BUILD_TESTING)
     add_test(NAME toylisp_multidocument_session_tests COMMAND toylisp_multidocument_session_tests)
     set_tests_properties(toylisp_multidocument_session_tests
             PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_executable(toylisp_document_tab_tests tests/documenttabtests.cpp)
+    target_link_libraries(toylisp_document_tab_tests PRIVATE toylisp_ui Qt5::Test)
+    add_test(NAME toylisp_document_tab_tests COMMAND toylisp_document_tab_tests)
+    set_tests_properties(toylisp_document_tab_tests PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_tests tests/tests.cpp)
     target_link_libraries(toylisp_tests PRIVATE toylisp_ui Qt5::Test)
     add_test(NAME toylisp_tests COMMAND toylisp_tests)

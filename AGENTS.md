@@ -11,7 +11,8 @@ The standalone Lisp500 CLI has a Linux LP64 port; Lisp integration into the Qt
 editor remains planned.
 
 - `src/app/`: application entry point.
-- `src/ui/`: main window, text editors, menus and file dialogs.
+- `src/ui/`: main window, text editors, menus and file dialogs, plus the M04
+  DocumentTab contract and TextDocumentTab adapter for existing editor tabs.
 - `src/macro/`: shared Python macro service, per-request jobs, bundled dispatcher
   and editable `macro_runtime.py`; `src/macro/python/` contains selectable macros,
   including Sanskrit lookup and verse. `src/macro/sanskrit_macros/` contains their
@@ -46,7 +47,8 @@ editor remains planned.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
   contract/schema, dependency setup and M03 session contract.
-  M01–M03 are implemented; later stages remain planned.
+  M01–M04 are implemented; later stages remain planned. The common tab contract
+  is documented in `docs/multidocument/tabs.md`.
 
 Update README.md and this file with each relevant change in project progress,
 layout, commands or capabilities. Clearly distinguish implemented and planned work.
@@ -134,9 +136,9 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
-implementation and test plans beside it. M01–M03 are implemented and tested in
+implementation and test plans beside it. M01–M04 are implemented and tested in
 `toylisp_multidocument_tests`, `toylisp_multidocument_archive_tests` and
-`toylisp_multidocument_session_tests`;
+`toylisp_multidocument_session_tests` and `toylisp_document_tab_tests`;
 later stages are still planned. Consult these
 documents when that work is requested; documentation alone does not authorize
 starting implementation.
@@ -182,6 +184,21 @@ Follow `docs/multidocument/format-v1.md` and the schema for IDs, reserved paths,
 selection types and limits. Failed parsing/mutations must preserve prior state.
 Existing simple-tab zoom/wrap defaults remain unchanged; persistence described
 in the plan applies to MultiDocument subeditors/views.
+
+MainWindow now registers DocumentTab QObject adapters owned by their outer tab
+widgets. Do not cast outer widgets to Editor or infer document state from a
+visible subeditor. Use documentPath/isModified/load/save for the whole document,
+activeEditor for text commands, and textEditors for every owned live editor,
+including hidden editors. A view may have no active editor and still have jobs.
+Concrete adapters must observe new editors and emit state/target/activity
+notifications. TextDocumentTab preserves the existing Editor as its outer widget.
+The production MultiDocument shell remains M05 work; M04 compound tabs are fixtures.
+Cancel affected tab jobs before modal close/save-path prompts. App shutdown
+cancels all tabs and restarts/stops the shared macro worker before prompts.
+Keep modal targets guarded and identify closing documents by widget/controller,
+not a saved tab index. Destroy tab widgets while services/registry still live;
+disconnect UI callbacks before derived MainWindow member state is destroyed.
+Read `docs/multidocument/tabs.md` before adding a new tab type.
 
 Python text macros support selection replacement and evaluation blocks through the
 registered Macro evaluator (`==macro`, or the Macro global default). The evaluator

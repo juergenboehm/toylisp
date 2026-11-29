@@ -2,7 +2,8 @@
 
 Stand: 29. November 2026. F01–F03 sind mit M01, A01–A06 auf Archivebene mit M02
 implementiert und ausgeführt. M03 ergänzt U01–U06 und die Sitzungsteile von
-A02–A05. Die UI-Anteile und weiteren Prüffälle bleiben geplant.
+A02–A05. M04 ergänzt die gemeinsame Tabebene von G01/G02/E01.
+Die tatsächliche MultiDocument-Oberfläche und weiteren Prüffälle bleiben geplant.
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
@@ -21,6 +22,7 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_tests` | M01 implementiert: Modell, Manifest, Pfade und Grenzen. |
 | `toylisp_multidocument_archive_tests` | M02 implementiert: ZIP-Roundtrip, transaktionales Laden, atomare Sicherung/Export, Fehler/Abbrüche und unabhängiger ZIP-Leser. |
 | `toylisp_multidocument_session_tests` | M03 implementiert: Dateiaktionen, Konflikte, Inhaltssitzungen, beide Historien, gemeinsamer Speicherstatus und Archiv-/Exportschnittstelle; QtGui ohne Widgets. |
+| `toylisp_document_tab_tests` | M04 implementiert: gemeinsamer Tabvertrag, gemischte Testtabs, Dialoge, Zielauflösung, Statuszähler und Job-/Worker-Lebensdauer. |
 | `toylisp_multidocument_render_tests` | Geplant: Sprachkontexte, Includes, Ressourcen, CSS, Verse und Build-Verträge |
 | `toylisp_multidocument_ui_tests` | Geplant: gemischte Tabs, Subeditoren, Medien, Navigation und lokale Zustände |
 
@@ -149,6 +151,36 @@ Verknüpfung. Text-Undo/-Redo wird am wirklichen QTextDocument ausgeführt.
 
 ### Fenster und Actions — MD-04, MD-05, MD-14
 
+**M04-Nachweis:** `tests/documenttabtests.h/.cpp` enthält 21 bestandene
+Qt-Testprüfungen ohne Skips. Der zusammengesetzte Host ist eine generische
+Testfixture mit mehreren echten Editoren und einer Anzeige ohne aktiven Editor;
+er ist noch nicht der MultiDocumentEditor aus M05. Die Suite prüft:
+
+- Bestehender Editor als unverändertes äußeres Widget, korrekter Datei-/Dirty-
+  Vertrag und Save-As-Pfadmeldungen auch bei bereits sauberem Text.
+- Gemischte äußere Tabs, wechselnder aktiver Subeditor, gesperrte Textaktionen
+  ohne Textziel beziehungsweise bei Read-only und korrektes Wrap-/Zoom-Ziel.
+- Save As erfolgreich, abgebrochen und fehlgeschlagen; Speichern adressiert
+  den ganzen äußeren Tab, auch nach einem Zielwechsel während des Dialogs.
+- Bereits geöffneten kanonischen äußeren Dateipfad wieder auswählen.
+  Save/Discard/Cancel und gescheitertes Speichern beim Schließen.
+  Verschieben während modaler Fragen prüft/schließt jedes ursprüngliche
+  Dokument genau einmal. Leere Tabcontainer und erneutes Anlegen funktionieren.
+- Verborgene Evaluierungen mitzählen/abbrechen; keine späte Textänderung während
+  einer Schließfrage. Beim Anwendungsschluss werden vor der ersten Frage alle
+  betroffenen Tab-Jobs abgebrochen.
+- Dynamisch ergänzte Editoren beobachten, Meldungen dem äußeren Tab zuordnen
+  und doppelte Verbindungen vermeiden. Editor- und Fensterabbau erhalten
+  gültige Benachrichtigungs-/Dienstlebensdauer.
+- Echte Python-Auswahlmakros aus verborgenem Test-Subeditor und einfachem Tab
+  über den gemeinsamen Dienst; Neustart und Interpreterwechsel stoppen beide.
+  Ein neuer Auftrag bestätigt den frischen Workerzustand.
+
+Die bisherigen Fenster-/Datei-, Undo-, Wrap-/Zoom-, Block- und Makroregressionen
+laufen unverändert weiter. Reale MultiDocument-Tabs/Subeditoren folgen in
+M05/M06; die Back-/Forward-Aspekte von G02 erst mit der Navigation.
+Native Dateidialoge sind damit nicht manuell geprüft; Testdialoge sind offscreen.
+
 | ID | Prüffall |
 | --- | --- |
 | G01 | Mehrere einfache und zusammengesetzte Tabs öffnen, wechseln und schließen. Globale Datei-Actions, Titel, Dirty-Markierung, Dateipfad und Zähler beziehen sich auf das richtige äußere Dokument. |
@@ -271,7 +303,7 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01–M03 haben ihre Testtargets in CTest registriert;
+Diese Kommandos existieren bereits. M01–M04 haben ihre Testtargets in CTest registriert;
 weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
@@ -309,5 +341,5 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Die Abschlüsse von M01–M03 sind im [Umsetzungsplan](implementation-plan.md)
+Die Abschlüsse von M01–M04 sind im [Umsetzungsplan](implementation-plan.md)
 protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

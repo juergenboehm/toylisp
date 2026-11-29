@@ -1,9 +1,11 @@
 #include "mainwindow.h"
+#include "documenttab.h"
 #include "editor.h"
 #include "evaluators/macro/macroevaluator.h"
 #include "evaluators/sanskrit/sanskritevaluator.h"
 #include "evaluators/test/testevaluator.h"
 #include "macroselector.h"
+#include "textdocumenttab.h"
 #include <QAction>
 #include <QActionGroup>
 #include <QCloseEvent>
@@ -37,6 +39,7 @@ MainWindow::MainWindow(const QString &macroDirectory, const QString &runtimeDire
     auto *vertical = new QSplitter(Qt::Vertical, this);
     auto *horizontal = new QSplitter(Qt::Horizontal, vertical);
     editors = new QTabWidget(horizontal);
+    editors->setObjectName("documentTabs");
     editors->setTabsClosable(true);
     editors->setMovable(true);
     editors->setDocumentMode(true);
@@ -48,6 +51,7 @@ MainWindow::MainWindow(const QString &macroDirectory, const QString &runtimeDire
 
     auto *bottom = new QTabWidget(vertical);
     output = new QPlainTextEdit(bottom);
+    output->setObjectName("outputPane");
     output->setReadOnly(true);
     output->setMaximumBlockCount(2000);
     bottom->addTab(output, "Output");
@@ -66,31 +70,30 @@ MainWindow::MainWindow(const QString &macroDirectory, const QString &runtimeDire
     auto *restartMacros = actions->addAction("&Restart Macro Interpreter");
     restartMacros->setObjectName("restartMacroInterpreterAction");
     connect(restartMacros, &QAction::triggered, this, [this] {
-        for (int i = 0; i < editors->count(); ++i)
-            qobject_cast<Editor *>(editors->widget(i))->cancelMacro();
+        for (int i = 0; i < editors->count(); ++i) {
+            if (auto *tab = tabAt(i))
+                tab->cancelMacros();
+        }
         macroService.restart();
         statusBar()->showMessage("Macro interpreter reset; it will start with the next macro", 10000);
     });
     auto *normalSize = view->addAction("&Normal Size");
     normalSize->setObjectName("normalSizeAction");
     normalSize->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
+    textActions.append(normalSize);
     connect(normalSize, &QAction::triggered, this, [this] {
         if (auto *editor = currentEditor())
             editor->resetTextSize();
     });
 
     auto *lineWrap = view->addAction(QIcon(":/icons/line-wrap.svg"), "&Line Wrap");
+    lineWrapAction = lineWrap;
     lineWrap->setObjectName("lineWrapAction");
     lineWrap->setCheckable(true);
     lineWrap->setEnabled(false);
     connect(lineWrap, &QAction::triggered, this, [this](bool checked) {
         if (auto *editor = currentEditor())
             editor->setLineWrapMode(checked ? QPlainTextEdit::WidgetWidth : QPlainTextEdit::NoWrap);
-    });
-    connect(editors, &QTabWidget::currentChanged, this, [this, lineWrap] {
-        const auto *editor = currentEditor();
-        lineWrap->setEnabled(editor != nullptr);
-        lineWrap->setChecked(editor && editor->lineWrapMode() == QPlainTextEdit::WidgetWidth);
     });
 
     auto wordEvaluator = std::make_unique<SanskritEvaluator>(sanskrit);
@@ -136,13 +139,12 @@ MainWindow::MainWindow(const QString &macroDirectory, const QString &runtimeDire
     }
 
     auto *cancelLookup = sanskritMenu->addAction("&Cancel Pending Work in This Tab");
+    cancelWorkAction = cancelLookup;
     cancelLookup->setObjectName("cancelEvaluationsAction");
     cancelLookup->setShortcut(QKeySequence(Qt::Key_Escape));
     connect(cancelLookup, &QAction::triggered, this, [this] {
-        if (auto *editor = currentEditor()) {
-            editor->cancelEvaluations();
-            editor->cancelMacro();
-        }
+        if (auto *tab = currentDocumentTab())
+            tab->cancelPendingWork();
     });
 
     auto *toolbar = addToolBar("File");
@@ -152,17 +154,27 @@ MainWindow::MainWindow(const QString &macroDirectory, const QString &runtimeDire
         action->setShortcut(key);
         connect(action, &QAction::triggered, this, function);
         toolbar->addAction(action);
+        return action;
     };
-    addFileAction("&New", ":/icons/new.svg", QKeySequence::New, [this] { addEditor(); });
-    addFileAction("&Open…", ":/icons/open.svg", QKeySequence::Open, [this] { openFile(); });
-    addFileAction("&Save", ":/icons/save.svg", QKeySequence::Save, [this] {
-        saveEditor(currentEditor());
+    addFileAction("&New", ":/icons/new.svg", QKeySequence::New, [this] {
+        addEditor();
+    })->setObjectName("newTextAction");
+    addFileAction("&Open…", ":/icons/open.svg", QKeySequence::Open, [this] {
+        openFile();
+    })->setObjectName("openAction");
+    saveAction = addFileAction("&Save", ":/icons/save.svg", QKeySequence::Save, [this] {
+        saveTab(currentDocumentTab());
     });
+    saveAction->setObjectName("saveAction");
 
     auto *saveAs = file->addAction("Save &As…");
+    saveAsAction = saveAs;
+    saveAs->setObjectName("saveAsAction");
     saveAs->setShortcut(QKeySequence::SaveAs);
-    connect(saveAs, &QAction::triggered, this, [this] { saveEditor(currentEditor(), true); });
+    connect(saveAs, &QAction::triggered, this, [this] { saveTab(currentDocumentTab(), true); });
     auto *close = file->addAction("&Close");
+    closeAction = close;
+    close->setObjectName("closeAction");
     close->setShortcut(QKeySequence::Close);
     connect(close, &QAction::triggered, this, [this] { closeTab(editors->currentIndex()); });
     file->addSeparator();
@@ -170,23 +182,29 @@ MainWindow::MainWindow(const QString &macroDirectory, const QString &runtimeDire
     quit->setShortcut(QKeySequence::Quit);
     connect(quit, &QAction::triggered, this, &QWidget::close);
 
-    auto addEditAction = [&](QString title, QKeySequence key, auto function) {
-        auto *action = edit->addAction(title);
-        action->setShortcut(key);
-        connect(action, &QAction::triggered, this, [this, function] {
-            if (auto *editor = currentEditor())
-                (editor->*function)();
-        });
-    };
-    addEditAction("&Undo", QKeySequence::Undo, &Editor::undo);
-    addEditAction("&Redo", QKeySequence::Redo, &Editor::redo);
+    auto addEditAction =
+        [&](QString title, const QString &name, QKeySequence key, auto function, bool writes) {
+            auto *action = edit->addAction(title);
+            action->setObjectName(name);
+            action->setShortcut(key);
+            (writes ? writeActions : textActions).append(action);
+            connect(action, &QAction::triggered, this, [this, function] {
+                if (auto *editor = currentEditor())
+                    (editor->*function)();
+            });
+        };
+    addEditAction("&Undo", "undoAction", QKeySequence::Undo, &Editor::undo, true);
+    addEditAction("&Redo", "redoAction", QKeySequence::Redo, &Editor::redo, true);
     edit->addSeparator();
-    addEditAction("Cu&t", QKeySequence::Cut, &Editor::cut);
-    addEditAction("&Copy", QKeySequence::Copy, &Editor::copy);
-    addEditAction("&Paste", QKeySequence::Paste, &Editor::paste);
-    addEditAction("Select &All", QKeySequence::SelectAll, &Editor::selectAll);
+    addEditAction("Cu&t", "cutAction", QKeySequence::Cut, &Editor::cut, true);
+    addEditAction("&Copy", "copyAction", QKeySequence::Copy, &Editor::copy, false);
+    addEditAction("&Paste", "pasteAction", QKeySequence::Paste, &Editor::paste, true);
+    addEditAction(
+        "Select &All", "selectAllAction", QKeySequence::SelectAll, &Editor::selectAll, false);
 
     auto *find = edit->addAction("&Find / Replace…");
+    find->setObjectName("findReplaceAction");
+    textActions.append(find);
     find->setShortcuts({QKeySequence::Find, QKeySequence::Replace});
     connect(find, &QAction::triggered, this, &MainWindow::findReplace);
 
@@ -229,7 +247,7 @@ MainWindow::MainWindow(const QString &macroDirectory, const QString &runtimeDire
         QOverload<int>::of(&QComboBox::currentIndexChanged),
         this,
         &MainWindow::updateMacroActivity);
-    connect(editors, &QTabWidget::currentChanged, this, &MainWindow::updateMacroActivity);
+    connect(editors, &QTabWidget::currentChanged, this, &MainWindow::updateActions);
 
     statusBar()->showMessage("Ready — enter >>, input, then == and Return to evaluate");
     lookupStatus = new QLabel(this);
@@ -251,6 +269,12 @@ MainWindow::MainWindow(const QString &macroDirectory, const QString &runtimeDire
 MainWindow::~MainWindow()
 {
     cancelPendingWork();
+    // QWidget deletes children before QObject disconnects this receiver. Tear
+    // down the tabs while their registry/services and our member state live.
+    for (auto *source : findChildren<QObject *>())
+        QObject::disconnect(source, nullptr, this, nullptr);
+    tabsByWidget.clear();
+    delete takeCentralWidget();
 }
 
 void MainWindow::choosePythonInterpreter()
@@ -287,8 +311,10 @@ void MainWindow::choosePythonInterpreter()
         return;
     }
     if (path != settings.value(key).toString()) {
-        for (int i = 0; i < editors->count(); ++i)
-            qobject_cast<Editor *>(editors->widget(i))->cancelMacro();
+        for (int i = 0; i < editors->count(); ++i) {
+            if (auto *tab = tabAt(i))
+                tab->cancelMacros();
+        }
     }
     settings.setValue(key, path);
     macroService.setInterpreter(path);
@@ -296,36 +322,83 @@ void MainWindow::choosePythonInterpreter()
 
 Editor *MainWindow::currentEditor() const
 {
-    return qobject_cast<Editor *>(editors->currentWidget());
+    const auto *tab = currentDocumentTab();
+    return tab ? tab->activeEditor() : nullptr;
+}
+
+DocumentTab *MainWindow::tabAt(int index) const
+{
+    return tabsByWidget.value(editors->widget(index)).data();
+}
+
+DocumentTab *MainWindow::currentDocumentTab() const
+{
+    return tabAt(editors->currentIndex());
+}
+
+void MainWindow::addDocumentTab(DocumentTab *tab)
+{
+    if (!tab || !tab->widget())
+        return;
+    auto *widget = tab->widget();
+    if (tabsByWidget.contains(widget)) {
+        editors->setCurrentWidget(widget);
+        return;
+    }
+
+    tabsByWidget.insert(widget, tab);
+    connect(tab, &DocumentTab::documentStateChanged, this, [this, tab] { updateTitle(tab); });
+    connect(tab, &DocumentTab::activeEditorChanged, this, &MainWindow::updateActions);
+    connect(tab, &DocumentTab::textActionsChanged, this, &MainWindow::updateActions);
+    connect(tab, &DocumentTab::activityChanged, this, &MainWindow::updateActions);
+    connect(tab, &DocumentTab::diagnostic, this, [this, tab](const QString &message) {
+        const auto index = editors->indexOf(tab->widget());
+        if (index < 0)
+            return;
+        output->appendPlainText(editors->tabText(index) + ": " + message);
+        statusBar()->showMessage(message, 10000);
+    });
+    connect(tab, &QObject::destroyed, this, [this, widget] { tabsByWidget.remove(widget); });
+    editors->addTab(widget, tab->displayName());
+    editors->setCurrentWidget(widget);
+    updateTitle(tab);
+    updateActions();
 }
 
 Editor *MainWindow::addEditor()
 {
     auto *editor = new Editor(registry, editors);
     editor->setProperty("untitledName", QString("Untitled %1").arg(++untitledCount));
-    editors->addTab(editor, editor->property("untitledName").toString());
-    editors->setCurrentWidget(editor);
-
-    connect(editor->document(), &QTextDocument::modificationChanged, this, [this, editor] {
-        updateTitle(editor);
-    });
-    connect(editor, &Editor::diagnostic, this, [this, editor](const QString &message) {
-        output->appendPlainText(editors->tabText(editors->indexOf(editor)) + ": " + message);
-        statusBar()->showMessage(message, 10000);
-    });
-    connect(editor, &Editor::evaluationActivityChanged, this, &MainWindow::updateEvaluationActivity);
-    connect(editor, &Editor::macroActivityChanged, this, &MainWindow::updateMacroActivity);
-    connect(editor, &Editor::selectionChanged, this, &MainWindow::updateMacroActivity);
-
+    addDocumentTab(new TextDocumentTab(*editor, editor->property("untitledName").toString()));
     editor->setFocus();
     return editor;
+}
+
+void MainWindow::updateActions()
+{
+    const auto *tab = currentDocumentTab();
+    const auto *editor = currentEditor();
+    saveAction->setEnabled(tab != nullptr);
+    saveAsAction->setEnabled(tab != nullptr);
+    closeAction->setEnabled(tab != nullptr);
+    cancelWorkAction->setEnabled(tab != nullptr);
+    for (auto *action : textActions)
+        action->setEnabled(editor != nullptr);
+    for (auto *action : writeActions)
+        action->setEnabled(editor && !editor->isReadOnly());
+    lineWrapAction->setEnabled(editor != nullptr);
+    lineWrapAction->setChecked(editor && editor->lineWrapMode() == QPlainTextEdit::WidgetWidth);
+    updateEvaluationActivity();
+    updateMacroActivity();
 }
 
 void MainWindow::updateEvaluationActivity()
 {
     int count = 0;
-    for (int i = 0; i < editors->count(); ++i)
-        count += qobject_cast<Editor *>(editors->widget(i))->activeEvaluationCount();
+    for (int i = 0; i < editors->count(); ++i) {
+        if (const auto *tab = tabAt(i))
+            count += tab->activeEvaluationCount();
+    }
     lookupStatus->setText(count ? QString("Pending evaluations: %1").arg(count) : QString());
 }
 
@@ -338,19 +411,20 @@ void MainWindow::updateMacroActivity()
         && !editor->macroIsRunning() && macroSelector->currentIndex() >= 0);
 
     int count = 0;
-    for (int i = 0; i < editors->count(); ++i)
-        count += qobject_cast<Editor *>(editors->widget(i))->macroIsRunning();
+    for (int i = 0; i < editors->count(); ++i) {
+        if (const auto *tab = tabAt(i))
+            count += tab->activeMacroCount();
+    }
     macroStatus->setText(count ? QString("Pending macros: %1").arg(count) : QString());
 }
 
-void MainWindow::updateTitle(Editor *editor)
+void MainWindow::updateTitle(DocumentTab *tab)
 {
-    int index = editors->indexOf(editor);
-    QString name = editor->filePath.isEmpty() ? editor->property("untitledName").toString()
-                                              : QFileInfo(editor->filePath).fileName();
-
-    editors->setTabText(index, name + (editor->document()->isModified() ? " *" : ""));
-    editors->setTabToolTip(index, editor->filePath);
+    const auto index = editors->indexOf(tab->widget());
+    if (index < 0)
+        return;
+    editors->setTabText(index, tab->displayName() + (tab->isModified() ? " *" : ""));
+    editors->setTabToolTip(index, tab->documentPath());
 }
 
 void MainWindow::openFile()
@@ -360,78 +434,90 @@ void MainWindow::openFile()
         return;
 
     for (int i = 0; i < editors->count(); ++i) {
-        auto *editor = qobject_cast<Editor *>(editors->widget(i));
-        if (QFileInfo(editor->filePath).canonicalFilePath() == QFileInfo(path).canonicalFilePath()) {
+        const auto *tab = tabAt(i);
+        if (tab && !tab->documentPath().isEmpty()
+            && QFileInfo(tab->documentPath()).canonicalFilePath()
+                   == QFileInfo(path).canonicalFilePath()) {
             editors->setCurrentIndex(i);
             return;
         }
     }
 
-    auto *editor = addEditor();
+    addEditor();
+    QPointer<DocumentTab> tab(currentDocumentTab());
 
     QString error;
-    if (!editor->load(path, error)) {
+    if (!tab->load(path, error)) {
         QMessageBox::warning(this, "Open failed", error);
-        editors->removeTab(editors->indexOf(editor));
-        editor->deleteLater();
+        if (tab) {
+            editors->removeTab(editors->indexOf(tab->widget()));
+            tab->widget()->deleteLater();
+        }
         return;
     }
-    updateTitle(editor);
+    updateTitle(tab);
 }
 
-bool MainWindow::saveEditor(Editor *editor, bool saveAs)
+bool MainWindow::saveTab(DocumentTab *tab, bool saveAs)
 {
-    if (!editor)
+    if (!tab)
         return true;
-    QString path = editor->filePath;
-    if (path.isEmpty() || saveAs)
-        path = QFileDialog::getSaveFileName(this, "Save text file", path);
+    QPointer<DocumentTab> target(tab);
+    QString path = tab->documentPath();
+    if (path.isEmpty() || saveAs) {
+        tab->cancelPendingWork();
+        path = QFileDialog::getSaveFileName(
+            this, tab->saveDialogTitle(), path, tab->fileDialogFilter());
+    }
+    if (!target)
+        return false;
     if (path.isEmpty())
         return false;
 
     QString error;
-    if (!editor->save(path, error)) {
+    if (!target->save(path, error)) {
         QMessageBox::warning(this, "Save failed", error);
         return false;
     }
-    updateTitle(editor);
+    updateTitle(target);
     return true;
 }
 
-bool MainWindow::confirmClose(Editor *editor)
+bool MainWindow::confirmClose(DocumentTab *tab)
 {
-    if (!editor || !editor->document()->isModified())
+    if (!tab || !tab->isModified())
         return true;
 
+    QPointer<DocumentTab> target(tab);
     auto answer = QMessageBox::question(
         this,
         "Unsaved changes",
-        "Save changes to " + editors->tabText(editors->indexOf(editor)) + "?",
+        "Save changes to " + tab->displayName() + "?",
         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
         QMessageBox::Save);
     if (answer == QMessageBox::Cancel)
         return false;
-    return answer == QMessageBox::Discard || saveEditor(editor);
+    return target && (answer == QMessageBox::Discard || saveTab(target));
 }
 
 void MainWindow::closeTab(int index)
 {
-    auto *editor = qobject_cast<Editor *>(editors->widget(index));
-    if (!editor || !confirmClose(editor))
+    QPointer<DocumentTab> tab(tabAt(index));
+    if (!tab)
         return;
-
-    editor->cancelEvaluations();
-    editor->cancelMacro();
-    editors->removeTab(index);
-    editor->deleteLater();
+    tab->cancelPendingWork();
+    if (!confirmClose(tab) || !tab)
+        return;
+    auto *widget = tab->widget();
+    editors->removeTab(editors->indexOf(widget));
+    widget->deleteLater();
 }
 
 void MainWindow::cancelPendingWork()
 {
     for (int i = 0; i < editors->count(); ++i) {
-        auto *editor = qobject_cast<Editor *>(editors->widget(i));
-        editor->cancelEvaluations();
-        editor->cancelMacro();
+        if (auto *tab = tabAt(i))
+            tab->cancelPendingWork();
     }
     macroService.restart();
 }
@@ -441,8 +527,13 @@ void MainWindow::closeEvent(QCloseEvent *event)
     // Modal save prompts process events; no pending work may dirty an already checked tab.
     cancelPendingWork();
 
+    QList<QPointer<DocumentTab>> targets;
     for (int i = 0; i < editors->count(); ++i) {
-        if (!confirmClose(qobject_cast<Editor *>(editors->widget(i)))) {
+        if (auto *tab = tabAt(i))
+            targets.append(tab);
+    }
+    for (const auto &tab : targets) {
+        if (tab && !confirmClose(tab)) {
             event->ignore();
             return;
         }
@@ -453,7 +544,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 void MainWindow::findReplace()
 {
-    auto *editor = currentEditor();
+    QPointer<Editor> editor(currentEditor());
     if (!editor)
         return;
 
@@ -463,6 +554,8 @@ void MainWindow::findReplace()
     QLineEdit search, replacement;
     QLabel feedback;
     QPushButton next("Find next"), replace("Replace"), all("Replace all");
+    replace.setEnabled(!editor->isReadOnly());
+    all.setEnabled(!editor->isReadOnly());
     layout->addRow("Find (case-sensitive)", &search);
     layout->addRow("Replace with", &replacement);
     layout->addRow(&next, &replace);
@@ -470,7 +563,7 @@ void MainWindow::findReplace()
     layout->addRow(&feedback);
 
     auto findNext = [&] {
-        if (search.text().isEmpty())
+        if (!editor || search.text().isEmpty())
             return;
         bool found = editor->find(search.text(), QTextDocument::FindCaseSensitively);
         if (!found) {
@@ -486,6 +579,8 @@ void MainWindow::findReplace()
     connect(&next, &QPushButton::clicked, &dialog, findNext);
 
     connect(&replace, &QPushButton::clicked, &dialog, [&] {
+        if (!editor || editor->isReadOnly())
+            return;
         auto cursor = editor->textCursor();
         if (!search.text().isEmpty() && cursor.selectedText() == search.text())
             cursor.insertText(replacement.text());
@@ -493,7 +588,7 @@ void MainWindow::findReplace()
     });
 
     connect(&all, &QPushButton::clicked, &dialog, [&] {
-        if (search.text().isEmpty())
+        if (!editor || editor->isReadOnly() || search.text().isEmpty())
             return;
 
         auto group = editor->textCursor();

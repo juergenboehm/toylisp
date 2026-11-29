@@ -179,7 +179,7 @@ den bestehenden Bestand bei Fehlern unverändert. Das Wertmodell liefert nur
 konstante Objektzugriffe. Objektzeiger gelten bis zur nächsten Mutation;
 langfristige Zuordnungen verwenden IDs.
 
-## Noch nicht Bestandteil von M01–M03
+## Noch nicht Bestandteil von M01–M04
 
 Die Anbindung der bestehenden Editor-Widgets an die Textsitzungen, neue
 Fenster-/Toolbar-Actions und Views bleiben ihren folgenden Etappen vorbehalten.
