@@ -1,4 +1,5 @@
 #include "composer_p.h"
+#include "packageresolver_p.h"
 
 #include "multidocument/documentlimits.h"
 #include <QAbstractTextDocumentLayout>
@@ -9,18 +10,48 @@
 namespace multidocument::render {
 namespace {
 
-bool decode(const DocumentObject &object, SourceInput &source, Diagnostic &error)
+bool buildCandidate(
+    const ParsedSource &source,
+    const std::optional<SourceInput> &styleSheet,
+    const QString &baseStyleSheet,
+    const std::shared_ptr<PackageResources> &package,
+    const FragmentTransform &transform,
+    std::unique_ptr<RenderCandidate> &output,
+    Diagnostic &error)
 {
-    QTextCodec::ConverterState state;
-    source
-        = {object.metadata.path,
-           object.metadata.type,
-           QTextCodec::codecForName("UTF-8")
-               ->toUnicode(object.data.constData(), object.data.size(), &state)};
-    if (state.invalidChars || state.remainingChars) {
-        error = {{source.path}, "The source is not valid UTF-8."};
+    HtmlComposer composer;
+    MappedHtml html;
+    if (!composer.render(source, styleSheet, baseStyleSheet, html, error, package, transform))
+        return false;
+    auto candidate = std::make_unique<RenderCandidate>();
+    candidate->html = std::move(html.text);
+    candidate->mappings = std::move(html.mappings);
+    candidate->resources = package;
+    candidate->document = std::make_unique<CandidateDocument>();
+    candidate->document->setPackageResources(package);
+    QUrl base("multidocument:/");
+    base.setPath("/" + source.input.path);
+    candidate->document->setBaseUrl(package ? package->url(source.input.path) : base);
+    candidate->document->setDefaultStyleSheet(baseStyleSheet);
+    auto option = candidate->document->defaultTextOption();
+    option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+    candidate->document->setDefaultTextOption(option);
+    candidate->document->setHtml(candidate->html);
+    candidate->document->recordUnresolvedResources(composer.unresolvedResources());
+    candidate->document->setTextWidth(640);
+    candidate->document->documentLayout()->documentSize();
+    if (package && !candidate->document->unresolvedResources().isEmpty()) {
+        const auto &request = candidate->document->unresolvedResources().first();
+        QVariant ignored;
+        if (package->load(request.type, request.url, ignored, error))
+            error
+                = {{source.input.path},
+                   "Unexpected unresolved Qt resource: " + request.url.toString()};
         return false;
     }
+    candidate->packageValidated = bool(package);
+    candidate->document->setModified(false);
+    output = std::move(candidate);
     return true;
 }
 
@@ -132,6 +163,8 @@ QString HtmlComposer::attributes(const MarkupNode &node, const QString &defaultC
 
 bool HtmlComposer::custom(const MarkupNode &node, MappedHtml &output)
 {
+    if (node.kind == MarkupNode::Kind::Included)
+        return nodes(node.children, node.inputType == ObjectType::Text, false, output);
     if (node.kind == MarkupNode::Kind::Include) {
         diagnostic = {node.source, "Include resolution is not available in this composition stage."};
         return false;
@@ -190,11 +223,11 @@ bool HtmlComposer::custom(const MarkupNode &node, MappedHtml &output)
             return false;
     }
     CandidateDocument document;
-    document.setBaseUrl(baseUrl);
+    document.setPackageResources(package);
+    document.setBaseUrl(package ? package->url(node.source.path) : baseUrl);
     document.setDefaultStyleSheet(effectiveCss);
     document.setMarkdown(markdown.text, QTextDocument::MarkdownDialectGitHub);
     const auto html = document.toHtml();
-    requests += document.unresolvedResources();
     const int body = html.indexOf("<body");
     const int start = html.indexOf('>', body) + 1;
     const int end = html.lastIndexOf("</body>");
@@ -202,11 +235,19 @@ bool HtmlComposer::custom(const MarkupNode &node, MappedHtml &output)
         diagnostic = {node.source, "Qt could not create a Markdown HTML fragment."};
         return false;
     }
+    auto fragment = html.mid(start, end - start);
+    if (transform && !transform(fragment, node.source, diagnostic))
+        return false;
+    for (const auto &request : document.unresolvedResources()) {
+        QVariant ignored;
+        Diagnostic error;
+        if (!package || !package->load(request.type, request.url, ignored, error))
+            requests.append(request);
+    }
     // The Qt-generated body attributes contain its temporary default font.
     // Keep the body contents so the final document's CSS can supply that font.
     return append(output, "<div" + attributes(node, "markdown") + ">", node.source)
-           && append(output, html.mid(start, end - start), node.source)
-           && append(output, "</div>", node.source);
+           && append(output, fragment, node.source) && append(output, "</div>", node.source);
 }
 
 bool HtmlComposer::nodes(
@@ -240,7 +281,7 @@ bool HtmlComposer::nodes(
     };
     for (const auto &node : input) {
         if (node.kind == MarkupNode::Kind::Markdown || node.kind == MarkupNode::Kind::Lines
-            || node.kind == MarkupNode::Kind::Include) {
+            || node.kind == MarkupNode::Kind::Include || node.kind == MarkupNode::Kind::Included) {
             if (!flush() || !custom(node, output))
                 return false;
             continue;
@@ -345,8 +386,12 @@ bool HtmlComposer::render(
     const std::optional<SourceInput> &styleSheet,
     const QString &baseStyleSheet,
     MappedHtml &output,
-    Diagnostic &error)
+    Diagnostic &error,
+    const std::shared_ptr<PackageResources> &package,
+    const FragmentTransform &transform)
 {
+    this->package = package;
+    this->transform = transform;
     auto parsed = source;
     baseUrl = QUrl("multidocument:/");
     baseUrl.setPath("/" + source.input.path);
@@ -402,28 +447,7 @@ bool Composer::compose(
     // Qt applies styles as it encounters content, and separate style elements
     // do not reliably give later equal selectors priority. Use one ordered sheet
     // before the body, ending with selected CSS. Specificity remains Qt's.
-    HtmlComposer composer;
-    MappedHtml html;
-    if (!composer.render(parsed, styleSheet, baseStyleSheet, html, error))
-        return false;
-    auto candidate = std::make_unique<RenderCandidate>();
-    candidate->html = std::move(html.text);
-    candidate->mappings = std::move(html.mappings);
-    candidate->document = std::make_unique<CandidateDocument>();
-    QUrl base("multidocument:/");
-    base.setPath("/" + source.path);
-    candidate->document->setBaseUrl(base);
-    candidate->document->setDefaultStyleSheet(baseStyleSheet);
-    auto option = candidate->document->defaultTextOption();
-    option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-    candidate->document->setDefaultTextOption(option);
-    candidate->document->setHtml(candidate->html);
-    candidate->document->recordUnresolvedResources(composer.unresolvedResources());
-    candidate->document->setTextWidth(640);
-    candidate->document->documentLayout()->documentSize();
-    candidate->document->setModified(false);
-    output = std::move(candidate);
-    return true;
+    return buildCandidate(parsed, styleSheet, baseStyleSheet, {}, {}, output, error);
 }
 
 bool Composer::compose(
@@ -433,26 +457,24 @@ bool Composer::compose(
     const QString &objectId)
 {
     error = {};
-    const auto *object = snapshot.object(objectId.isEmpty() ? snapshot.mainObjectId() : objectId);
-    if (!object) {
-        error = {{}, "No main document or requested object is available."};
-        return false;
-    }
-    SourceInput source;
-    if (!decode(*object, source, error))
-        return false;
+    PackageResolver resolver(snapshot);
+    ParsedSource source;
     std::optional<SourceInput> style;
-    if (!snapshot.styleSheetObjectId().isEmpty()) {
-        const auto *object = snapshot.object(snapshot.styleSheetObjectId());
-        if (!object) {
-            error = {{}, "The selected stylesheet is missing."};
-            return false;
-        }
-        style.emplace();
-        if (!decode(*object, *style, error))
-            return false;
-    }
-    return compose(source, style, output, error);
+    if (!resolver.prepare(objectId, source, style, error))
+        return false;
+    if (!buildCandidate(
+            source,
+            style,
+            {},
+            resolver.resources(),
+            [&resolver](QString &html, const SourceSpan &source, Diagnostic &error) {
+                return resolver.rewriteFragment(html, source, error);
+            },
+            output,
+            error))
+        return false;
+    output->references = resolver.references();
+    return true;
 }
 
 } // namespace multidocument::render

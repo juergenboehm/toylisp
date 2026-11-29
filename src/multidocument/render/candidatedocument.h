@@ -1,11 +1,14 @@
 #pragma once
 
+#include <memory>
 #include <QSet>
 #include <QTextDocument>
 #include <QUrl>
 #include <QVector>
 
 namespace multidocument::render {
+
+class PackageResources;
 
 struct ResourceRequest
 {
@@ -23,12 +26,15 @@ public:
 
     void recordUnresolvedResources(const QVector<ResourceRequest> &resources);
 
+    void setPackageResources(const std::shared_ptr<const PackageResources> &resources);
+
 protected:
     QVariant loadResource(int type, const QUrl &name) override;
 
 private:
     QVector<ResourceRequest> requests;
     QSet<QPair<int, QUrl>> requested;
+    std::shared_ptr<const PackageResources> package;
 };
 
 } // namespace multidocument::render

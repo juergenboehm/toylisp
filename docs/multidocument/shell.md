@@ -46,6 +46,7 @@ Die Gesamtansicht bleibt bis zu ihrer späteren Etappe deaktiviert. HTML wird hi
 als Quelltext bearbeitet. Wiederherstellung des Anzeigezustands nach Schließen
 ist noch nicht implementiert; beim erneuten Öffnen erscheint die Dateiansicht.
 M07 ergänzt den [Sprachkern](render.md) als einzeln testbare Kompositionsschicht.
+M08 ergänzt die [Include-/Ressourcenauflösung](resources.md) auf Bestandssnapshots.
 Die Gesamtansicht in der Oberfläche folgt weiterhin mit M10.
 
 ## Öffnen und Fehler

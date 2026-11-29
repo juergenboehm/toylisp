@@ -1,6 +1,6 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M07 sind abgeschlossen; M08 bis M14 sind offen.
+Stand: 29. November 2026. M01–M08 sind abgeschlossen; M09 bis M14 sind offen.
 Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
@@ -28,7 +28,7 @@ M04 ergänzt den gemeinsamen Tabvertrag und seine Anbindung im Hauptfenster.
 M05 ergänzt die MultiDocument-Shell mit Dateiansicht und Archiv-I/O;
 M06 ergänzt Subeditoren, vollständige Dateiverwaltung und Bildbetrachter.
 M07 ergänzt den Einzelquellen-Sprachkern und abgetrennte Qt-Kandidaten.
-Ressourcenauflösung und die weiteren View-Schritte bleiben vorgeschlagen:
+M08 ergänzt Include-/Paketressourcenauflösung. Die weiteren View-Schritte bleiben vorgeschlagen:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
 | --- | --- | --- |
@@ -502,6 +502,57 @@ harte Buildfehler. Ressourcen bleiben bei mehreren offenen Views getrennt.
 
 **Tests:** I01–I05, C02–C03, R02.
 
+**Abgeschlossen am 29. November 2026:**
+
+- Snapshot-Komposition mit PackageResolver: Text-/HTML-Includes in ihrem eigenen
+  Modus, verschachtelte und wiederholte Einbindung, aktive Zyklenerkennung mit
+  Dateikette. Include-Beispiele in literalen Bereichen bleiben unberührt.
+- Referenzen behalten vor dem Zusammenfügen ihren Quellpfad. HTML-Bilder/-Links,
+  Inline-CSS, eingebettete/verknüpfte Stylesheets und CSS-Importe/URL-Funktionen
+  werden gegen ihren jeweiligen Ursprung aufgelöst. Der Lexer berücksichtigt
+  Kommentare, Strings und CSS-Escapes. Tatsächliche Markdown-Links/-Bilder werden
+  nach nativer Qt-Konvertierung geprüft; Codebeispiele laden nichts.
+- URLs mit Dokument-UUID als Namensraum, einmaliger Dekodierung und bestehender
+  InternalPath-Normalisierung. Unicode, Leerzeichen und kodierte Sonderzeichen
+  bleiben eindeutig. Ausbruchspfade, fremde/Host-Ressourcen und interne Queries
+  werden erklärt zurückgewiesen. Fragmente bleiben Links erhalten; externe
+  Web-/Mail-Links werden beim Build nicht geöffnet.
+- Dateilinks prüfen nur die Ziele und komponieren diese nicht rekursiv.
+  Fehlende Includes, Bilder, CSS-Dateien/-Ressourcen, Linkziele, falsche Typen,
+  ungültiges Quell-/CSS-UTF-8 und Bildfehler verhindern einen neuen Kandidaten.
+  Die übergebene letzte erfolgreiche Ausgabe bleibt unverändert.
+- PackageResources besitzt die vorbereiteten Werte unabhängig von Sitzung, ZIP
+  und Builder. Kandidaten verschiedener Bestände und verschiedener Stände des
+  gleichen Bestands behalten getrennte Bilder/Styles. CandidateDocument bedient
+  ausschließlich diesen Katalog. packageValidated wird erst nach Preflight und
+  tatsächlicher Qt-Dokumenterzeugung gesetzt; Referenzen tragen Art, ID und Herkunft.
+- Bilder mit Dekodierbudgets; SVG wird vor dem Qt-Decoder auf Selbstenthaltenheit
+  geprüft. Verknüpfte SVG-Assets, DTD/XML-Stylesheets, verschachtelte SVG-Datenbilder
+  und SVGZ sind ausdrücklich noch nicht unterstützt, ohne Host-Nachladen oder
+  Änderung der gespeicherten Bytes.
+
+**Ausgeführte Prüfung:**
+
+- `toylisp_multidocument_resource_tests`: 54 bestandene Qt-Testprüfungen ohne
+  Skips, QtGui/offscreen ohne Widgets. I01–I05 mit realen Bildpixeln, Markdown,
+  CSS-Import-/Referenzherkunft (C02), Dateiumbenennung/-löschung/-ersatz und Undo.
+  Fehler erhalten den vorherigen Kandidaten als Backendanteil von R02; C03
+  und die Sprachregression laufen in der vorhandenen M07-Suite weiter.
+- Pfad-/Kodierungsfehler, Include-Tiefengrenze, gegenseitige Links, Quellzeilen,
+  getrennte Ressourcen nach Builder-/Snapshotabbau, alte/neue Kandidaten nach
+  Bildersatz, SVG-Referenzen und blockierter Host-Dateizugriff geprüft.
+- Vollständige Builds in `build` und `cmake-build-debug` erfolgreich;
+  vollständiges CTest in `build`: 16/16 bestanden, außerhalb der Sandbox wegen
+  bestehender Socket-/Datei-/Einstellungstests. Keine neuen externen API-Aufrufe.
+- Qt-freies Sanskrit separat konfiguriert/gebaut und 1/1 CTest bestanden.
+- `build/toylisp-multidocument-resources.png` erzeugt und gesichtet;
+  es ist eine Backend-Darstellungsprobe. `git diff --check` ohne Befund.
+
+Die Einzelquellen-API ohne Bestand bleibt eine Vorschau. Sichtbare Veröffentlichung,
+Veraltet-Markierung und Reparaturanzeige des GUI-Views (übrige R02-Anteile) folgen
+mit M10. M08 ändert weder ZIP-Format noch die Quellbytes oder Editor-Historien.
+Vertrag und aktuelle Grenzen: [Includes und Paketressourcen](resources.md).
+
 ### M09 — Vorhandene Auswertungsergebnisse formatieren
 
 **Voraussetzung:** M08.
@@ -606,5 +657,5 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01–M07-Nachweise sind der aktuelle Abschlussstand. M08 bis M14 bleiben
+Die obigen M01–M08-Nachweise sind der aktuelle Abschlussstand. M09 bis M14 bleiben
 geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.

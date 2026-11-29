@@ -1,7 +1,7 @@
 # MultiDocument: Sprachkern und Qt-Kandidat
 
-Stand: 29. November 2026. M07 ist implementiert. Dies ist die vorbereitende
-Einzelquellen-Komposition; die Gesamtansicht in der Oberfläche folgt mit M10.
+Stand: 29. November 2026. Der M07-Sprachkern und die M08-Paketauflösung sind
+implementiert. Die Gesamtansicht in der Oberfläche folgt mit M10.
 
 ## Sprache
 
@@ -112,20 +112,20 @@ werden nur für den Qt-Markdown-Importer selbstschließend geschrieben, damit
 dessen Tagzähler nachfolgenden Text nicht verschluckt. Der gespeicherte Quelltext
 wird auch hierbei nicht verändert.
 
-## Bewusst folgende Etappen
+## Paketauflösung und folgende Etappen
 
-Gültige Includes werden als Knoten mit Herkunft und href erkannt, aber ihre
-Auflösung gehört zu M08. Der M07-Composer meldet bei einem wirklichen Include
-einen Fehler; er lässt es nicht still verschwinden.
+Die Snapshot-Überladung des Composers löst seit M08 Includes und Ressourcen auf,
+prüft deren Existenz/Typen und erzeugt den Kandidaten erst nach erfolgreicher
+Qt-Dokumenterzeugung. Details zu URL-Ursprung, Ressourcenbesitz, Budgets und
+Bildformatgrenzen stehen unter [Includes und Paketressourcen](resources.md).
+Die Vorschauüberladung mit einer einzelnen SourceInput bleibt ohne Paketauflösung
+und ohne packageValidated-Kennzeichnung; dort werden wirkliche Includes weiterhin
+erklärt zurückgewiesen und ausstehende Ressourcenanforderungen protokolliert.
 
-Bilder und externe CSS-Anforderungen werden noch nicht auf Paketobjekte
-aufgelöst. CandidateDocument lädt weder Host-Dateien noch Netzwerkressourcen.
-Nicht aufgelöste Anforderungen bleiben abfragbar, auch aus der temporären
-Markdown-Konvertierung. Bei Bildern verhindert ein nicht nullwertiges
-transparentes Ersatzbild zusätzlich Qt-internes direktes Nachladen von Dateien.
-Ein M07-Kandidat ist damit noch keine ressourcengeprüfte, veröffentlichbare
-Gesamtansicht. Existenzprüfung, URL-Ursprung und harte Referenzfehler folgen mit
-M08; Viewer-Veröffentlichung und Aktualisierung mit M10.
+CandidateDocument lädt weder Host-Dateien noch Netzwerkressourcen. Ein
+nicht nullwertiges Ersatzbild verhindert bei fehlgeschlagenen Anforderungen auch
+Qt-internes direktes Nachladen. Die Veröffentlichung/Wiederverwendung des
+Viewer-Widgets und dessen Aktualisierungs-/Veraltet-Zustand folgen mit M10.
 
 Die eigene Syntax ist auf 64 Verschachtelungsebenen und 250.000 Knoten begrenzt.
 Die direkte Quelltextschnittstelle und erzeugtes HTML sind auf jeweils
@@ -139,8 +139,8 @@ toylisp_multidocument_render_tests verwendet QGuiApplication/offscreen und
 echte Dokumentformate, Tabellen, Linkziele und Layoutzeilen bei verschiedenen
 Breiten. Die Suite prüft die M07-Anteile von P01–P06, C01–C03 und R01, ergänzt
 um transaktionale Fehler, Quellzuordnung und blockierten Host-Dateizugriff.
-Relative Ressourcenauflösung, Viewer-Wiederverwendung und Aktualisierungszustände
-sind ausdrücklich noch keine M07-Nachweise.
+Relative Ressourcenauflösung ist mit M08 in einer eigenen Ressourcensuite
+geprüft. Viewer-Wiederverwendung und Aktualisierungszustände folgen weiterhin mit M10.
 
 Die Suite erzeugt build/toylisp-multidocument-language.png als gesichtete
 Darstellungsprobe. Sie ist kein Screenshot einer bereits freigeschalteten

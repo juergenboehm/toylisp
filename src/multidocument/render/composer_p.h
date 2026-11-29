@@ -1,8 +1,11 @@
 #pragma once
 
 #include "composer.h"
+#include <functional>
 
 namespace multidocument::render {
+
+using FragmentTransform = std::function<bool(QString &, const SourceSpan &, Diagnostic &)>;
 
 struct MappedHtml
 {
@@ -18,7 +21,9 @@ public:
         const std::optional<SourceInput> &styleSheet,
         const QString &baseStyleSheet,
         MappedHtml &output,
-        Diagnostic &error);
+        Diagnostic &error,
+        const std::shared_ptr<PackageResources> &package = {},
+        const FragmentTransform &transform = {});
 
     const QVector<ResourceRequest> &unresolvedResources() const;
 
@@ -46,6 +51,8 @@ private:
     QString effectiveCss;
     QUrl baseUrl;
     QVector<ResourceRequest> requests;
+    std::shared_ptr<PackageResources> package;
+    FragmentTransform transform;
 };
 
 } // namespace multidocument::render

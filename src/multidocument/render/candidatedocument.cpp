@@ -1,4 +1,5 @@
 #include "candidatedocument.h"
+#include "packageresources.h"
 
 #include <QImage>
 #include <QVariant>
@@ -28,8 +29,21 @@ void CandidateDocument::recordUnresolvedResources(const QVector<ResourceRequest>
     }
 }
 
+void CandidateDocument::setPackageResources(const std::shared_ptr<const PackageResources> &resources)
+{
+    package = resources;
+}
+
 QVariant CandidateDocument::loadResource(int type, const QUrl &name)
 {
+    if (package) {
+        QVariant value;
+        Diagnostic error;
+        if (package->load(type, name, value, error)) {
+            addResource(type, name, value);
+            return value;
+        }
+    }
     recordUnresolvedResources({{type, name}});
 
     if (type == ImageResource) {

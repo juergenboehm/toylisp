@@ -41,8 +41,9 @@ editor remains planned.
   saved-state comparison. M05 connects the session to the archive UI shell;
   M06 binds source editors and file-management controls. Composed GUI views remain planned.
 - `src/multidocument/render/` contains the M07 QtGui-only language parser/composer,
-  source spans/diagnostics, CSS ordering and detached CandidateDocument. Includes
-  and archive resources follow with M08, the visible overall view with M10.
+  source spans/diagnostics, CSS ordering and detached CandidateDocument. M08 adds
+  PackageResolver, per-candidate PackageResources and reference/CSS lexing.
+  The visible overall view follows with M10.
 - `cmake/QuaZip.cmake` discovers QuaZip for Qt5 and exposes the
   `toylisp_zip` dependency target without network fallback.
 - `src/evaluators/test/` contains the development evaluator for local transliteration.
@@ -55,7 +56,7 @@ editor remains planned.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
   contract/schema, dependency setup and M03 session contract.
-  M01–M07 are implemented; later stages remain planned. The common tab contract
+  M01–M08 are implemented; later stages remain planned. The common tab contract
   is documented in `docs/multidocument/tabs.md`; the visible shell in `shell.md`.
 
 Update README.md and this file with each relevant change in project progress,
@@ -144,11 +145,11 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
-implementation and test plans beside it. M01–M07 are implemented and tested in
+implementation and test plans beside it. M01–M08 are implemented and tested in
 `toylisp_multidocument_tests`, `toylisp_multidocument_archive_tests` and
 `toylisp_multidocument_session_tests`, `toylisp_document_tab_tests` and
 `toylisp_multidocument_ui_tests`, `toylisp_multidocument_editor_tests` and
-`toylisp_multidocument_render_tests`;
+`toylisp_multidocument_render_tests` and `toylisp_multidocument_resource_tests`;
 later stages are still planned. Consult these
 documents when that work is requested; documentation alone does not authorize
 starting implementation.
@@ -214,10 +215,31 @@ selected CSS; Qt keeps specificity and inline-style resolution. A CSS conflict
 validator/global Qt message handler is not introduced. Normalize void HTML tags
 only in the temporary Markdown importer input so Qt's tag counter stays balanced.
 CandidateDocument blocks host/network resource loading, including Qt's direct
-image-file fallback by returning a non-null image placeholder. Preserve pending
-requests from Markdown conversion too. These candidates are not yet resource-
-validated views: M08 resolves archive resources/includes, M10 publishes/reuses
-the GUI view. A real include currently fails composition with an explicit message.
+image-file fallback by returning a non-null image placeholder on failed requests.
+The single-source overload remains a preview without packageValidated; the
+snapshot overload now expands/includes and checks package resources with M08.
+Read `docs/multidocument/resources.md` before extending it. Resolve paths exactly
+once through QUrl decoding and InternalPath, retaining origin before flattening.
+Internal URLs use the document UUID as authority; keep resource catalogs local
+to each candidate, including different revisions of the same document. The
+catalog owns prepared values and outlives the temporary builder/session/ZIP.
+CandidateDocument must serve only that catalog, never delegate failed loads to Qt.
+Include only Text/Html in each object's own mode; report active include cycles
+with their chain, while allowing repeated independent includes. Links check only
+target existence and never recursively compose it. Preserve fragments and allow
+external http/https/mailto links without loading them during composition. Reject
+host/foreign-package references, internal queries and include fragments explicitly.
+Rewrite HTML/inline CSS at their source, CSS imports/URLs at the stylesheet source,
+and native Markdown's actual output before publication. Preserve original reference
+metadata even where the generated HTML map is only range based. Candidate failure
+must preserve the caller's previous candidate. packageValidated is set only after
+snapshot reference preflight, actual Qt document construction and resource checks.
+Images are decoded once per object, with 32 Mi pixels per image and 64 Mi aggregate.
+QtSvg can read linked files outside QTextDocument; inspect SVG before dimension
+queries/decoding. Allow self-contained forms/local fragments/raster data images,
+reject linked SVG assets, DTD/XML-stylesheet references, nested SVG data and SVGZ.
+Keep ordinary HTML/CSS validation separate from these transport/decoder constraints.
+The visible error/stale/rebuild cycle and viewer publication remain M10 work.
 
 MainWindow now registers DocumentTab QObject adapters owned by their outer tab
 widgets. Do not cast outer widgets to Editor or infer document state from a

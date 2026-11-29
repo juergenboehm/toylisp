@@ -5,8 +5,8 @@ implementiert und ausgeführt. M03 ergänzt U01–U06 und die Sitzungsteile von
 A02–A05. M04 ergänzt die gemeinsame Tabebene von G01/G02/E01.
 M05 ergänzt die reale Shell-Ebene von G01–G03/A01–A04. M06 ergänzt reale
 Subeditoren, Dateiverwaltung, Job-Lebensdauer und Medien. M07 ergänzt den
-Einzelquellen-Sprachkern und Qt-Kandidaten. Ressourcen, GUI-Views, Navigation
-und die weiteren Prüffälle bleiben geplant.
+Einzelquellen-Sprachkern und Qt-Kandidaten. M08 ergänzt Includes und
+Paketressourcen. GUI-Views, Navigation und die weiteren Prüffälle bleiben geplant.
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
@@ -26,7 +26,8 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_archive_tests` | M02 implementiert: ZIP-Roundtrip, transaktionales Laden, atomare Sicherung/Export, Fehler/Abbrüche und unabhängiger ZIP-Leser. |
 | `toylisp_multidocument_session_tests` | M03 implementiert: Dateiaktionen, Konflikte, Inhaltssitzungen, beide Historien, gemeinsamer Speicherstatus und Archiv-/Exportschnittstelle; QtGui ohne Widgets. |
 | `toylisp_document_tab_tests` | M04 implementiert: gemeinsamer Tabvertrag, gemischte Testtabs, Dialoge, Zielauflösung, Statuszähler und Job-/Worker-Lebensdauer. |
-| `toylisp_multidocument_render_tests` | M07 implementiert: Sprachkontexte, Absatzbildung, Markdown/HTML/lines, CSS, Quellzuordnung und reine Kandidatenerzeugung. Includes, Paketressourcen, Verse und weitere Build-Verträge folgen. |
+| `toylisp_multidocument_render_tests` | M07 implementiert: Sprachkontexte, Absatzbildung, Markdown/HTML/lines, CSS, Quellzuordnung und reine Kandidatenerzeugung. Includes/Paketressourcen prüft die M08-Suite; Verse und weitere Build-Verträge folgen. |
+| `toylisp_multidocument_resource_tests` | M08 implementiert: Includes, Pfade/URLs, Paketbilder/-CSS, Referenzfehler und getrennte Ressourcenlebensdauer. GUI-View-Verträge folgen. |
 | `toylisp_multidocument_ui_tests` | M05-Shell implementiert: gemischte reale Tabs, Archiv-I/O, Objektliste, Dialoge und Dateierhaltung. |
 | `toylisp_multidocument_editor_tests` | M06 implementiert: reale Subeditoren, Dateiaktionen, Dialoge/Konflikte/Abbruch, Historien, Jobs, Bildbetrachter und Medienverwaltung. Navigation und persistierte lokale Zustände folgen. |
 
@@ -312,6 +313,46 @@ keinen korrekten QTextBrowser-Umbruch.
 
 ### Includes und Ressourcen — MD-08
 
+**M08-Nachweis:** `tests/multidocumentresourcetests.h/.cpp` enthält 54 bestandene
+Qt-Testprüfungen ohne Skips mit QGuiApplication/offscreen:
+
+- Verschachtelte und mehrfach gleiche Includes mit Text-/HTML-Modi und realen
+  Bildern/Linkformaten. Direkte/indirekte Include-Zyklen mit Dateikette; 64 aktive
+  Dateien funktionieren, eine längere Kette meldet einen Fehler.
+- Tatsächliche native Markdown-Bilder/Links und Referenzdefinitionen behalten
+  ihren Ursprungsordner. Codebeispiele und literale Include-Tags aktivieren keine
+  scheinbaren Ressourcen. Gewöhnliche Linkziele mit fehlerhaftem Eigeninhalt
+  werden nicht komponiert; gegenseitige Links bleiben gültig.
+- Fehlende Includes, Bilder, Links, verknüpftes/selektiertes CSS und CSS-URLs/-Importe
+  sowie Inline-/eingebettete CSS-Referenzen melden die Quelle. Strukturell fehlende
+  Manifestobjekte bleiben bereits Modell-/Archivfehler (M01/M02). Im M08-Test ist
+  etwa ein fehlendes Importziel des ausgewählten Stylesheets der Referenzfehler.
+- Host-/absolute/fremde Paket-URLs, Netzwerkressourcen, interne Queries,
+  Ausbruchspfade einschließlich kodierter Varianten, Backslashes und ungültiges
+  UTF-8 werden verworfen. Unicode, Leerzeichen, %, #, ?, & und genau einmalige
+  Dekodierung funktionieren; interne und externe Linkfragmente bleiben erhalten.
+- Verknüpftes, importiertes, eingebettetes und Inline-CSS behalten ihre Herkunft.
+  CSS-Escapes funktionieren; Kommentare und content-Strings laden nichts.
+  CSS-Importzyklen funktionieren mit Qt-URL-Deduplizierung. Vorhandene C03-
+  Sprachprüfungen laufen weiter, ohne neuen globalen Message-Handler.
+- Bilder/Kataloge bleiben nach Snapshot-/Builder-/Kandidatenabbau gültig und
+  zwischen Beständen getrennt. Alter und neuer Kandidat desselben Bestands
+  behalten nach Bildersatz ihren jeweiligen Pixelstand.
+- Umbenennen/Löschen einer referenzierten Datei verursacht einen Buildfehler;
+  Datei-Undo repariert ihn. Bildersatz und Undo erscheinen im nächsten Kandidaten.
+  Komposition erhält Text, Auswahl/Cursor, Text-Undo, Dirty-Status und Revision.
+- Defekte Bilder, nicht einschließbare Objekttypen, ungültiges UTF-8 und Syntax
+  in Include-Dateien melden Fehler am richtigen Ort. Fehlgeschlagene Neubauten
+  erhalten den letzten Kandidaten; der erste Fehlschlag veröffentlicht nichts.
+- Selbstenthaltene SVG-Formen und Rasterdatenbilder funktionieren. Verknüpfte
+  SVG-Bilder/XML-Stylesheets und verschachtelte SVG-Datenbilder werden vor dem
+  Decoder abgefangen. Ein vorhandenes Hostbild wird nicht ersatzweise geladen.
+- Die Paket-Darstellungsprobe wurde erzeugt und gesichtet. Keine zusätzliche
+  sichtbare Gesamtansicht oder Windows-Verifikation wird damit behauptet.
+
+I01–I05, Ressourcenherkunft von C02 und der Kandidatenanteil von R02 sind damit
+ausgeführt. Die sichtbare Veraltet-/Reparaturanzeige bleibt M10 vorbehalten.
+
 | ID | Prüffall |
 | --- | --- |
 | I01 | Verschachtelte Includes aus Unterverzeichnissen; Text/HTML-Modi, Bilder, Links und CSS-URLs relativ zu ihren jeweiligen Ursprungsobjekten. Leerzeichen/Unicode/URL-Kodierung und Fragmente korrekt auflösen. |
@@ -409,7 +450,7 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01–M07 haben ihre Testtargets in CTest registriert;
+Diese Kommandos existieren bereits. M01–M08 haben ihre Testtargets in CTest registriert;
 weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
@@ -447,5 +488,5 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Die Abschlüsse von M01–M07 sind im [Umsetzungsplan](implementation-plan.md)
+Die Abschlüsse von M01–M08 sind im [Umsetzungsplan](implementation-plan.md)
 protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

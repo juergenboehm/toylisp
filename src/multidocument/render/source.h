@@ -33,7 +33,7 @@ struct Diagnostic
 
 struct MarkupNode
 {
-    enum class Kind { Text, Html, Literal, Markdown, Lines, Include };
+    enum class Kind { Text, Html, Literal, Markdown, Lines, Include, Included };
 
     Kind kind = Kind::Text;
     SourceSpan source;
@@ -43,6 +43,7 @@ struct MarkupNode
     bool closing = false;
     bool selfClosing = false;
     QVector<MarkupNode> children;
+    ObjectType inputType = ObjectType::Text;
 };
 
 struct ParsedSource

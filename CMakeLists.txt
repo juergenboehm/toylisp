@@ -31,6 +31,9 @@ add_library(toylisp_multidocument_render
         src/multidocument/render/source.cpp
         src/multidocument/render/sourceparser.cpp
         src/multidocument/render/candidatedocument.cpp
+        src/multidocument/render/references.cpp
+        src/multidocument/render/packageresources.cpp
+        src/multidocument/render/packageresolver.cpp
         src/multidocument/render/composer.cpp)
 target_link_libraries(toylisp_multidocument_render PUBLIC toylisp_multidocument Qt5::Gui)
 set_target_properties(toylisp_multidocument_render PROPERTIES AUTOMOC OFF AUTORCC OFF)
@@ -109,6 +112,12 @@ if (BUILD_TESTING)
             toylisp_multidocument_render toylisp_multidocument_sessions Qt5::Test)
     add_test(NAME toylisp_multidocument_render_tests COMMAND toylisp_multidocument_render_tests)
     set_tests_properties(toylisp_multidocument_render_tests PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+    add_executable(toylisp_multidocument_resource_tests tests/multidocumentresourcetests.cpp)
+    target_link_libraries(toylisp_multidocument_resource_tests PRIVATE
+            toylisp_multidocument_render toylisp_multidocument_sessions Qt5::Test)
+    add_test(NAME toylisp_multidocument_resource_tests COMMAND toylisp_multidocument_resource_tests)
+    set_tests_properties(toylisp_multidocument_resource_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_document_tab_tests tests/documenttabtests.cpp)
     target_link_libraries(toylisp_document_tab_tests PRIVATE toylisp_ui Qt5::Test)
