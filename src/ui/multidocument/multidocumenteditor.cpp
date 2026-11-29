@@ -79,6 +79,7 @@ MultiDocumentEditor::MultiDocumentEditor(
     for (int column = 1; column < 5; ++column)
         files->header()->setSectionResizeMode(column, QHeaderView::ResizeToContents);
     fileLayout->addWidget(files);
+    filePage->setFocusProxy(files);
     auto *hint = new QLabel(
         tr("Double-click a file to edit it. Overall view displays the main document."), filePage);
     hint->setObjectName("multiDocumentAvailability");
@@ -86,6 +87,10 @@ MultiDocumentEditor::MultiDocumentEditor(
     fileLayout->addWidget(hint);
     pages->addWidget(filePage);
     layout->addWidget(pages);
+    setFocusProxy(filePage);
+    connect(pages, &QStackedWidget::currentChanged, this, [this] {
+        setFocusProxy(pages->currentWidget());
+    });
 
     connect(filesAction, &QAction::triggered, this, &MultiDocumentEditor::showFiles);
     connect(
@@ -177,16 +182,30 @@ bool MultiDocumentEditor::load(const QString &path, QString &error)
     if (!session.load(path, store, error))
         return false;
     clearNavigation();
+    pendingDisplayPages.clear();
+    pendingActiveDisplay.reset();
+    ++displayRestoreGeneration;
     if (overallView)
         overallView->reset();
     resourceError->hide();
     showFiles();
+    if (const auto saved
+        = DisplayStateStore::load(session.filePath(), session.manifest().documentId)) {
+        pendingDisplayPages = saved->pages;
+        if (saved->active >= 0)
+            pendingActiveDisplay = saved->pages.at(saved->active);
+    }
+    if (isVisible())
+        restoreSavedDisplayState();
     return true;
 }
 
 bool MultiDocumentEditor::save(const QString &path, QString &error)
 {
-    return session.save(path, store, error);
+    if (!session.save(path, store, error))
+        return false;
+    saveDisplayState();
+    return true;
 }
 
 QString MultiDocumentEditor::selectedObjectId() const
@@ -220,6 +239,7 @@ QList<Editor *> MultiDocumentEditor::textEditors() const
 
 void MultiDocumentEditor::showFiles()
 {
+    advanceDisplayTarget();
     rememberPosition();
     viewingObject = false;
     pages->setCurrentWidget(filePage);
@@ -240,6 +260,7 @@ OverallView *MultiDocumentEditor::ensureOverallView()
 
 void MultiDocumentEditor::showOverallView()
 {
+    advanceDisplayTarget();
     rememberPosition();
     auto *view = ensureOverallView();
     viewingObject = false;
@@ -248,6 +269,7 @@ void MultiDocumentEditor::showOverallView()
     filesAction->setChecked(false);
     if (alreadyVisible)
         view->ensureCurrent();
+    restorePendingPage(*view, DisplayKind::Overall, session.manifest().mainObjectId);
     if (view->hasSuccessfulBuild()) {
         const QSignalBlocker blocker(objects);
         objects->setCurrentIndex(objects->findData(view->displayedObjectId()));
@@ -283,6 +305,7 @@ void MultiDocumentEditor::openSelected()
 
 bool MultiDocumentEditor::openObject(const QString &id, QString &error)
 {
+    advanceDisplayTarget();
     rememberPosition();
     return activateObject(id, error, false);
 }
@@ -381,6 +404,8 @@ bool MultiDocumentEditor::activateObject(const QString &id, QString &error, bool
     updateActions();
     emit activeEditorChanged();
     view->widget()->setFocus();
+    restorePendingPage(
+        *view->widget(), view->textEditor() ? DisplayKind::Editor : DisplayKind::Image, id);
     return true;
 }
 

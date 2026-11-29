@@ -581,6 +581,7 @@ void MainWindow::closeTab(int index)
     tab->cancelPendingWork();
     if (!confirmClose(tab) || !tab)
         return;
+    tab->saveDisplayState();
     auto *widget = tab->widget();
     editors->removeTab(editors->indexOf(widget));
     widget->deleteLater();
@@ -612,6 +613,10 @@ void MainWindow::closeEvent(QCloseEvent *event)
         }
     }
 
+    for (const auto &tab : targets) {
+        if (tab)
+            tab->saveDisplayState();
+    }
     event->accept();
 }
 

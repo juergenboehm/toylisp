@@ -1,8 +1,7 @@
 # MultiDocument: Bilder und übrige Ressourcen
 
-Stand: 29. November 2026. M11 ist implementiert, ebenso die M12-Navigation.
-M13 (lokale Wiederherstellung) und M14 (zusammenhängende Gesamtabnahme) bleiben
-in unveränderter Reihenfolge offen. Die einfachen
+Stand: 29. November 2026. M11 ist implementiert, ebenso die M12-Navigation und
+die M13-Wiederherstellung. M14 (zusammenhängende Gesamtabnahme) bleibt offen. Die einfachen
 Medienfunktionen aus M06 und die eingebetteten Bilder aus M08/M10 bilden die
 Grundlage; M11 vereinheitlicht die Bildprüfung und vervollständigt die Bedienung.
 
@@ -75,7 +74,8 @@ Gesamt-View behält seinen eigenen Kandidaten und seine Ressourcen; Einzelbilder
 und eingebettete Bilder teilen keine veränderliche Anzeigeinstanz.
 
 Scrollen und Betrachten verändern weder Quellen noch Revision, Historien oder
-Speicherstatus. Wiederherstellung nach dem Schließen folgt mit M13. Navigation
+Speicherstatus. M13 ergänzt die [Wiederherstellung nach dem Schließen](display-state.md).
+Navigation
 von Links zu Bildern oder zur Dateiansicht ist mit M12 [implementiert](navigation.md).
 
 ## Nachweise

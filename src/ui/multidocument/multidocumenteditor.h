@@ -1,5 +1,6 @@
 #pragma once
 
+#include "displaystate.h"
 #include "multidocument/multidocumentsession.h"
 #include "navigation.h"
 #include <QHash>
@@ -39,6 +40,8 @@ public:
     bool load(const QString &path, QString &error);
 
     bool save(const QString &path, QString &error);
+
+    void saveDisplayState();
 
     bool openObject(const QString &id, QString &error);
 
@@ -81,7 +84,26 @@ signals:
 
     void navigationChanged();
 
+protected:
+    void showEvent(QShowEvent *event) override;
+
 private:
+    DisplayState captureDisplayState() const;
+
+    DisplayPageState pageState(QWidget &page, DisplayKind kind, const QString &id) const;
+
+    bool compatibleDisplayState(const DisplayPageState &state) const;
+
+    void restoreSavedDisplayState();
+
+    void restorePendingPage(QWidget &page, DisplayKind kind, const QString &id, bool position = true);
+
+    void applyPageState(QWidget &page, const DisplayPageState &state, bool position);
+
+    void restorePagePosition(QWidget &page, const DisplayPageState &state);
+
+    void advanceDisplayTarget();
+
     void refreshContents();
 
     OverallView *ensureOverallView();
@@ -96,9 +118,9 @@ private:
 
     void rememberPosition();
 
-    NavigationPosition capturePosition() const;
+    NavigationPosition capturePosition(QWidget *page = nullptr) const;
 
-    void restorePosition(const NavigationPosition &position);
+    void restorePosition(const NavigationPosition &position, QWidget *page = nullptr);
 
     NavigationTarget targetFor(const OverallView &view) const;
 
@@ -178,6 +200,10 @@ private:
     QVector<NavigationEntry> navigationHistory;
     int navigationIndex = -1;
     ExternalUrlOpener externalUrlOpener;
+    QVector<DisplayPageState> pendingDisplayPages;
+    std::optional<DisplayPageState> pendingActiveDisplay;
+    quint64 displayRestoreGeneration = 0;
+    bool restoringDisplay = false;
     QAction *overallAction;
     QAction *homeAction;
     QAction *editViewAction;

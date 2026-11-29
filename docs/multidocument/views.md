@@ -102,9 +102,9 @@ ausdrücklich als fehlgeschlagener View-Build gemeldet.
 
 M12 ergänzt [Linknavigation und Zurück/Vorwärts](navigation.md). Automatische
 QTextBrowser-Linköffnung bleibt ausgeschaltet; Klicks laufen durch den eigenen
-Navigationsdienst. Lokale Wiederherstellung
-nach Schließen folgt mit M13. Der View und seine gerenderten Dokumente werden
-nicht ins ZIP geschrieben.
+Navigationsdienst. Lokale Wiederherstellung nach Schließen ist mit M13
+[implementiert](display-state.md). Der View und seine gerenderten Dokumente
+werden nicht ins ZIP geschrieben.
 
 ## Prüfung
 

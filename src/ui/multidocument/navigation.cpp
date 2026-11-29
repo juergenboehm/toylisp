@@ -2,6 +2,8 @@
 
 #include "imageview.h"
 #include "overallview.h"
+#include "ui/editor.h"
+#include <QAbstractTextDocumentLayout>
 #include <QAction>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -9,7 +11,9 @@
 #include <QScrollBar>
 #include <QSignalBlocker>
 #include <QStackedWidget>
+#include <QTextBlock>
 #include <QTextBrowser>
+#include <QTextLayout>
 #include <QTreeWidget>
 
 using namespace multidocument;
@@ -142,11 +146,22 @@ bool MultiDocumentEditor::displays(const NavigationTarget &target) const
            && selectedObjectId() == target.objectId;
 }
 
-NavigationPosition MultiDocumentEditor::capturePosition() const
+NavigationPosition MultiDocumentEditor::capturePosition(QWidget *page) const
 {
+    if (!page)
+        page = pages->currentWidget();
     NavigationPosition result;
     result.valid = true;
-    if (auto *view = qobject_cast<OverallView *>(pages->currentWidget())) {
+    if (auto *editor = qobject_cast<Editor *>(page)) {
+        result.cursor = editor->textCursor().position();
+        result.anchor = editor->textCursor().anchor();
+        const auto top = editor->cursorForPosition(QPoint(0, 0));
+        result.top = top.position();
+        result.topOffset = editor->cursorRect(top).top();
+        result.font = editor->font();
+        result.scroll
+            = {editor->horizontalScrollBar()->value(), editor->verticalScrollBar()->value()};
+    } else if (auto *view = qobject_cast<OverallView *>(page)) {
         auto *browser = view->browser();
         const auto cursor = browser->textCursor();
         const auto top = browser->cursorForPosition(QPoint(0, 0));
@@ -157,21 +172,40 @@ NavigationPosition MultiDocumentEditor::capturePosition() const
         result.font = browser->font();
         result.scroll
             = {browser->horizontalScrollBar()->value(), browser->verticalScrollBar()->value()};
-    } else if (auto *image = qobject_cast<ImageView *>(pages->currentWidget())) {
+    } else if (auto *image = qobject_cast<ImageView *>(page)) {
         auto *area = image->findChild<QScrollArea *>();
         result.scroll = {area->horizontalScrollBar()->value(), area->verticalScrollBar()->value()};
-    } else if (pages->currentWidget() == filePage)
+    } else if (page == filePage)
         result.scroll = {files->horizontalScrollBar()->value(), files->verticalScrollBar()->value()};
     else
         result.valid = false;
     return result;
 }
 
-void MultiDocumentEditor::restorePosition(const NavigationPosition &position)
+void MultiDocumentEditor::restorePosition(const NavigationPosition &position, QWidget *page)
 {
+    if (!page)
+        page = pages->currentWidget();
     if (!position.valid)
         return;
-    if (auto *view = qobject_cast<OverallView *>(pages->currentWidget())) {
+    if (auto *editor = qobject_cast<Editor *>(page)) {
+        editor->setTextPointSize(position.font.pointSizeF());
+        const int end = editor->document()->characterCount() - 1;
+        QTextCursor cursor(editor->document());
+        cursor.setPosition(qBound(0, position.anchor, end));
+        cursor.setPosition(qBound(0, position.cursor, end), QTextCursor::KeepAnchor);
+        editor->setTextCursor(cursor);
+        // QPlainTextEdit lays out wrapped blocks lazily. Its scrollbar value
+        // counts visual lines whose preceding estimates can change on reopen.
+        // Resolve the saved text position to a visual line in the new layout.
+        cursor.setPosition(qBound(0, position.top, end));
+        const auto block = cursor.block();
+        editor->document()->documentLayout()->blockBoundingRect(block);
+        const auto line = block.layout()->lineForTextPosition(cursor.positionInBlock());
+        editor->verticalScrollBar()->setValue(
+            block.firstLineNumber() + (line.isValid() ? line.lineNumber() : 0));
+        editor->horizontalScrollBar()->setValue(position.scroll.x());
+    } else if (auto *view = qobject_cast<OverallView *>(page)) {
         auto *browser = view->browser();
         browser->setFont(position.font);
         const int end = browser->document()->characterCount() - 1;
@@ -184,11 +218,11 @@ void MultiDocumentEditor::restorePosition(const NavigationPosition &position)
         vertical->setValue(
             vertical->value() + browser->cursorRect(cursor).top() - position.topOffset);
         browser->horizontalScrollBar()->setValue(position.scroll.x());
-    } else if (auto *image = qobject_cast<ImageView *>(pages->currentWidget())) {
+    } else if (auto *image = qobject_cast<ImageView *>(page)) {
         auto *area = image->findChild<QScrollArea *>();
         area->horizontalScrollBar()->setValue(position.scroll.x());
         area->verticalScrollBar()->setValue(position.scroll.y());
-    } else if (pages->currentWidget() == filePage) {
+    } else if (page == filePage) {
         files->horizontalScrollBar()->setValue(position.scroll.x());
         files->verticalScrollBar()->setValue(position.scroll.y());
     }
@@ -227,6 +261,7 @@ void MultiDocumentEditor::recordVisit(const NavigationTarget &target, bool branc
 bool MultiDocumentEditor::visit(
     const NavigationTarget &target, QString &error, const NavigationPosition *position)
 {
+    advanceDisplayTarget();
     error.clear();
     const auto metadata = navigationObject(target.objectId);
     if (!metadata || metadata->path != target.path) {
@@ -257,6 +292,11 @@ bool MultiDocumentEditor::visit(
         viewingObject = false;
         pages->setCurrentWidget(view);
         filesAction->setChecked(false);
+        restorePendingPage(
+            *view,
+            view == overallView ? DisplayKind::Overall : DisplayKind::Content,
+            target.objectId,
+            false);
         if (position && position->valid)
             restorePosition(*position);
         else if (!target.fragment.isEmpty())

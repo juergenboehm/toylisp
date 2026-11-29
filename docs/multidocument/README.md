@@ -1,8 +1,8 @@
 # MultiDocument: Spezifikation der ersten Ausbaustufe
 
-Stand: 29. November 2026. Status: M01–M12 einschließlich Subeditoren,
-Dateiverwaltung, Ressourcen, Gesamt-/Bildansicht und Linknavigation implementiert.
-Die Etappen M13–M14 sind noch geplant.
+Stand: 29. November 2026. Status: M01–M13 einschließlich Subeditoren,
+Dateiverwaltung, Ressourcen, Gesamt-/Bildansicht, Linknavigation und lokaler
+Wiederherstellung implementiert. M14 ist noch geplant.
 
 - [Umsetzungsplan mit einzeln abschließbaren Etappen](implementation-plan.md)
 - [Testplan und Abnahmekriterien](test-plan.md)
@@ -13,6 +13,7 @@ Die Etappen M13–M14 sind noch geplant.
 - [Gesamtansicht, Aktualisierung und Fehlerzustände](views.md)
 - [Bildansicht und Verwaltung übriger Ressourcen](media.md)
 - [Linknavigation und Zurück/Vorwärts](navigation.md)
+- [Lokaler Darstellungsstand und Wiederöffnen](display-state.md)
 - [Build-Abhängigkeiten und lokale Einrichtung](dependencies.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
@@ -450,10 +451,15 @@ auch nach Speichern, Undo und Redo.
 
 ## 15. Lokale Wiederherstellung — MD-15
 
+M13 implementiert den [Wiederherstellungsvertrag](display-state.md). Die lokale
+Zuordnung verwendet kanonischen Archivpfad plus Dokument-UUID; Speichern unter
+übernimmt den aktuellen Zustand am neuen Pfad und erhält das alte Profil.
+
 Beim erneuten Öffnen wird möglichst der Zustand beim letzten Schließen
 wiederhergestellt: ausgewähltes Objekt/Subeditor/View, Auswahl und Cursor,
 Scrollpositionen, Zoom, Anzeigeumbruch und weitere relevante Anzeigeeinstellungen.
-Navigationszustände können hierfür lokal mitgeführt werden.
+Der Linkverlauf wird nicht gespeichert; er beginnt an der wiederhergestellten
+Seite frisch.
 
 Diese Informationen liegen in lokalen Anwendungseinstellungen, nicht im ZIP.
 Scrollen, Zoomen und Navigieren erzeugen keine Archivänderung und keine

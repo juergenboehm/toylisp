@@ -21,6 +21,8 @@ editor remains planned.
   M11's ImageView shows image metadata and retains scrolling per content incarnation.
   M12's navigation.cpp owns per-document link history and cached content views;
   global Back/Forward use the DocumentTab contract, not casts in MainWindow.
+  M13's displaystate.cpp stores bounded local metadata; displaypersistence.cpp
+  restores active pages and lazily applies individual source/view settings.
 - `src/macro/`: shared Python macro service, per-request jobs, bundled dispatcher
   and editable `macro_runtime.py`; `src/macro/python/` contains selectable macros,
   including Sanskrit lookup and verse. `src/macro/sanskrit_macros/` contains their
@@ -63,7 +65,7 @@ editor remains planned.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
   contract/schema, dependency setup and M03 session contract.
-  M01–M12 are implemented; later stages remain planned. The common tab contract
+  M01–M13 are implemented; M14 remains planned. The common tab contract
   is documented in `docs/multidocument/tabs.md`; the visible shell in `shell.md`.
 
 Update README.md and this file with each relevant change in project progress,
@@ -152,14 +154,14 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
-implementation and test plans beside it. M01–M12 are implemented and tested in
+implementation and test plans beside it. M01–M13 are implemented and tested in
 `toylisp_multidocument_tests`, `toylisp_multidocument_archive_tests` and
 `toylisp_multidocument_session_tests`, `toylisp_document_tab_tests` and
 `toylisp_multidocument_ui_tests`, `toylisp_multidocument_editor_tests` and
 `toylisp_multidocument_render_tests`, `toylisp_multidocument_resource_tests` and
 `toylisp_multidocument_evaluation_tests`, `toylisp_multidocument_view_tests` and
-`toylisp_multidocument_media_tests` and `toylisp_multidocument_navigation_tests`;
-later stages are still planned. Consult these
+`toylisp_multidocument_media_tests`, `toylisp_multidocument_navigation_tests` and
+`toylisp_multidocument_display_tests`; M14 is still planned. Consult these
 documents when that work is requested; documentation alone does not authorize
 starting implementation.
 Keep implemented and planned capabilities distinct. The agreed scope preserves
@@ -278,9 +280,9 @@ on the GUI thread, without processing events or starting jobs. Failures retain
 the previous candidate and report archive/source details to Output. Preserve valid
 reading position/selection/zoom when the target stays the same. Detach documents
 before releasing candidates and destroy the view before the owning session.
-No global Qt message handler or CSS conflict validator is introduced. Automatic
+No global Qt message handler or CSS conflict validator is introduced.
 QTextBrowser automatic link opening stays disabled; M12 routes clicks explicitly.
-Local restore remains M13.
+M13 restores local display metadata after validating the loaded archive.
 
 M11's media contract is in `docs/multidocument/media.md`. Use the shared QtGui
 ImageDecoder for both package and standalone images; never bypass its SVG checks
@@ -310,7 +312,28 @@ against the overall document's base. Decode URL fragments once; set canonical
 fragments with QUrl::DecodedMode. Keep QTextBrowser's automatic loading disabled.
 HTTP/HTTPS/mailto clicks use the injectable ExternalUrlOpener (QDesktopServices
 by default); never start an actual browser in offline tests. Clear history and
-content-view caches only after a successful archive load. Persistence remains M13.
+content-view caches only after a successful archive load. M13 restores the active
+page with a fresh navigation history, not the old history entries.
+
+M13's persistence contract is in `docs/multidocument/display-state.md`. Key local
+QSettings metadata by canonical outer archive path and manifest document UUID;
+use stable object IDs plus types within that profile. Store only display metadata,
+never source bytes, rendered candidates, undo, worker state or jobs. Capture after
+successful archive saves and accepted tab/application close; application close
+waits for all confirmations before persisting display state. A cancelled close or
+failed/cancelled Save As must not switch profiles. Successful Save As copies the
+current display to the new association and leaves the old profile unchanged.
+Restoration never saves the ZIP or changes source/dirty state. Clamp positions and
+zoom; ignore unknown/corrupt metadata and use the file page when an active target
+is missing, incompatible or cannot be built. Discard cannot recreate unsaved
+objects/content. Defer inactive pages and retain their metadata until activation.
+Restore wrapped editors by visible text position, since QPlainTextEdit's visual
+line scrollbar includes lazy layout estimates. Deferred layout corrections must
+respect subsequent page/cursor/zoom/wrap/scroll changes or source revisions.
+Local settings write errors are nonmodal diagnostics, not archive save failures.
+Simple text tabs keep the default no-op persistence hook and normal reopen defaults.
+In UI tests redirect both NativeFormat and IniFormat QSettings paths: Qt5's
+organization/application constructor ignores setDefaultFormat and uses NativeFormat.
 
 MainWindow now registers DocumentTab QObject adapters owned by their outer tab
 widgets. Do not cast outer widgets to Editor or infer document state from a

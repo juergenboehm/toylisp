@@ -155,6 +155,7 @@ void MultiDocumentNavigationTests::initTestCase()
     QVERIFY(settingsDirectory.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDirectory.path());
+    QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, settingsDirectory.path());
     QApplication::setStyle("Fusion");
     QApplication::setFont(QFont("Segoe UI", 9));
 }
@@ -661,7 +662,7 @@ void MultiDocumentNavigationTests::loadResetsHistory()
     MainWindow window;
     window.show();
     auto *md = newDocument(window);
-    populate(*md);
+    const auto ids = populate(*md);
     md->showOverallView();
     auto *overall = rich(*md);
     click(*md, "Chapter");
@@ -679,7 +680,8 @@ void MultiDocumentNavigationTests::loadResetsHistory()
     QCOMPARE(diagnostics.count(), 0);
     QVERIFY(!md->canNavigateBack());
     QVERIFY(!md->canNavigateForward());
-    QVERIFY(md->findChildren<OverallView *>("multiDocumentContentView").isEmpty());
+    QCOMPARE(rich(*md)->displayedObjectId(), ids.next);
+    QCOMPARE(md->findChildren<OverallView *>("multiDocumentContentView").size(), 1);
     md->showOverallView();
     click(*md, "Chapter");
     QVERIFY(md->canNavigateBack());

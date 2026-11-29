@@ -1,7 +1,7 @@
 # MultiDocument: Links und Navigation
 
-Stand: 29. November 2026. M12 ist implementiert. M13 (lokale Wiederherstellung)
-und M14 (zusammenhängende Abnahme) bleiben offen.
+Stand: 29. November 2026. M12 und die lokale Wiederherstellung aus M13 sind
+implementiert. M14 (zusammenhängende Abnahme) bleibt offen.
 
 ## Bedienung
 
@@ -53,8 +53,8 @@ Navigation zu einem unveränderten bereits aufgebauten Ziel komponiert nicht neu
 
 Ein Wechsel des Archivs leert Verlauf und Inhaltsansichten erst nach erfolgreichem
 Laden. Ein fehlgeschlagener Ladevorgang erhält sie. Der Verlauf wird weder ins
-ZIP noch in lokale Einstellungen geschrieben. Wiederherstellung nach Schließen
-folgt mit M13.
+ZIP noch in lokale Einstellungen geschrieben. M13 stellt die aktive Seite und
+ihre [Anzeigemetadaten](display-state.md) mit einem frischen Verlauf wieder her.
 
 ## URLs, Includes und Anker
 

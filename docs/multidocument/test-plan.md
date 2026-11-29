@@ -10,7 +10,8 @@ Paketressourcen. M09 ergänzt gespeicherte Auswertungen und Sanskrit-Versbericht
 M10 ergänzt die reale Gesamtansicht und ihren Aktualisierungs-/Fehlerzyklus.
 M11 vervollständigt Bildansicht, gemeinsame Bildprüfung und Medienverwaltung.
 M12 ergänzt Linknavigation, Verlaufszustände und globale Back-/Forward-Actions.
-Lokale Wiederherstellung und die weiteren Prüffälle bleiben geplant.
+M13 ergänzt lokale Wiederherstellung einschließlich Schließ-/Abbruchregeln.
+Die zusammenhängende Gesamtabnahme bleibt M14 vorbehalten.
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
@@ -36,8 +37,9 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_view_tests` | M10 implementiert: reale Gesamtansicht, Revisionen, Aktualisierung, Fehler/Reparatur, CSS/Ressourcen und Quellen-/Fokuserhaltung. |
 | `toylisp_multidocument_media_tests` | M11 implementiert: gemeinsame Bildprüfung, Einzelbild-/Gesamtansicht mit Ersetzen/Undo, defekte Bilder, Medien-Dateiansicht und bytegleicher Archiv-/Export-Roundtrip. |
 | `toylisp_multidocument_navigation_tests` | M12 implementiert: reale Linkklicks, Ziele/Anker, getrennte Verläufe/Anzeigezustände, globale Actions, URL-Ursprung, Fake-Öffner und Fehlererhalt. |
+| `toylisp_multidocument_display_tests` | M13 implementiert: Close/Reopen aller Seiten, Position/Zoom/Wrap, lokale Identität und Save As, Discard/Cancel, defekte Settings/Ziele, Layoutkorrektur und Dateierhaltung. |
 | `toylisp_multidocument_ui_tests` | M05-Shell implementiert: gemischte reale Tabs, Archiv-I/O, Objektliste, Dialoge und Dateierhaltung. |
-| `toylisp_multidocument_editor_tests` | M06 implementiert: reale Subeditoren, Dateiaktionen, Dialoge/Konflikte/Abbruch, Historien, Jobs, Bildbetrachter und Medienverwaltung. Navigation und persistierte lokale Zustände folgen. |
+| `toylisp_multidocument_editor_tests` | M06 implementiert: reale Subeditoren, Dateiaktionen, Dialoge/Konflikte/Abbruch, Historien, Jobs, Bildbetrachter und Medienverwaltung. Navigation und lokale Zustände prüfen die M12-/M13-Suiten. |
 
 Die endgültige Aufteilung darf den technischen Abhängigkeiten folgen. Entscheidend
 sind überprüfbares Verhalten und die folgenden Fall-IDs, nicht ein Target je Klasse.
@@ -444,7 +446,8 @@ Qt-Testprüfungen ohne Skips, ausgeführt mit Qt 5.15.13/Fusion/offscreen:
 
 Die Screenshot-Prüfung erzeugt die reale Gesamtansicht bei breitem und schmalem
 Fenster. Native Desktop-/Windows-Prüfung ist nicht enthalten. Details:
-[View-Vertrag](views.md). Navigation prüft M12; persistierte Anzeige bleibt M13.
+[View-Vertrag](views.md). Navigation prüft die M12-Suite;
+persistierte Anzeige prüft die M13-Suite.
 
 | ID | Prüffall |
 | --- | --- |
@@ -543,6 +546,23 @@ Regression. Details: [Navigationsvertrag](navigation.md).
 | S03 | Nach Discard, entfernten Objekten oder veralteten/defekten lokalen Daten brauchbare Rückfallansicht und gültige Positionen. Ungespeicherter Inhalt wird nicht aus dem Anzeigezustand rekonstruiert. |
 | S04 | Speichern unter und späteres Öffnen verwenden eine nachvollziehbare lokale Zuordnung. Undo/Redo und Interpreter-/Jobzustände beginnen nach erneutem Öffnen frisch; einfache Texttabs behalten ihre bisherigen Defaults. |
 
+**M13-Nachweis:** `tests/multidocumentdisplaytests.h/.cpp` enthält 36 bestandene
+Prüfungen ohne Skips. S01 wird für Editor mit/ohne Wrap, Gesamt-/Inhaltsview,
+Bild und Dateiansicht sowie einen verborgenen CSS-Editor und Anwendungsschluss
+geprüft. S02 vergleicht die Archivbytes und prüft Cleanstand, leere Historien und
+ausbleibende Jobs/externe Aufrufe. S03 deckt Discard bei Inhalt/neuem Objekt/
+Umbenennen, entfernte/andersartige Ziele, geänderte Hauptmarkierung, verkürzten
+Text, gescheiterten View-Build und beschädigte/überlange lokale Profile ab.
+S04 prüft identische UUIDs an verschiedenen Pfaden, kanonische Pfade, Save As
+mit Erfolg/Abbruch/Fehler, frischen Verlauf und normale Texttab-Defaults.
+G02–G03 werden durch echte Schließ-Actions und Save/Discard/Cancel-Dialoge
+einschließlich späterem Cancel beim Anwendungsschluss ergänzt.
+Weitere Fälle prüfen Cursor/Zoom/Wrap/Scroll/Seitenwechsel vor der verzögerten
+Layoutkorrektur sowie einen lokalen Settings-Schreibfehler nach erfolgreichem
+Archivsave. Alle UI-Suiten leiten sowohl NativeFormat als auch IniFormat auf
+temporäre Settings-Pfade um. Der [Vertrag](display-state.md) nennt die Grenzen
+der Wiederherstellung bei geändertem Inhalt oder Layout.
+
 ### Zusammenhängende Abnahme — MD-01 bis MD-16
 
 | ID | Prüffall |
@@ -575,7 +595,7 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01–M12 haben ihre Testtargets in CTest registriert;
+Diese Kommandos existieren bereits. M01–M13 haben ihre Testtargets in CTest registriert;
 weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
@@ -613,5 +633,5 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Die Abschlüsse von M01–M12 sind im [Umsetzungsplan](implementation-plan.md)
+Die Abschlüsse von M01–M13 sind im [Umsetzungsplan](implementation-plan.md)
 protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

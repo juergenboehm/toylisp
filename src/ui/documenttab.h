@@ -48,6 +48,8 @@ public:
 
     virtual void navigateForward();
 
+    virtual void saveDisplayState();
+
     int activeEvaluationCount() const;
 
     int activeMacroCount() const;

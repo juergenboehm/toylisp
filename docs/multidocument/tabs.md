@@ -31,6 +31,7 @@ Adapter dürfen ihre äußeren Widgets nicht zusätzlich selbst löschen.
 | `documentPath()`, `displayName()` | Pfad und Anzeigename des ganzen äußeren Dokuments. |
 | `isModified()` | Gemeinsamer Speicherstatus des äußeren Dokuments. |
 | `load`, `save` | Datei-I/O des gesamten Dokuments; Pfad/Cleanstand erst nach Erfolg ändern. |
+| `saveDisplayState()` | Seit M13 lokaler Anzeigespeicherhook nach akzeptiertem Schließen; Standard ist eine leere Operation. |
 | `saveDialogTitle()`, `fileDialogFilter()`, `defaultSuffix()` | Zum Dokumenttyp passende Speicherabfrage; die Standardendung kam mit M05 hinzu. |
 | `activeEditor()` | Tatsächlich aktiver Texteditor oder nullptr bei reiner Anzeige/Dateiansicht. |
 | `textEditors()` | Alle lebenden zugehörigen Editoren genau einmal, einschließlich verborgener. |
@@ -81,6 +82,14 @@ alle Tabs; der gemeinsame Makro-Worker wird vor der ersten Nachfrage gestoppt.
 Cancel erhält Widgets und Bearbeitungen, startet aber abgebrochene Jobs nicht neu.
 Fehlgeschlagenes Speichern verhindert das Schließen.
 
+M13 speichert den lokalen Darstellungsstand nach einer akzeptierten Tab-Schließfrage.
+Beim Anwendungsschluss erfolgen diese Hooks erst, wenn alle Schließfragen
+akzeptiert sind. Ein späteres Cancel speichert also nicht bereits die Anzeige
+früher geprüfter Tabs. Ein ausdrücklicher erfolgreicher Save speichert seinen
+eigenen Stand weiterhin sofort. MultiDocumentTab leitet den Hook an den Metaeditor;
+einfache Texttabs behalten ihre bisherigen nicht persistierten Zoom-/Wrap-Defaults.
+Destruktoren speichern nichts. Details stehen im [Wiederherstellungsvertrag](display-state.md).
+
 Modale Dateioperationen halten ihren ursprünglichen Empfänger als QPointer.
 Ein Wechsel des aktiven Tabs während der Abfrage lenkt das Speichern nicht um.
 Nach einer Schließfrage wird das Widget erneut im Tabcontainer gesucht.
@@ -105,5 +114,6 @@ Details und verbleibende UI-Anteile stehen im [Testplan](test-plan.md) und
 [Umsetzungsplan](implementation-plan.md). MultiDocument-Dateiaktionen und
 Job-Token sind seit M06 mit den Subeditoren verbunden. Die eigene
 toylisp_multidocument_editor_tests-Suite prüft die realen Widgets und Dienste.
-Back-/Forward-Actions
-bleiben ihrer Navigationsetappe vorbehalten.
+Back-/Forward-Actions sind seit M12 implementiert. Die M13-Suite
+toylisp_multidocument_display_tests prüft die lokale Wiederherstellung und ihre
+Schließ-/Abbruchregeln mit realen Dokumenttabs.

@@ -181,7 +181,8 @@ langfristige Zuordnungen verwenden IDs.
 
 ## Darstellung und folgende Etappen
 
-Lokale Wiederherstellung bleibt M13 vorbehalten; M12 ergänzt die [Navigation](navigation.md).
+M13 ergänzt die [lokale Wiederherstellung](display-state.md) außerhalb des Archivs;
+M12 ergänzt die [Navigation](navigation.md).
 M10 ergänzt die [aufbereitete Gesamtansicht](views.md).
 M07 ergänzt die [Einzelquellen-Komposition](render.md),
 M08 die [Include-/Paketressourcenauflösung](resources.md) für Qt-Dokumentkandidaten.

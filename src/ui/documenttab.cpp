@@ -43,6 +43,8 @@ void DocumentTab::navigateBack() {}
 
 void DocumentTab::navigateForward() {}
 
+void DocumentTab::saveDisplayState() {}
+
 int DocumentTab::activeEvaluationCount() const
 {
     int count = 0;

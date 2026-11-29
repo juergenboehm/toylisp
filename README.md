@@ -10,7 +10,7 @@ Linux build instructions, is available in [toylisp.md](toylisp.md).
 The ZIP-based MultiDocument editor is specified in German under
 [docs/multidocument/](docs/multidocument/README.md), with a staged
 [implementation plan](docs/multidocument/implementation-plan.md) and
-[test plan](docs/multidocument/test-plan.md). M01–M12 are implemented: a QtCore-only
+[test plan](docs/multidocument/test-plan.md). M01–M13 are implemented: a QtCore-only
 model, version-1 manifest validation, canonical internal paths and focused tests.
 The separate archive library loads complete validated ZIP candidates, saves the
 whole model atomically and exports individual objects without changing the model.
@@ -36,8 +36,7 @@ The composer is tested independently of the GUI.
 M08 adds [includes and package resources](docs/multidocument/resources.md), with
 source-relative URLs, include-cycle errors and reference checks. Images and CSS
 remain owned by each candidate after the snapshot/build ends. Missing resources
-fail the new build and preserve the previous candidate. Restoring display state
-after closing remains planned.
+fail the new build and preserve the previous candidate.
 M09 adds [stored evaluation presentation](docs/multidocument/evaluations.md):
 complete block markers are hidden in the candidate while input/output are retained.
 Stored Sanskrit verse reports get independently wrapping Padapāṭha/grammar paragraphs
@@ -59,6 +58,11 @@ views, anchors, image/file targets and a separate Back/Forward history per
 MultiDocument. Navigation → Zum Hauptdokument and Objekt bearbeiten return to
 the selected main object or open the current source. External web/mail links
 use the desktop opener only on a click; tests inject a fake service.
+M13 adds [local display restoration](docs/multidocument/display-state.md): reopening
+an archive restores the active source/view, selection, reading position, zoom and
+source wrapping. Settings belong to the canonical archive path and document UUID;
+Save As carries the current state to the new path. Discard restores no unsaved
+content. Text/file undo and navigation history start fresh after reopening.
 
 ## Current capabilities
 
@@ -76,8 +80,8 @@ use the desktop opener only on a click; tests inject a fake service.
   Audio and opaque bytes can be managed and exported; audio playback remains
   unavailable. Overall view displays the main document with includes, CSS,
   images and stored verse reports. Links navigate through content, anchors,
-  images and files with global Back/Forward actions. Restoring display state
-  after close remains planned.
+  images and files with global Back/Forward actions. Local settings restore the
+  last available display after close without rewriting the ZIP just for viewing.
 - CRLF files retain CRLF when saved; new files use LF. Mixed endings in edited
   texts are normalized. Untouched MultiDocument objects retain their exact bytes.
 - Qt's Fusion widget style, with Segoe UI requested at 9 points for the application
@@ -690,7 +694,7 @@ checks that request counts, text, cursor and undo remain unchanged. The rendered
 unsaved sources, hidden/debounced updates, stale/error recovery, revision checks,
 CSS/resource file undo, late editor results, reading position and focus. It emits
 `build/toylisp-multidocument-view-screenshot.png` and the corresponding narrow
-screenshot. Restoring display state after close remains planned.
+screenshot.
 `toylisp_multidocument_media_tests` covers standalone/embedded image consistency,
 replace/undo/redo, shared PNG/SVG decoding and budgets, damaged-image preservation,
 retained/released image views and byte-exact audio/binary archive and export
@@ -699,6 +703,14 @@ round trips. It writes `build/toylisp-multidocument-image-screenshot.png`.
 views, per-document history/positions, included and encoded URLs, media routing,
 fake external opening, source/undo preservation and failed-target recovery.
 It emits `build/toylisp-multidocument-navigation-screenshot.png` and a narrow variant.
+
+`toylisp_multidocument_display_tests` covers close/reopen across source, overall,
+content, image and file pages; cursor/selection, reading position, fractional zoom
+and wrap; path/UUID identity, Save As, Discard and Cancel; changed/missing objects
+and corrupt settings; deferred restoration after user input; and preservation of
+archive bytes, clean state and ordinary text-tab defaults. A local settings error
+is reported without failing a successful archive save. UI tests redirect both
+native and INI settings to temporary directories.
 
 CTest sets `QT_QPA_PLATFORM=offscreen`, so tests need no display server. Tests
 cover arithmetic, malformed input, transactional variables, shared sessions,

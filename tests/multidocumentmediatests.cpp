@@ -122,6 +122,7 @@ void MultiDocumentMediaTests::initTestCase()
     QVERIFY(settingsDirectory.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDirectory.path());
+    QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, settingsDirectory.path());
     QApplication::setStyle("Fusion");
     QApplication::setFont(QFont("Segoe UI", 9));
 }

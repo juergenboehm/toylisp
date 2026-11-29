@@ -1,6 +1,6 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M12 sind abgeschlossen; M13 bis M14 sind offen.
+Stand: 29. November 2026. M01–M13 sind abgeschlossen; M14 ist offen.
 Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
@@ -32,6 +32,7 @@ M08 ergänzt Include-/Paketressourcenauflösung, M09 gespeicherte Auswertungen u
 Sanskrit-Verse-Darstellung. M10 ergänzt Gesamtansicht und Aktualisierungszyklus.
 M11 vervollständigt Bildansicht und Ressourcenverwaltung. Die Reihenfolge der
 verbleibenden Etappen ist unverändert. M12 ergänzt Linknavigation und Verlauf.
+M13 ergänzt lokale Anzeigemetadaten und Wiederherstellung ohne Archivänderung.
 Die folgende Aufteilung berücksichtigt auch noch geplante Schritte:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
@@ -786,7 +787,7 @@ Browserstart testen.
   Desktop-/Windows-Abnahme nicht behauptet.
 - `git diff --check` ohne Befund. Bedienung und Grenzen: [Navigation](navigation.md).
 
-M13 bleibt die nächste Etappe für lokale Wiederherstellung; M14 bleibt die
+Zum Abschluss von M12 war M13 die nächste Etappe für lokale Wiederherstellung; M14 bleibt die
 zusammenhängende Abnahme. Das ZIP-Format und die Auswertungssprache bleiben gleich.
 
 ### M13 — Lokalen Darstellungsstand wiederherstellen
@@ -804,6 +805,52 @@ ungespeicherten Dateien wieder. Einfache Texttabs behalten ihr bisheriges
 nicht persistiertes Zoom-/Wrap-Verhalten. Undo bleibt sitzungslokal.
 
 **Tests:** S01–S04, G02–G03.
+
+**Abschluss M13 — 29. November 2026:**
+
+- `src/ui/multidocument/displaystate.h/.cpp` speichert ausschließlich versionierte,
+  begrenzte lokale Anzeigemetadaten. Der Schlüssel verwendet den kanonischen
+  Archivpfad und die Dokument-UUID; Seiten verwenden stabile Objekt-IDs plus Typ.
+  Der [Wiederherstellungsvertrag](display-state.md) beschreibt Format und Zuordnung.
+- `displaypersistence.cpp` restauriert aktive Text-/HTML-/CSS-Editoren, Gesamt- und
+  Inhaltsansichten, Bilder oder die Dateiansicht. Verborgene Seiten werden erst
+  bei Bedarf erzeugt und eingestellt. Cursor/Auswahl, sichtbare Textstelle,
+  Scrollposition, fraktionaler Zoom und Editorumbruch bleiben verfügbar.
+- `DocumentTab::saveDisplayState` ist für einfache Texttabs standardmäßig leer.
+  MultiDocumentTab leitet an den Metaeditor weiter. MainWindow ruft den Hook
+  nach akzeptiertem Tabclose beziehungsweise nach allen akzeptierten
+  Anwendungsschließfragen auf. Destruktoren persistieren nichts. Cancel erhält
+  das bisherige Profil; ein ausdrücklich erfolgreicher Save speichert sofort.
+- Erfolgreiches Speichern unter übernimmt den Stand am neuen Archivpfad, ohne
+  das alte Profil umzuschreiben. Fehler/Abbruch wechseln keine Zuordnung.
+  Ein lokaler Settings-Fehler wird gemeldet und macht einen erfolgreichen
+  Archivsave nicht nachträglich zum Fehler.
+- Fehlende/andersartige Objekte, eine andere Hauptmarkierung und gescheiterte
+  View-Komposition führen zur Dateiansicht. Beschädigte/alte Profile werden
+  ignoriert; Positionen und Zoom begrenzt. Discard rekonstruiert weder Quelltext
+  noch ungespeicherte neue Objekte. Quellen, ZIP-Bytes und Cleanstand bleiben
+  durch reine Wiederherstellung unverändert.
+- Umgebrochene Editoren verwenden die oberste Textstelle statt eines alten
+  Scrollwerts aus Qt-Lazy-Layout. Eine verzögerte Layoutkorrektur prüft spätere
+  Cursor-/Zoom-/Wrap-/Scroll-/Seitenänderungen und Quellrevisionen. Fokus wird
+  an die aktive Seite weitergeleitet und nicht verzögert zurückgeholt.
+- Text-/Datei-Undo, Linkverlauf und Jobs bleiben sitzungslokal. Reopen komponiert
+  gegebenenfalls den View, startet aber keine Auswertungen/Makros oder externen
+  Aufrufe. Einfache Texttabs öffnen weiterhin mit 12 Punkt und NoWrap.
+- `tests/multidocumentdisplaytests.h/.cpp` deckt S01–S04 und G02–G03 ab.
+  UI-Tests leiten jetzt auch NativeFormat in das temporäre Settings-Verzeichnis
+  um; der Qt5-Organisations-/Anwendungskonstruktor ignoriert setDefaultFormat.
+  Der M12-Ladetest berücksichtigt den restaurierten Startview bei frischem Verlauf.
+
+**Ausgeführte Prüfung:** Beide vollständigen Builds (`build` und
+`cmake-build-debug`) mit Qt 5.15.13 erfolgreich. CTest hat 21/21 Suiten bestanden,
+darunter 36 Prüfungen der neuen Display-Suite ohne Skips. Die vorhandenen optionalen
+Skips bleiben die Liveprobe und acht paketabhängige Makrofälle. Der separate
+Qt-freie Sanskrit-Build und dessen Test (1/1) sind erfolgreich; `git diff --check`
+ist sauber. UI-/Dialogtests verwenden Offscreen und temporäre Einstellungen;
+native Desktop-/Windows-Abnahme und die zusammenhängenden Fälle X01–X02 bleiben M14.
+M13 ändert weder ZIP-Format noch gespeicherte Quelltexte. Der Änderungssatz wird
+hier nicht automatisch committed oder gepusht.
 
 ### M14 — Zusammenhängende Abnahme und Dokumentation
 
@@ -831,5 +878,5 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01–M12-Nachweise sind der aktuelle Abschlussstand. M13 bis M14 bleiben
-geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.
+Die obigen M01–M13-Nachweise sind der aktuelle Abschlussstand. M14 bleibt geplant;
+seine Prüffälle gelten noch nicht als ausgeführte Nachweise.

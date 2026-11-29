@@ -39,6 +39,8 @@ public:
 
     void navigateForward() override;
 
+    void saveDisplayState() override;
+
 protected:
     QString editorDiagnostic(Editor &editor, const QString &message) const override;
 

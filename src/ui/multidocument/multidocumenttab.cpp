@@ -106,6 +106,12 @@ void MultiDocumentTab::navigateForward()
         editor->navigateForward();
 }
 
+void MultiDocumentTab::saveDisplayState()
+{
+    if (editor)
+        editor->saveDisplayState();
+}
+
 QString MultiDocumentTab::editorDiagnostic(Editor &source, const QString &message) const
 {
     if (editor) {

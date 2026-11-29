@@ -48,8 +48,8 @@ Umbenennen schreibt keine Verweise in anderen Texten um.
 erzwingt einen Neubau der aktuellen Inhaltsansicht ohne Seitenwechsel. Ungespeicherte Änderungen werden
 berücksichtigt, Fehler behalten den letzten guten Stand und erscheinen im Output.
 HTML-Objekte werden im Subeditor weiterhin als Quelltext bearbeitet.
-Wiederherstellung des Anzeigezustands nach Schließen
-ist noch nicht implementiert; beim erneuten Öffnen erscheint die Dateiansicht.
+M13 stellt den verfügbaren [Anzeigezustand nach Schließen](display-state.md)
+lokal wieder her; ohne passendes Profil erscheint die Dateiansicht.
 M07 ergänzt den [Sprachkern](render.md) als einzeln testbare Kompositionsschicht.
 M08 ergänzt die [Include-/Ressourcenauflösung](resources.md) auf Bestandssnapshots.
 M09 ergänzt die [Darstellung gespeicherter Auswertungen](evaluations.md), ohne

@@ -38,6 +38,8 @@ public:
 
     void resetTextSize();
 
+    void setTextPointSize(qreal pointSize);
+
     void cancelEvaluations();
 
     int activeEvaluationCount() const;
@@ -112,8 +114,6 @@ private:
     void trackMacroSelection(int position, int removed, int added);
 
     void completeMacro(PythonMacroJob *job, const QString &text, const QString &error);
-
-    void setTextPointSize(qreal pointSize);
 
     void scheduleBracketHighlight();
 
