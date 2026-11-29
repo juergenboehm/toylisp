@@ -21,6 +21,12 @@ add_library(toylisp_multidocument_archive
 target_link_libraries(toylisp_multidocument_archive
         PUBLIC toylisp_multidocument PRIVATE toylisp_zip)
 set_target_properties(toylisp_multidocument_archive PROPERTIES AUTOMOC OFF AUTORCC OFF)
+add_library(toylisp_multidocument_sessions
+        src/multidocument/objectsession.cpp
+        src/multidocument/multidocumentsession.cpp)
+target_link_libraries(toylisp_multidocument_sessions
+        PUBLIC toylisp_multidocument_archive Qt5::Gui)
+set_target_properties(toylisp_multidocument_sessions PROPERTIES AUTORCC OFF)
 add_library(toylisp_core
         src/evaluators/evaluator.cpp
         src/evaluators/arith/arithmeticevaluator.cpp)
@@ -78,6 +84,12 @@ if (BUILD_TESTING)
                 TOYLISP_ARCHIVE_TEST_PYTHON="${Python3_EXECUTABLE}")
     endif ()
     add_test(NAME toylisp_multidocument_archive_tests COMMAND toylisp_multidocument_archive_tests)
+    add_executable(toylisp_multidocument_session_tests tests/multidocumentsessiontests.cpp)
+    target_link_libraries(toylisp_multidocument_session_tests PRIVATE
+            toylisp_multidocument_sessions Qt5::Test)
+    add_test(NAME toylisp_multidocument_session_tests COMMAND toylisp_multidocument_session_tests)
+    set_tests_properties(toylisp_multidocument_session_tests
+            PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_executable(toylisp_tests tests/tests.cpp)
     target_link_libraries(toylisp_tests PRIVATE toylisp_ui Qt5::Test)
     add_test(NAME toylisp_tests COMMAND toylisp_tests)

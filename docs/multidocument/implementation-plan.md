@@ -1,6 +1,6 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M02 sind abgeschlossen; M03 bis M14 sind offen.
+Stand: 29. November 2026. M01–M03 sind abgeschlossen; M04 bis M14 sind offen.
 Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
@@ -16,14 +16,15 @@ Kein späterer UI-Schritt darf eine ungetestete Grundschicht nachträglich erset
 
 Vor jeder Etappe gelten die tatsächlichen AGENTS.md-Regeln und vorhandenen
 Benutzeränderungen. Tests und Dokumentation werden zusammen mit der jeweiligen
-Implementierung ergänzt. Die Testfälle dieses Plans sind Soll-Fälle, keine
-bereits ausgeführten Nachweise.
+Implementierung ergänzt. Die Testfälle dieses Plans sind Soll-Fälle; ausgeführte
+Nachweise stehen ausdrücklich bei den abgeschlossenen Etappen.
 
 ## Vorgeschlagene technische Aufteilung
 
 Die Aufteilung beschreibt den technischen Zielzustand. Modell, Manifest und
 Pfade unter `src/multidocument/` sind mit M01 vorhanden, der Archivadapter mit
-M02. Objektsitzungen, Composer und neue UI-Komponenten sind weiterhin vorgeschlagen:
+M02, die QtGui-Objektsitzungen und Dateiaktionshistorie mit M03.
+Composer und neue UI-Komponenten sind weiterhin vorgeschlagen:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
 | --- | --- | --- |
@@ -179,10 +180,10 @@ Dateien noch den aktiven Bestand. ZIP ohne Manifest wird erklärt zurückgewiese
 
 Der Adapter ist synchron und speichert keinen aktuellen Archivpfad oder
 Clean-/Dirty-Zustand. Speichern unter verwendet einen anderen Zielpfad; Erfolg
-und Fehler sind auf dieser Ebene getestet. Pfadwechsel, Textsitzungen,
-Undo-Historien und Speicherstatus werden mit M03–M05 integriert und dann für
-A02–A05 zusätzlich auf Sitzung-/UI-Ebene geprüft. M02 führt keine neuen
-Bedienelemente ein; als Nächstes folgt M03.
+und Fehler sind auf dieser Ebene getestet. Zum Abschluss von M02 blieben
+Pfadwechsel, Textsitzungen, Undo-Historien und Speicherstatus M03–M05 vorbehalten;
+M03 ergänzt deren Sitzungsebene, spätere Etappen ihre UI-Anbindung.
+M02 führt keine neuen Bedienelemente ein.
 
 ### M03 — Dateiaktionen und gemeinsame Strukturhistorie
 
@@ -199,6 +200,43 @@ korrekt zusammengeführt. Kein automatisches Umschreiben von Quellverweisen.
 Vorwärtszweige und unabhängige Text-Historien werden korrekt behandelt.
 
 **Tests:** U01–U06, A03–A05.
+
+**Abgeschlossen am 29. November 2026:**
+
+- Getrenntes QtGui-Target `toylisp_multidocument_sessions` ohne QtWidgets.
+  [Sitzungsvertrag](sessions.md) für autoritative Textstände, Metadaten,
+  Inhaltsversionen, Konflikte, Historien und Speicherstatus dokumentiert.
+- Anlegen, Importbatches aus Dateien/Bytes, Ersetzen, Umbenennen, Löschen und
+  Hauptdokument-/Stylesheetauswahl als reversible Dateiaktionen implementiert.
+  Namenskonflikte haben einen testbaren Cancel-/Rename-/Replace-Vertrag.
+  Auch ein Abbruch nach vorbereiteten Ersetzungen veröffentlicht nichts.
+- Langlebige ObjectSessions mit einmalig bei Bedarf erzeugten Quelltext-
+  QTextDocuments erhalten unabhängige Text-Historien. Datei-Undo hält die
+  passenden Inhaltsversionen; ein neuer Dateischritt verwirft nur Datei-Redo.
+  Originalbytes bleiben beim bloßen Öffnen und nach Rückkehr zum Ausgangstext
+  erhalten. Ungültiges UTF-8 bleibt exportierbar und wird beim Textöffnen erklärt.
+- Entfernen/Ersetzen und entsprechende Undo-/Redo-Wechsel invalidieren die alte
+  Inhaltsinstanz/Generation dauerhaft für vorherige Aufträge. Umbenennen erhält
+  sie. Job-Cancellation-Signal und Ergebnisprüfung sind als Integrationsvertrag
+  vorhanden; reale Editor-/Job-Anbindung folgt in M06.
+- Speicherstatus vergleicht Metadaten und aktuelle Bytes mit dem tatsächlich
+  gesicherten Snapshot. Pfad und Cleanmarker ändern sich erst nach erfolgreichem
+  Archiv-Commit. Export, Fehler und Abbruch erhalten Vergleichsstand/Historien.
+  Eine spätere Textänderung während I/O bleibt dirty.
+- U01–U06 sowie Sitzungsteile von A02–A05 in
+  `toylisp_multidocument_session_tests`: 48 bestandene Qt-Testprüfungen,
+  keine Skips. Darunter echte Text-Undo-/Redo-Operationen, zwei Ersetzungsversionen,
+  Konflikte, Freigabe verworfener Versionen, Commitfehler, Abbruch und Zeilenenden.
+- Vollständige Builds in `build` und `cmake-build-debug` erfolgreich.
+  Vollständiges CTest in `build`: 11/11 bestanden, wegen Socket-/Dateizugriffen
+  außerhalb der Sandbox. Bestehende optionale Live-/Paketproben bleiben übersprungen;
+  keine Live-Anfragen. Separater Qt-freier Sanskrit-Build und CTest: 1/1 bestanden.
+- Clang-Format-Prüfung und `git diff --check` erfolgreich.
+
+M03 fügt keine Toolbar oder Tastaturbindung hinzu. QPlainTextEdit-spezifisches
+Layout, Editorzustände und echte Job-Cancellation werden in M06 angebunden.
+Dialog-/Tabintegration und gemischte äußere Tabs folgen ab M04. Die bestehenden
+einfachen Editorfenster bleiben unverändert.
 
 ### M04 — Vertrag für gemischte äußere Tabs
 
@@ -384,5 +422,5 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01-/M02-Nachweise sind der aktuelle Abschlussstand. M03 bis M14 bleiben
+Die obigen M01-/M02-/M03-Nachweise sind der aktuelle Abschlussstand. M04 bis M14 bleiben
 geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.

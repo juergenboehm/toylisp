@@ -1,8 +1,8 @@
 # MultiDocument: Testplan und Abnahme
 
 Stand: 29. November 2026. F01–F03 sind mit M01, A01–A06 auf Archivebene mit M02
-implementiert und ausgeführt. Die Sitzung-/UI-Anteile und weiteren Prüffälle
-bleiben ein Plan für die folgenden Etappen.
+implementiert und ausgeführt. M03 ergänzt U01–U06 und die Sitzungsteile von
+A02–A05. Die UI-Anteile und weiteren Prüffälle bleiben geplant.
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
@@ -18,8 +18,9 @@ Targetgruppen und aktueller Stand:
 
 | Gruppe | Inhalt |
 | --- | --- |
-| `toylisp_multidocument_tests` | M01 implementiert: Modell, Manifest, Pfade und Grenzen; Dateiaktionshistorie folgt. |
+| `toylisp_multidocument_tests` | M01 implementiert: Modell, Manifest, Pfade und Grenzen. |
 | `toylisp_multidocument_archive_tests` | M02 implementiert: ZIP-Roundtrip, transaktionales Laden, atomare Sicherung/Export, Fehler/Abbrüche und unabhängiger ZIP-Leser. |
+| `toylisp_multidocument_session_tests` | M03 implementiert: Dateiaktionen, Konflikte, Inhaltssitzungen, beide Historien, gemeinsamer Speicherstatus und Archiv-/Exportschnittstelle; QtGui ohne Widgets. |
 | `toylisp_multidocument_render_tests` | Geplant: Sprachkontexte, Includes, Ressourcen, CSS, Verse und Build-Verträge |
 | `toylisp_multidocument_ui_tests` | Geplant: gemischte Tabs, Subeditoren, Medien, Navigation und lokale Zustände |
 
@@ -78,9 +79,9 @@ Python-stdlib zipfile und erzeugt ein rücklesbares ZIP mit anderer Reihenfolge,
 expliziten Elternverzeichnissen und ZIP64-Headern. Python war verfügbar; der
 Test lief ohne Skip.
 
-Archivpfad, Dirty-Marker, Text-Undo und UI-Dialoge existieren erst in späteren
-Sitzung-/UI-Schichten. Ihre Aspekte von A02–A05 werden dort zusätzlich geprüft;
-M02 behauptet dafür noch keinen Integrationsnachweis.
+M03 prüft zusätzlich Archivpfad, gemeinsamen Dirty-Status und den Erhalt von
+Text-/Datei-Historien bei Laden, Speichern und Export. UI-Dialoge und die
+vorhandenen Editor-Widgets bleiben ihren folgenden Etappen vorbehalten.
 
 | ID | Prüffall |
 | --- | --- |
@@ -99,6 +100,33 @@ Archivlesen die Manifest-, Einzel-/Gesamtbyte-, Pfad-, Objekt- und
 Verzeichniseintragsgrenzen.
 
 ### Dateiaktionshistorie und Speicherstatus — MD-04, MD-14
+
+**M03-Nachweis:** `tests/multidocumentsessiontests.h/.cpp` implementiert die
+Sitzungsebene von U01–U06 und A02–A05 mit 48 bestandenen Qt-Testprüfungen.
+Die Suite läuft mit QGuiApplication/offscreen, ohne QtWidgets oder UI-/Evaluator-
+Verknüpfung. Text-Undo/-Redo wird am wirklichen QTextDocument ausgeführt.
+
+- Anlegen der drei Texttypen, unabhängiger Mehrfach-Dateiimport, atomare
+  Konfliktentscheidungen mit anderem Namen, Ersetzen oder Abbrechen.
+  Auch ein später Abbruch nach einer bereits vorbereiteten Ersetzung erhält
+  Bestand, Ausgabe-IDs, Revision, Historien und aktive Inhaltsgeneration.
+- Umbenennen erhält Textdokument und Auswahl; Quellverweise bleiben unverändert.
+  Umbenennen auf ein vorhandenes Ziel und Rücknahme erhalten beide Identitäten.
+- Löschen und Ersetzen erhalten ungespeicherten Text, Text-Undo und Text-Redo.
+  Dateiredos verwenden die jeweils zuletzt bearbeitete Inhaltsversion.
+  Ein neuer Dateischritt verwirft nur Datei-Redo und gibt nicht mehr benötigte
+  Versionen frei. Wirkungslose und fehlerhafte Aktionen erhalten den Vorwärtszweig.
+- Hauptdokument-/CSS-Auswahl sowie deren Leerung nach Löschen/Typwechsel sind
+  reversibel. Ungültige Auswahlen und übergroße Importdaten werden zurückgewiesen.
+- Gemeinsamer Dirty-Status bei verschachteltem Text-/Datei-Undo, Speichern
+  entfernter Objekte und Wiederherstellung anders gesicherter Versionen.
+  Commitfehler, Abbruch und Öffnungsfehler erhalten Archivpfad und Cleanstand.
+  Export nutzt aktuelle Entwürfe ohne die Sitzung sauber zu markieren.
+- Auftragstoken werden durch Deaktivierung dauerhaft ungültig, auch nach
+  Datei-Undo. Die tatsächliche Editor-Job-Cancellation wird später mit E03 geprüft.
+- Byteerhaltung beim Textöffnen, UTF-8-Fehler einschließlich unvollständiger
+  Sequenzen, CRLF/LF, BOM, gemischte Zeilenenden und reine Anzeigeänderungen.
+  Eine Änderung während des Speicherns wird nicht irrtümlich sauber markiert.
 
 | ID | Prüffall |
 | --- | --- |
@@ -243,7 +271,7 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01 und M02 haben ihre Testtargets in CTest registriert;
+Diese Kommandos existieren bereits. M01–M03 haben ihre Testtargets in CTest registriert;
 weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
@@ -281,5 +309,5 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Die Abschlüsse von M01 und M02 sind im [Umsetzungsplan](implementation-plan.md)
+Die Abschlüsse von M01–M03 sind im [Umsetzungsplan](implementation-plan.md)
 protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

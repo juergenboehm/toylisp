@@ -31,7 +31,9 @@ editor remains planned.
 - `src/multidocument/` contains the implemented M01 QtCore-only value model,
   version-1 manifest validation, canonical internal paths and limits, plus the
   separate M02 archive library for transactional ZIP loading, atomic saving and
-  single-object export. File actions and editor/view integration remain planned.
+  single-object export. M03 adds the separate widget-independent QtGui session
+  library with reversible file actions, retained text histories and shared
+  saved-state comparison. Editor/view integration remains planned.
 - `cmake/QuaZip.cmake` discovers QuaZip for Qt5 and exposes the
   `toylisp_zip` dependency target without network fallback.
 - `src/evaluators/test/` contains the development evaluator for local transliteration.
@@ -43,7 +45,8 @@ editor remains planned.
 - `toylisp.md`: short German guide for Sanskrit students, with Python macros and Linux setup.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
-  contract/schema and dependency setup. M01–M02 are implemented; later stages remain planned.
+  contract/schema, dependency setup and M03 session contract.
+  M01–M03 are implemented; later stages remain planned.
 
 Update README.md and this file with each relevant change in project progress,
 layout, commands or capabilities. Clearly distinguish implemented and planned work.
@@ -131,8 +134,9 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
-implementation and test plans beside it. M01–M02 are implemented and tested in
-`toylisp_multidocument_tests` and `toylisp_multidocument_archive_tests`;
+implementation and test plans beside it. M01–M03 are implemented and tested in
+`toylisp_multidocument_tests`, `toylisp_multidocument_archive_tests` and
+`toylisp_multidocument_session_tests`;
 later stages are still planned. Consult these
 documents when that work is requested; documentation alone does not authorize
 starting implementation.
@@ -155,9 +159,25 @@ Unlisted files are errors, not silently discarded. Parent directory records
 are allowed within limits; unrepresented empty directories are rejected.
 Use the injectable `AtomicOutput` contract for failure tests, not chmod assumptions.
 ArchiveStore is synchronous and stateless: save/export use value snapshots;
-later callers manage the archive path and clean markers and may update them only
-after successful saves. Text-session synchronization and UI dialogs belong to
-those later layers as well.
+MultiDocumentSession now manages the archive path and saved comparison snapshot,
+updating them only after successful saves. UI dialogs belong to later layers.
+The separate `toylisp_multidocument_sessions` links QtGui, not QtWidgets; retain
+the QtCore-only model/archive layers. Read `docs/multidocument/sessions.md`
+before integrating editors. Each content incarnation owns one lazily created
+source QTextDocument; preserve it and its undo stack across object changes.
+File history retains content incarnations instead of replaying setPlainText.
+Metadata changes keep object IDs and content instances; replacement keeps the
+UUID but creates a new content instance. Imports are independent copies, and a
+batch with all conflict decisions is one atomic file action.
+Removing/replacing an incarnation invalidates its generation permanently for
+old jobs. Later Editor bindings must cancel jobs on ObjectSession::invalidated
+and capture both incarnation and generation, not UUID/generation alone.
+Global dirty state compares actual current metadata/bytes with the saved
+snapshot, including after both undo types; do not infer it from one text flag
+or the file-history index. Serialize current session data, never stale model
+bytes. Failed/cancelled I/O preserves path, clean state and histories; export
+does not mark the archive clean. New file actions discard only file redo, not
+independent text histories. No file-undo keyboard shortcuts are introduced.
 Follow `docs/multidocument/format-v1.md` and the schema for IDs, reserved paths,
 selection types and limits. Failed parsing/mutations must preserve prior state.
 Existing simple-tab zoom/wrap defaults remain unchanged; persistence described

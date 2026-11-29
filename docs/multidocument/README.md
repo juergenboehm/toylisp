@@ -1,11 +1,12 @@
 # MultiDocument: Spezifikation der ersten Ausbaustufe
 
-Stand: 29. November 2026. Status: M01–M02 als Modell- und Archivgrundlage implementiert;
-die Benutzeroberfläche und M03–M14 sind noch geplant.
+Stand: 29. November 2026. Status: M01–M03 als Modell-, Archiv- und Sitzungsgrundlage
+implementiert; die Benutzeroberfläche und M04–M14 sind noch geplant.
 
 - [Umsetzungsplan mit einzeln abschließbaren Etappen](implementation-plan.md)
 - [Testplan und Abnahmekriterien](test-plan.md)
 - [Implementierter Formatvertrag und Grenzen](format-v1.md)
+- [Implementierter Sitzungs- und Dateiaktionsvertrag](sessions.md)
 - [Build-Abhängigkeiten und lokale Einrichtung](dependencies.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)

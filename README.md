@@ -10,13 +10,16 @@ Linux build instructions, is available in [toylisp.md](toylisp.md).
 The ZIP-based MultiDocument editor is specified in German under
 [docs/multidocument/](docs/multidocument/README.md), with a staged
 [implementation plan](docs/multidocument/implementation-plan.md) and
-[test plan](docs/multidocument/test-plan.md). M01 and M02 are implemented: a QtCore-only
+[test plan](docs/multidocument/test-plan.md). M01–M03 are implemented: a QtCore-only
 model, version-1 manifest validation, canonical internal paths and focused tests.
 The separate archive library loads complete validated ZIP candidates, saves the
 whole model atomically and exports individual objects without changing the model.
+The widget-independent QtGui [session layer](docs/multidocument/sessions.md)
+adds reversible file actions, retained text histories and a shared saved-state
+comparison across text and structural changes.
 The [format contract](docs/multidocument/format-v1.md) and
 [dependency setup](docs/multidocument/dependencies.md) describe the foundation.
-MultiDocument file actions, editor integration and views remain planned.
+MultiDocument editor integration, its controls and views remain planned.
 
 ## Current capabilities
 
@@ -586,8 +589,13 @@ ZIP-finalization and commit failures. It uses real `QSaveFile` staging, includin
 preservation of existing files and absence of partial new files. If Python 3
 is found, its standard-library ZIP reader independently verifies the output and
 writes an interoperability fixture with directory records and ZIP64 headers.
-Both suites run without QtGui/Widgets. Dirty-state and editor-history integration
-will be tested with their later implementation stages.
+Both suites run without QtGui/Widgets.
+The additional `toylisp_multidocument_session_tests` uses QtGui without Widgets
+and covers M03/U01–U06 plus the session aspects of A02–A05: atomic import batches,
+conflict choices, both undo histories, content-version lifetime/invalidation,
+exact saved-state comparisons, current draft export and failed/cancelled saves.
+It also checks UTF-8 errors, untouched byte preservation and LF/CRLF behavior.
+Binding the existing Editor widgets and their real jobs remains a later stage.
 The format and remaining planned tests are documented under
 [docs/multidocument/](docs/multidocument/README.md).
 

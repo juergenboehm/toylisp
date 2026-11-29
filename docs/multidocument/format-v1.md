@@ -2,6 +2,7 @@
 
 Stand: 29. November 2026. M01 implementiert Metadaten, Minimalmodell und
 Validierung; M02 ergänzt ZIP-Lesen/-Schreiben und atomare Archiv-Roundtrips.
+M03 ergänzt die getrennte QtGui-[Sitzungsschicht](sessions.md).
 Die Oberfläche folgt später. Siehe [Spezifikation](README.md) und
 [Umsetzungsplan](implementation-plan.md).
 
@@ -104,8 +105,8 @@ fehlgeschlagene neue Dateien bleiben nicht als Teilarchive zurück.
 
 Der Adapter ist synchron und kennt weder den aktuellen Archivpfad noch einen
 Clean-/Dirty-Marker oder Text-Undo. Speichern unter ist ein Aufruf mit anderem
-Zielpfad. Die spätere Sitzung-/UI-Schicht darf Pfad und Speicherstatus erst nach
-Erfolg aktualisieren und muss zuvor den autoritativen Textstand bereitstellen.
+Zielpfad. Die Sitzungsschicht aktualisiert Pfad und Speicherstatus erst nach
+Erfolg und stellt zuvor den autoritativen Textstand bereit.
 Speichern und Export mutieren das übergebene Modell nicht. Das Öffnen führt keine
 Inhalte, Includes, Makros oder Evaluatoren aus; Quell-/Buildfehler entstehen erst
 bei der späteren Komposition.
@@ -178,9 +179,9 @@ den bestehenden Bestand bei Fehlern unverändert. Das Wertmodell liefert nur
 konstante Objektzugriffe. Objektzeiger gelten bis zur nächsten Mutation;
 langfristige Zuordnungen verwenden IDs.
 
-## Noch nicht Bestandteil von M01–M02
+## Noch nicht Bestandteil von M01–M03
 
-Dateiaktions-Undo, Clean-/Dirty-Verwaltung,
-QTextDocument-Sitzungen, neue Fenster-Actions und Views bleiben ihren folgenden
-Etappen vorbehalten. Die neue Archivbibliothek ist noch nicht an die bestehende
-Editoroberfläche angeschlossen.
+Die Anbindung der bestehenden Editor-Widgets an die Textsitzungen, neue
+Fenster-/Toolbar-Actions und Views bleiben ihren folgenden Etappen vorbehalten.
+Die neuen Bibliotheken sind noch nicht an die bestehende Editoroberfläche
+angeschlossen.
