@@ -1,7 +1,7 @@
 # MultiDocument: Formatvertrag Version 1
 
-Stand: 29. November 2026. In M01 implementiert sind Metadaten, Minimalmodell und
-Validierung. ZIP-Lesen/-Schreiben und atomare Archiv-Roundtrips folgen in M02.
+Stand: 29. November 2026. M01 implementiert Metadaten, Minimalmodell und
+Validierung; M02 ergänzt ZIP-Lesen/-Schreiben und atomare Archiv-Roundtrips.
 Die Oberfläche folgt später. Siehe [Spezifikation](README.md) und
 [Umsetzungsplan](implementation-plan.md).
 
@@ -63,10 +63,52 @@ Anlegen/Importieren die passenden Typen zu. Die minimale M01-Operation
 `renameObject` ändert nur den Pfad und erhält ID, Typ und Bytes; sie ist noch
 keine Dateiaktion mit Undo.
 
-Payload-Bytes liegen nicht im Manifest, sondern später im ZIP unter dem
-jeweiligen Pfad. Der M01-Parser prüft keine Include-, HTML- oder CSS-Inhalte.
+Payload-Bytes liegen nicht im Manifest, sondern im ZIP unter dem
+jeweiligen Pfad. Der Parser prüft keine Include-, HTML- oder CSS-Inhalte.
 Eine noch zu korrigierende Inhaltsreferenz macht daher nicht das Manifest
-ungültig. Fehlende tatsächliche Archiv-Objekte werden dagegen in M02 geprüft.
+ungültig. Fehlende tatsächliche Archiv-Objekte werden dagegen beim Laden geprüft.
+
+## Archivvertrag und I/O
+
+Ein reguläres ZIP enthält genau das Manifest und je einen Dateieintrag für jedes
+darin beschriebene Objekt. Zusätzliche Dateien, fehlende Payloads, doppelte
+Einträge und Datei-/Verzeichniskollisionen sind Fehler. Explizite, leere
+ZIP-Verzeichniseinträge sind optional, müssen aber Eltern vorhandener Dateien
+sein. Eigenständige leere Verzeichnisse werden zurückgewiesen, da sie im
+Wertmodell keine Repräsentation haben. Einträge werden niemals auf das lokale
+Dateisystem entpackt.
+
+Namen müssen gültiges UTF-8 sein und die kanonischen Pfadregeln erfüllen.
+Gespeicherte und Deflate-komprimierte Einträge werden gelesen, auch mit
+ZIP64-Headern. Verschlüsselte, aufgeteilte Archive, symbolische Links und andere
+Spezialdateien werden zurückgewiesen. Selbstentpackende Präfixe werden nicht
+unterstützt. Der Writer erzeugt ein gewöhnliches ZIP mit UTF-8-Namen,
+Deflate-Kompression und ohne ZIP64, da alle Ausgabegrößen unter dessen Schwelle
+liegen. Zeitstempel, Dateirechte und ZIP-Kommentare sind keine
+MultiDocument-Metadaten und werden nicht unverändert erhalten.
+
+`ArchiveStore::load` prüft zunächst Eintragsnamen, Typen und deklarierte Größen,
+danach Manifest, tatsächliche Payloadgrößen und CRCs aller Einträge. Gelesen wird
+in begrenzten Blöcken; überlange Daten werden nicht still gekürzt. Erst der
+vollständig gültige Kandidat ersetzt den übergebenen Bestand.
+`MultiDocument::fromManifest` stellt dafür Metadaten und Bytes ebenfalls
+transaktional zusammen.
+
+`save` schreibt einen konsistenten Wert-Snapshot einschließlich aller
+Objektbytes und des Manifests. QuaZip schließt und prüft das ZIP vor dem
+expliziten atomaren Commit. Die Standardimplementierung des austauschbaren
+`AtomicOutput`-Vertrags verwendet `QSaveFile` mit ausgeschaltetem direktem
+Schreib-Fallback. `exportObject` schreibt die Bytes des gewählten Objekts ebenso
+atomar. Fehler und optionale Abbruchprüfungen erhalten bestehende Ziele;
+fehlgeschlagene neue Dateien bleiben nicht als Teilarchive zurück.
+
+Der Adapter ist synchron und kennt weder den aktuellen Archivpfad noch einen
+Clean-/Dirty-Marker oder Text-Undo. Speichern unter ist ein Aufruf mit anderem
+Zielpfad. Die spätere Sitzung-/UI-Schicht darf Pfad und Speicherstatus erst nach
+Erfolg aktualisieren und muss zuvor den autoritativen Textstand bereitstellen.
+Speichern und Export mutieren das übergebene Modell nicht. Das Öffnen führt keine
+Inhalte, Includes, Makros oder Evaluatoren aus; Quell-/Buildfehler entstehen erst
+bei der späteren Komposition.
 
 ## Kanonische Objektpfade
 
@@ -118,6 +160,7 @@ Es gibt keine stille Kürzung.
 | --- | --- |
 | Manifest als UTF-8-Bytes, inklusive übergebenem JSON-Whitespace | 1 MiB |
 | Objektanzahl | 4096 |
+| Optionale explizite ZIP-Elternverzeichnisse | 4096 |
 | Einzelner Pfad oder übergebener Referenzpfad als UTF-8 | 1024 Bytes |
 | Daten eines einzelnen Objekts | 64 MiB |
 | Summe aller Objektdaten | 256 MiB |
@@ -135,9 +178,9 @@ den bestehenden Bestand bei Fehlern unverändert. Das Wertmodell liefert nur
 konstante Objektzugriffe. Objektzeiger gelten bis zur nächsten Mutation;
 langfristige Zuordnungen verwenden IDs.
 
-## Bewusst noch nicht Bestandteil von M01
+## Noch nicht Bestandteil von M01–M02
 
-Archiv-I/O, Inhalte laden, Dateiaktions-Undo, Clean-/Dirty-Verwaltung,
+Dateiaktions-Undo, Clean-/Dirty-Verwaltung,
 QTextDocument-Sitzungen, neue Fenster-Actions und Views bleiben ihren folgenden
-Etappen vorbehalten. Vorhandene Dateiinhalte werden durch M01 nicht geöffnet
-oder verändert.
+Etappen vorbehalten. Die neue Archivbibliothek ist noch nicht an die bestehende
+Editoroberfläche angeschlossen.

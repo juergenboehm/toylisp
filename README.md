@@ -10,11 +10,13 @@ Linux build instructions, is available in [toylisp.md](toylisp.md).
 The ZIP-based MultiDocument editor is specified in German under
 [docs/multidocument/](docs/multidocument/README.md), with a staged
 [implementation plan](docs/multidocument/implementation-plan.md) and
-[test plan](docs/multidocument/test-plan.md). M01 is implemented: a QtCore-only
+[test plan](docs/multidocument/test-plan.md). M01 and M02 are implemented: a QtCore-only
 model, version-1 manifest validation, canonical internal paths and focused tests.
+The separate archive library loads complete validated ZIP candidates, saves the
+whole model atomically and exports individual objects without changing the model.
 The [format contract](docs/multidocument/format-v1.md) and
 [dependency setup](docs/multidocument/dependencies.md) describe the foundation.
-ZIP I/O, MultiDocument editing and views remain planned.
+MultiDocument file actions, editor integration and views remain planned.
 
 ## Current capabilities
 
@@ -577,6 +579,15 @@ It covers M01/F01–F03: initial objects, stable IDs, selection/rename invariant
 transactional manifest parsing and model changes, format/type/selection errors,
 Unicode paths, relative resolution, file/directory collisions and size limits.
 Its QuaZip smoke check verifies the discovered Qt5 dependency without archive I/O.
+The separate `toylisp_multidocument_archive_tests` covers M02/A01–A06:
+byte-exact mixed-object roundtrips, transactional loads, malformed archives,
+CRC checks and limits, cancellation, save-as/export, and injected open, write,
+ZIP-finalization and commit failures. It uses real `QSaveFile` staging, including
+preservation of existing files and absence of partial new files. If Python 3
+is found, its standard-library ZIP reader independently verifies the output and
+writes an interoperability fixture with directory records and ZIP64 headers.
+Both suites run without QtGui/Widgets. Dirty-state and editor-history integration
+will be tested with their later implementation stages.
 The format and remaining planned tests are documented under
 [docs/multidocument/](docs/multidocument/README.md).
 

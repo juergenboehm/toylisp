@@ -15,6 +15,12 @@ add_library(toylisp_multidocument
 target_include_directories(toylisp_multidocument PUBLIC src)
 target_link_libraries(toylisp_multidocument PUBLIC Qt5::Core)
 set_target_properties(toylisp_multidocument PROPERTIES AUTOMOC OFF AUTORCC OFF)
+add_library(toylisp_multidocument_archive
+        src/multidocument/atomicoutput.cpp
+        src/multidocument/archivestore.cpp)
+target_link_libraries(toylisp_multidocument_archive
+        PUBLIC toylisp_multidocument PRIVATE toylisp_zip)
+set_target_properties(toylisp_multidocument_archive PROPERTIES AUTOMOC OFF AUTORCC OFF)
 add_library(toylisp_core
         src/evaluators/evaluator.cpp
         src/evaluators/arith/arithmeticevaluator.cpp)
@@ -64,6 +70,14 @@ if (BUILD_TESTING)
     target_link_libraries(toylisp_multidocument_tests PRIVATE
             toylisp_multidocument toylisp_zip Qt5::Test)
     add_test(NAME toylisp_multidocument_tests COMMAND toylisp_multidocument_tests)
+    add_executable(toylisp_multidocument_archive_tests tests/multidocumentarchivetests.cpp)
+    target_link_libraries(toylisp_multidocument_archive_tests PRIVATE
+            toylisp_multidocument_archive toylisp_zip Qt5::Test)
+    if (Python3_Interpreter_FOUND)
+        target_compile_definitions(toylisp_multidocument_archive_tests PRIVATE
+                TOYLISP_ARCHIVE_TEST_PYTHON="${Python3_EXECUTABLE}")
+    endif ()
+    add_test(NAME toylisp_multidocument_archive_tests COMMAND toylisp_multidocument_archive_tests)
     add_executable(toylisp_tests tests/tests.cpp)
     target_link_libraries(toylisp_tests PRIVATE toylisp_ui Qt5::Test)
     add_test(NAME toylisp_tests COMMAND toylisp_tests)

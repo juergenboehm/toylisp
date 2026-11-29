@@ -1,7 +1,8 @@
 # MultiDocument: Testplan und Abnahme
 
-Stand: 29. November 2026. F01–F03 sind mit M01 implementiert und ausgeführt.
-Die weiteren Prüffälle bleiben ein Plan für die folgenden Etappen.
+Stand: 29. November 2026. F01–F03 sind mit M01, A01–A06 auf Archivebene mit M02
+implementiert und ausgeführt. Die Sitzung-/UI-Anteile und weiteren Prüffälle
+bleiben ein Plan für die folgenden Etappen.
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
@@ -17,7 +18,8 @@ Targetgruppen und aktueller Stand:
 
 | Gruppe | Inhalt |
 | --- | --- |
-| `toylisp_multidocument_tests` | M01 implementiert: Modell, Manifest, Pfade und Grenzen; Archiv/Dateiaktionshistorie folgen. |
+| `toylisp_multidocument_tests` | M01 implementiert: Modell, Manifest, Pfade und Grenzen; Dateiaktionshistorie folgt. |
+| `toylisp_multidocument_archive_tests` | M02 implementiert: ZIP-Roundtrip, transaktionales Laden, atomare Sicherung/Export, Fehler/Abbrüche und unabhängiger ZIP-Leser. |
 | `toylisp_multidocument_render_tests` | Geplant: Sprachkontexte, Includes, Ressourcen, CSS, Verse und Build-Verträge |
 | `toylisp_multidocument_ui_tests` | Geplant: gemischte Tabs, Subeditoren, Medien, Navigation und lokale Zustände |
 
@@ -58,6 +60,28 @@ zusätzlich geprüft.
 
 ### Archive und Erhaltung vorhandener Dateien — MD-03, MD-04
 
+**M02-Nachweis:** `tests/multidocumentarchivetests.h/.cpp` enthält 49 bestandene
+Qt-Testprüfungen. Die Suite benötigt nur QCoreApplication, QuaZip und Qt Test.
+Gemischte Objektbestände, leere Dateien und reine Manifestarchive,
+1024-Byte-Pfade und ein 64-MiB-Objekt überleben den Roundtrip.
+Unicode, Leerzeichen, URL-Sonderzeichen, IDs, Objektfolge, Auswahlen und
+CRLF-Bytes bleiben erhalten. Defekte CRCs, fehlende/zusätzliche Dateien,
+doppelte/ungültige Pfade, Spezialdateien und Grenzüberschreitungen werden
+zurückgewiesen, ohne das Zielmodell zu verändern.
+
+Fehler bei Öffnen, Schreiben, ZIP-Abschluss und Commit werden injiziert;
+Nullschreibvorgänge und Abbrüche sind enthalten. Echte QSaveFile-Stagingdateien
+prüfen den Erhalt bestehender Ziele und das Ausbleiben partieller neuer Dateien.
+Speichern unter, Export aktueller Modellbytes und konsistente Wert-Snapshots
+werden separat geprüft. `zipinterop.py` vergleicht alle geschriebenen Bytes mit
+Python-stdlib zipfile und erzeugt ein rücklesbares ZIP mit anderer Reihenfolge,
+expliziten Elternverzeichnissen und ZIP64-Headern. Python war verfügbar; der
+Test lief ohne Skip.
+
+Archivpfad, Dirty-Marker, Text-Undo und UI-Dialoge existieren erst in späteren
+Sitzung-/UI-Schichten. Ihre Aspekte von A02–A05 werden dort zusätzlich geprüft;
+M02 behauptet dafür noch keinen Integrationsnachweis.
+
 | ID | Prüffall |
 | --- | --- |
 | A01 | Roundtrip mit UTF-8-Text, CRLF-Text, HTML, CSS, PNG, Audio und unbekannten Binärdaten. Inhalte, relevante Metadaten, Pfade und Auswahlen bleiben erhalten; unbearbeitete Binärdaten bytegenau. |
@@ -70,8 +94,9 @@ zusätzlich geprüft.
 Schreibfehler werden über einen testbaren I/O-Vertrag erzeugt, nicht allein über
 chmod-Annahmen, die unter anderen Benutzerrechten unzuverlässig sind.
 Die in M01 festgelegten [Größenlimits](format-v1.md) werden an den Grenzen
-geprüft; keine unbemerkte Inhaltskürzung. Ihre Durchsetzung beim tatsächlichen
-Archivlesen folgt in M02.
+geprüft; keine unbemerkte Inhaltskürzung. M02 prüft zusätzlich beim tatsächlichen
+Archivlesen die Manifest-, Einzel-/Gesamtbyte-, Pfad-, Objekt- und
+Verzeichniseintragsgrenzen.
 
 ### Dateiaktionshistorie und Speicherstatus — MD-04, MD-14
 
@@ -195,7 +220,11 @@ Es gibt keine Timing-Pass/Fail-Schwellen für normale Maschinenlast.
 
 ## 3. Fixtures
 
-Geplanter Ort: `tests/fixtures/multidocument/`.
+Ort: `tests/fixtures/multidocument/`. Seit M02 sind dort der unabhängige
+ZIP-Interop-Helfer und seine Herkunfts-/Zweckangaben vorhanden. Archivdaten werden
+in temporären Verzeichnissen erzeugt, einschließlich gültiger, fehlender,
+beschädigter und zukünftiger Manifeste sowie Größen-/Pfadgrenzfällen.
+Folgende Inhaltsfixtures bleiben geplant:
 
 - Kleine gemischte Textdatei mit Prosa, Devanagari, zwei Verszeilen,
   explizitem Markdown, literalen Tags und einem vorhandenen Auswertungsblock.
@@ -206,8 +235,6 @@ Geplanter Ort: `tests/fixtures/multidocument/`.
   Providerkontakte zur Fixture-Erzeugung.
 - Zwei kleine Bilder mit deutlich unterschiedlichem Inhalt, Audio-/Binärbytes
   und CSS mit klar prüfbaren Formateigenschaften.
-- Archivfälle mit gültigem, fehlendem, beschädigtem und zukünftigem Manifest.
-  Große/defekte Archive möglichst aus kleinen kontrollierten Testdaten erzeugen.
 
 Die beiden privaten Anschauungsdateien aus der Spezifikation sind keine
 Testabhängigkeiten. Falls eine manuelle Sichtprüfung mit ihnen erfolgt, werden
@@ -216,7 +243,7 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01 hat sein Testtarget in CTest registriert;
+Diese Kommandos existieren bereits. M01 und M02 haben ihre Testtargets in CTest registriert;
 weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
@@ -254,5 +281,5 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Der M01-Abschluss ist im [Umsetzungsplan](implementation-plan.md) protokolliert.
-Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.
+Die Abschlüsse von M01 und M02 sind im [Umsetzungsplan](implementation-plan.md)
+protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

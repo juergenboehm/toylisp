@@ -128,6 +128,41 @@ bool MultiDocument::addObject(
     return true;
 }
 
+bool MultiDocument::fromManifest(
+    const Manifest &manifest,
+    const QHash<QString, QByteArray> &dataByPath,
+    MultiDocument &document,
+    QString &error)
+{
+    QByteArray json;
+    if (!manifest.toJson(json, error))
+        return false;
+    if (dataByPath.size() != manifest.objects.size()) {
+        error = QStringLiteral("Object data does not match the manifest.");
+        return false;
+    }
+
+    MultiDocument candidate;
+    candidate.documentId = manifest.documentId;
+    candidate.mainId = manifest.mainObjectId;
+    candidate.styleSheetId = manifest.styleSheetObjectId;
+    candidate.documentObjects.clear();
+    candidate.documentObjects.reserve(manifest.objects.size());
+    for (const auto &metadata : manifest.objects) {
+        const auto data = dataByPath.constFind(metadata.path);
+        if (data == dataByPath.constEnd()) {
+            error = QStringLiteral("Missing object data: %1.").arg(metadata.path);
+            return false;
+        }
+        candidate.documentObjects.append(DocumentObject{metadata, data.value()});
+    }
+    if (!candidate.validate(error))
+        return false;
+
+    document = std::move(candidate);
+    return true;
+}
+
 bool MultiDocument::renameObject(const QString &objectId, const QString &path, QString &error)
 {
     auto candidate = *this;

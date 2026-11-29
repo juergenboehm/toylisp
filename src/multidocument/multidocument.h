@@ -1,6 +1,7 @@
 #pragma once
 
 #include "manifest.h"
+#include <QHash>
 
 namespace multidocument {
 
@@ -27,6 +28,13 @@ public:
     Manifest manifest() const;
 
     bool validate(QString &error) const;
+
+    // Restores a complete candidate; output and inputs remain unchanged on failure.
+    static bool fromManifest(
+        const Manifest &manifest,
+        const QHash<QString, QByteArray> &dataByPath,
+        MultiDocument &document,
+        QString &error);
 
     bool addObject(
         const QString &path,

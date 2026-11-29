@@ -1,7 +1,7 @@
 # MultiDocument: Spezifikation der ersten Ausbaustufe
 
-Stand: 29. November 2026. Status: M01 als technische Grundlage implementiert;
-die Benutzeroberfläche und die folgenden Etappen sind noch geplant.
+Stand: 29. November 2026. Status: M01–M02 als Modell- und Archivgrundlage implementiert;
+die Benutzeroberfläche und M03–M14 sind noch geplant.
 
 - [Umsetzungsplan mit einzeln abschließbaren Etappen](implementation-plan.md)
 - [Testplan und Abnahmekriterien](test-plan.md)

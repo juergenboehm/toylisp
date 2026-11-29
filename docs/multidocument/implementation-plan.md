@@ -1,6 +1,6 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01 ist abgeschlossen; M02 bis M14 sind offen.
+Stand: 29. November 2026. M01–M02 sind abgeschlossen; M03 bis M14 sind offen.
 Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
@@ -22,8 +22,8 @@ bereits ausgeführten Nachweise.
 ## Vorgeschlagene technische Aufteilung
 
 Die Aufteilung beschreibt den technischen Zielzustand. Modell, Manifest und
-Pfade unter `src/multidocument/` sind mit M01 vorhanden; Archivadapter,
-Objektsitzungen, Composer und neue UI-Komponenten sind weiterhin vorgeschlagen:
+Pfade unter `src/multidocument/` sind mit M01 vorhanden, der Archivadapter mit
+M02. Objektsitzungen, Composer und neue UI-Komponenten sind weiterhin vorgeschlagen:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
 | --- | --- | --- |
@@ -133,8 +133,8 @@ serialisierbare Metadaten können validiert werden.
   Separater Qt-freier Sanskrit-Build und CTest: 1/1 bestanden.
 - Clang-Format-Prüfung und `git diff --check` erfolgreich.
 
-Archiv-Roundtrip, Dateiaktionshistorien, Subeditoren und Views sind damit noch
-nicht implementiert. Als Nächstes folgt M02.
+Zum Abschluss von M01 waren Archiv-Roundtrip, Dateiaktionshistorien, Subeditoren
+und Views noch offen. Der Archivteil wird in M02 ergänzt.
 
 ### M02 — Archiv-Roundtrip und atomare Sicherung
 
@@ -150,6 +150,39 @@ Roundtrip. Abgebrochene/fehlgeschlagene Operationen verändern weder bisherige
 Dateien noch den aktiven Bestand. ZIP ohne Manifest wird erklärt zurückgewiesen.
 
 **Tests:** A01–A06.
+
+**Abgeschlossen am 29. November 2026:**
+
+- Separates QtCore-only-Target `toylisp_multidocument_archive` mit `ArchiveStore`,
+  ohne Widgets oder bestehende UI-/Evaluatorabhängigkeiten.
+- Vollständige Kandidatenprüfung vor Bestandsübernahme: ZIP-Struktur,
+  UTF-8-/Pfadregeln, Eintragsarten, Größenlimits, Manifestabgleich und CRCs.
+  Eintragspositionen umgehen QuaZips kürzere Grenze bei der Namenssuche;
+  die vereinbarten 1024 Pfadbytes funktionieren auch beim Lesen.
+- Atomare Sicherung eines vollständigen Wert-Snapshots und atomarer
+  Einzelobjektexport über den austauschbaren `AtomicOutput`-Vertrag.
+  QuaZip darf das QSaveFile nicht selbst committen; ZIP-Abschluss wird geprüft,
+  bevor der explizite Commit erfolgt. Kein direkter Schreib-Fallback.
+- `MultiDocument::fromManifest` übernimmt Metadaten und Payloads transaktional.
+  Unbekannte Binärdaten und Zeilenenden bleiben bytegenau erhalten.
+  Fehler und Abbrüche lassen bestehende Ziele unverändert und erzeugen keine
+  unvollständige neue Zieldatei.
+- A01–A06 auf Archivebene in `toylisp_multidocument_archive_tests` umgesetzt:
+  49 bestandene Qt-Testprüfungen, einschließlich injizierter
+  Öffnungs-/Schreib-/ZIP-Abschluss-/Commitfehler. Unabhängiger Python-ZIP-Leser
+  und Rückweg mit ZIP64-Headern und optionalen Verzeichniseinträgen bestanden.
+- Vollständiger Build in `build` und `cmake-build-debug` mit Qt 5.15.13 und
+  QuaZip 1.7.2 erfolgreich. Vollständiges CTest in `build`: 10/10 bestanden,
+  wegen Socket-/Dateibeschränkungen außerhalb der Sandbox.
+  Separater Qt-freier Sanskrit-Build und CTest: 1/1 bestanden.
+- Clang-Format-Prüfung und `git diff --check` erfolgreich.
+
+Der Adapter ist synchron und speichert keinen aktuellen Archivpfad oder
+Clean-/Dirty-Zustand. Speichern unter verwendet einen anderen Zielpfad; Erfolg
+und Fehler sind auf dieser Ebene getestet. Pfadwechsel, Textsitzungen,
+Undo-Historien und Speicherstatus werden mit M03–M05 integriert und dann für
+A02–A05 zusätzlich auf Sitzung-/UI-Ebene geprüft. M02 führt keine neuen
+Bedienelemente ein; als Nächstes folgt M03.
 
 ### M03 — Dateiaktionen und gemeinsame Strukturhistorie
 
@@ -351,5 +384,5 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Der obige M01-Nachweis ist der aktuelle Abschlussstand. M02 bis M14 bleiben
+Die obigen M01-/M02-Nachweise sind der aktuelle Abschlussstand. M03 bis M14 bleiben
 geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.

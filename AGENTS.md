@@ -29,8 +29,9 @@ editor remains planned.
 - `src/evaluators/sanskrit/` contains ToyLisp's word and verse evaluator adapters.
 - `src/processes/` contains the reusable QtCore JSON-line child process channel.
 - `src/multidocument/` contains the implemented M01 QtCore-only value model,
-  version-1 manifest validation, canonical internal paths and limits.
-  Archive I/O and editor/view integration remain planned.
+  version-1 manifest validation, canonical internal paths and limits, plus the
+  separate M02 archive library for transactional ZIP loading, atomic saving and
+  single-object export. File actions and editor/view integration remain planned.
 - `cmake/QuaZip.cmake` discovers QuaZip for Qt5 and exposes the
   `toylisp_zip` dependency target without network fallback.
 - `src/evaluators/test/` contains the development evaluator for local transliteration.
@@ -42,7 +43,7 @@ editor remains planned.
 - `toylisp.md`: short German guide for Sanskrit students, with Python macros and Linux setup.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
-  contract/schema and dependency setup. M01 is implemented; later stages remain planned.
+  contract/schema and dependency setup. M01–M02 are implemented; later stages remain planned.
 
 Update README.md and this file with each relevant change in project progress,
 layout, commands or capabilities. Clearly distinguish implemented and planned work.
@@ -130,8 +131,9 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
-implementation and test plans beside it. M01 is implemented and tested in
-`toylisp_multidocument_tests`; later stages are still planned. Consult these
+implementation and test plans beside it. M01–M02 are implemented and tested in
+`toylisp_multidocument_tests` and `toylisp_multidocument_archive_tests`;
+later stages are still planned. Consult these
 documents when that work is requested; documentation alone does not authorize
 starting implementation.
 Keep implemented and planned capabilities distinct. The agreed scope preserves
@@ -143,7 +145,19 @@ The extension assumes the available Qt 5.15.13 kit and native Qt Markdown;
 no Qt 5.12 compatibility layer or additional Markdown parser is required.
 The root CMake requirements now enforce that Qt minimum. Keep the model and
 manifest QtCore-only, with no dependency on widgets or on the existing
-`toylisp_core`. The archive implementation will use `toylisp_zip` in M02.
+`toylisp_core`. The separate `toylisp_multidocument_archive` uses `toylisp_zip`
+privately. Never let QuaZip auto-close/commit its QSaveFile device: set
+`setAutoClose(false)`, check ZIP finalization and only then commit the atomic
+output. Keep direct-write fallback disabled. Archive loads validate a complete
+candidate before replacing the model; they never extract paths to disk or
+execute document content. Preserve all object bytes, including opaque binary objects.
+Unlisted files are errors, not silently discarded. Parent directory records
+are allowed within limits; unrepresented empty directories are rejected.
+Use the injectable `AtomicOutput` contract for failure tests, not chmod assumptions.
+ArchiveStore is synchronous and stateless: save/export use value snapshots;
+later callers manage the archive path and clean markers and may update them only
+after successful saves. Text-session synchronization and UI dialogs belong to
+those later layers as well.
 Follow `docs/multidocument/format-v1.md` and the schema for IDs, reserved paths,
 selection types and limits. Failed parsing/mutations must preserve prior state.
 Existing simple-tab zoom/wrap defaults remain unchanged; persistence described
