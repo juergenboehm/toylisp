@@ -16,6 +16,7 @@ class QToolBar;
 class Editor;
 class EvaluatorRegistry;
 class ObjectView;
+class OverallView;
 
 class MultiDocumentEditor : public QWidget
 {
@@ -45,6 +46,10 @@ public:
 
     void showFiles();
 
+    void showOverallView();
+
+    void refreshOverallView();
+
     QString selectedObjectId() const;
 
 signals:
@@ -58,6 +63,8 @@ signals:
 
 private:
     void refreshContents();
+
+    OverallView *ensureOverallView();
 
     void updateFileRows();
 
@@ -114,6 +121,8 @@ private:
     QStackedWidget *pages;
     QWidget *filePage;
     QLabel *summary;
+    OverallView *overallView = nullptr;
+    QAction *overallAction;
     QAction *filesAction;
     QAction *openAction;
     QAction *exportAction;

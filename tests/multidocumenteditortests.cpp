@@ -936,7 +936,7 @@ void MultiDocumentEditorTests::contextMenuAndScreenshots()
     QTest::mouseClick(extension, Qt::LeftButton);
     QVERIFY(reachable);
     QVERIFY(window.grab().save("toylisp-multidocument-editor-narrow-screenshot.png"));
-    QVERIFY(!action(*md, "multiDocumentOverallViewAction")->isEnabled());
+    QVERIFY(action(*md, "multiDocumentOverallViewAction")->isEnabled());
 }
 
 QTEST_MAIN(MultiDocumentEditorTests)

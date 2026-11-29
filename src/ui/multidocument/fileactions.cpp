@@ -1,4 +1,5 @@
 #include "multidocumenteditor.h"
+#include "overallview.h"
 
 #include "multidocument/documentlimits.h"
 #include "ui/editor.h"
@@ -15,6 +16,7 @@
 #include <QMessageBox>
 #include <QMimeDatabase>
 #include <QPushButton>
+#include <QStackedWidget>
 #include <QStyle>
 #include <QToolBar>
 
@@ -81,14 +83,21 @@ void MultiDocumentEditor::createActions(QToolBar &toolbar)
     redoAction->setObjectName("multiDocumentRedoFileAction");
     connect(redoAction, &QAction::triggered, this, &MultiDocumentEditor::redoFileAction);
     toolbar.addSeparator();
-    auto *overall = toolbar.addAction(tr("Overall view"));
-    overall->setObjectName("multiDocumentOverallViewAction");
-    overall->setEnabled(false);
-    overall->setToolTip(tr("The overall view is not available yet."));
+    overallAction = add(
+        tr("Overall view"),
+        "multiDocumentOverallViewAction",
+        QStyle::SP_FileDialogContentsView,
+        &MultiDocumentEditor::showOverallView);
+    overallAction->setCheckable(true);
+    add(tr("Refresh overall view"),
+        "multiDocumentRefreshViewAction",
+        QStyle::SP_BrowserReload,
+        &MultiDocumentEditor::refreshOverallView);
 }
 
 void MultiDocumentEditor::updateActions()
 {
+    overallAction->setChecked(overallView && pages->currentWidget() == overallView);
     const auto manifest = session.manifest();
     const auto id = selectedObjectId();
     bool present = false;

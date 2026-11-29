@@ -1,7 +1,7 @@
 # MultiDocument: gespeicherte Auswertungen und Versberichte
 
 Stand: 29. November 2026. M09 ist implementiert. Die Aufbereitung ist Teil des
-Qt-Dokumentkandidaten; die sichtbare Gesamtansicht folgt mit M10.
+Qt-Dokumentkandidaten; M10 veröffentlicht sie in der [sichtbaren Gesamtansicht](views.md).
 
 ## Vollständige gespeicherte Blöcke
 

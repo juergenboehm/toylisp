@@ -1,6 +1,6 @@
 # MultiDocument: Oberfläche und Subeditoren
 
-Stand: 29. November 2026. M05-Shell und M06-Subeditoren/Dateiverwaltung implementiert.
+Stand: 29. November 2026. Shell, Subeditoren/Dateiverwaltung und M10-Gesamtansicht implementiert.
 
 ## Ausprobieren
 
@@ -8,7 +8,7 @@ Stand: 29. November 2026. M05-Shell und M06-Subeditoren/Dateiverwaltung implemen
    das neue Symbol mit dem Dokumentenstapel neben dem bisherigen New-Button.
    Der bisherige New-Button beziehungsweise Ctrl+N öffnet weiter einen Texttab.
 2. Der neue Tab enthält `main.txt` und `style.css`. Seine eigene Bedienleiste
-   zeigt **Files**, die ausklappbare **Objects**-Auswahl und die noch deaktivierte
+   zeigt **Files**, die ausklappbare **Objects**-Auswahl und die
    **Overall view**. Die Dateiansicht zeigt Icon, Pfad, Typ, Rolle, Byteanzahl und
    Änderungsstern. Objektwahl und markierte Zeile beziehen sich auf dieselbe ID.
 3. `main.txt` oder `style.css` doppelklicken oder über die Objektauswahl öffnen.
@@ -42,14 +42,17 @@ Jobs aber endgültig ab. Speichern leert keine Historie. Export schreibt den
 aktuellen Objektstand atomar und markiert das Archiv nicht als gespeichert.
 Umbenennen schreibt keine Verweise in anderen Texten um.
 
-Die Gesamtansicht bleibt bis zu ihrer späteren Etappe deaktiviert. HTML wird hier
-als Quelltext bearbeitet. Wiederherstellung des Anzeigezustands nach Schließen
+**Overall view** öffnet seit M10 das komponierte Hauptdokument; **Refresh overall
+view** erzwingt einen Neubau ohne Seitenwechsel. Ungespeicherte Änderungen werden
+berücksichtigt, Fehler behalten den letzten guten Stand und erscheinen im Output.
+HTML-Objekte werden im Subeditor weiterhin als Quelltext bearbeitet.
+Wiederherstellung des Anzeigezustands nach Schließen
 ist noch nicht implementiert; beim erneuten Öffnen erscheint die Dateiansicht.
 M07 ergänzt den [Sprachkern](render.md) als einzeln testbare Kompositionsschicht.
 M08 ergänzt die [Include-/Ressourcenauflösung](resources.md) auf Bestandssnapshots.
 M09 ergänzt die [Darstellung gespeicherter Auswertungen](evaluations.md), ohne
 die vorhandenen Quelltexteditoren oder deren Auswertungsausgabe zu verändern.
-Die Gesamtansicht in der Oberfläche folgt weiterhin mit M10.
+M10 verbindet dies mit der [sichtbaren Gesamtansicht und Aktualisierung](views.md).
 
 ## Öffnen und Fehler
 

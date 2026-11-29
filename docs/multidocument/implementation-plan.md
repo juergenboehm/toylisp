@@ -1,6 +1,6 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M09 sind abgeschlossen; M10 bis M14 sind offen.
+Stand: 29. November 2026. M01–M10 sind abgeschlossen; M11 bis M14 sind offen.
 Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
@@ -29,7 +29,8 @@ M05 ergänzt die MultiDocument-Shell mit Dateiansicht und Archiv-I/O;
 M06 ergänzt Subeditoren, vollständige Dateiverwaltung und Bildbetrachter.
 M07 ergänzt den Einzelquellen-Sprachkern und abgetrennte Qt-Kandidaten.
 M08 ergänzt Include-/Paketressourcenauflösung, M09 gespeicherte Auswertungen und
-Sanskrit-Verse-Darstellung. Die weiteren View-Schritte bleiben vorgeschlagen:
+Sanskrit-Verse-Darstellung. M10 ergänzt Gesamtansicht und Aktualisierungszyklus.
+Die folgende Aufteilung berücksichtigt auch noch geplante Schritte:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
 | --- | --- | --- |
@@ -419,7 +420,7 @@ korrekt; Undo belebt keine alten Jobs.
   Native Desktopdialoge und Windows sind nicht manuell verifiziert.
 - `git diff --check` ohne Befund.
 
-Die Gesamtansicht bleibt deaktiviert. Quelltextkomposition/Markdown beginnt mit
+Zum Abschluss von M06 blieb die Gesamtansicht deaktiviert. Quelltextkomposition/Markdown beginnt mit
 M07, Includes mit M08, persistierter Darstellungsstand mit M13. M06 verändert
 weder ZIP-Format noch bestehende einfache Texttab-Defaults. Anleitung: [Oberfläche](shell.md).
 
@@ -487,7 +488,7 @@ Gültige Includes werden syntaktisch erkannt, ihre Komposition meldet bis M08
 einen erklärten Fehler. Paketressourcen, relative CSS-Ressourcen und harte
 Existenzprüfung folgen mit M08. Viewer-Wiederverwendung, Veröffentlichung und
 Aktualisierung (übrige Anteile von R01/R02 usw.) bleiben M10 vorbehalten.
-Die Toolbar-Gesamtansicht bleibt deaktiviert. Details: [Sprachkern](render.md).
+Zum Abschluss von M07 blieb die Toolbar-Gesamtansicht deaktiviert. Details: [Sprachkern](render.md).
 
 ### M08 — Includes und paketinterne Ressourcen
 
@@ -631,6 +632,49 @@ weitergereicht.
 
 **Tests:** R01–R05, C01–C03.
 
+**Abgeschlossen am 29. November 2026:**
+
+- Lazy angelegter OverallView mit einem wiederverwendeten QTextBrowser in der
+  lokalen Shell. Overall view ist aktiv; Refresh overall view baut sofort,
+  auch ohne Seitenwechsel aus einem Subeditor oder der Dateiansicht heraus.
+- Aktuelle Sitzungssnapshots einschließlich ungespeicherter Quellen/CSS/Bilder.
+  Keine Bearbeitung des Quell-QTextDocument und keine Evaluator-/Makroaufträge.
+  Sichtbare Änderungen werden mit 150-ms-Single-Shot gebündelt, verborgene
+  Seiten/äußere Tabs warten bis zum Anzeigen. Speichern und Anzeigeänderungen
+  sind keine neuen Kompositionsrevisionen.
+- Synchrone Ableitung im UI-Thread ohne Ereignisschleife/Worker; vor
+  Veröffentlichung erneute Revisionsprüfung. Überholte Erfolge und Fehler
+  werden verworfen. Nur erfolgreiche aktuelle Paketkandidaten werden angehängt.
+- Letztes gutes Ergebnis bleibt bei Fehlern sichtbar, erster Fehler lässt den
+  Browser leer. Statuszeile kennzeichnet den veralteten/fehlgeschlagenen Stand;
+  Output nennt Archiv und Ursprung. Ein erfolgreicher Folgebuild räumt den
+  Fehlerstatus auf. Es gibt keine automatische Fehler-Neuversuchsschleife.
+- Gültige Auswahl, Zoom und Leseposition bleiben bei gleichem Ziel möglichst
+  erhalten. Refresh setzt keinen Fokus. Browser wird vor Freigabe des alten
+  Dokuments abgehängt; Laden eines neuen Archivs verwirft die alte Ableitung.
+- Normale CSS-Auflösung ohne Konfliktvalidator. Ignoriertes CSS ist kein harter
+  Fehler. Qt 5 bietet hier keinen dokumentbezogenen CSS-Warnungskanal; ein
+  globaler Message-Handler und vollständige Warnungsweiterleitung wurden nicht
+  eingeführt. Eigene Kompositionsfehler laufen über die vorhandene Output-Verbindung.
+
+**Ausgeführte Prüfung:**
+
+- Neue `toylisp_multidocument_view_tests`: 18 bestanden, keine Skips. R01–R05,
+  GUI-Anteile C01–C03 sowie E04 mit gezählten verzögerten Evaluator-/Makrojobs,
+  Quellen-/Historienerhaltung, CSS-/Ressourcen-Undo, Main-Wechsel und Laden.
+- Vollständige Builds in `build` und `cmake-build-debug` erfolgreich;
+  vollständiges CTest in `build`: 18/18 bestanden. Der Lauf erfolgt außerhalb
+  der Sandbox wegen vorhandener Socket-/Datei-/Einstellungstests.
+- Qt-freies Sanskrit separat konfiguriert/gebaut und 1/1 CTest bestanden.
+- `build/toylisp-multidocument-view-screenshot.png` und die schmale Variante
+  erzeugt und gesichtet. Echte Anwendung im Offscreen-Backend; native Desktop-
+  und Windows-Abnahme nicht behauptet.
+- `git diff --check` ohne Befund. Bedienung, Grenzen und technische Lebensdauer:
+  [Gesamtansicht](views.md).
+
+Linknavigation bleibt bis M12 deaktiviert; lokale Wiederherstellung nach
+Schließen bleibt M13. M10 verändert weder ZIP-Format noch Quelltextausgabe.
+
 ### M11 — Bildansicht und Verwaltung sonstiger Ressourcen
 
 **Voraussetzung:** M10.
@@ -703,5 +747,5 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01–M09-Nachweise sind der aktuelle Abschlussstand. M10 bis M14 bleiben
+Die obigen M01–M10-Nachweise sind der aktuelle Abschlussstand. M11 bis M14 bleiben
 geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.

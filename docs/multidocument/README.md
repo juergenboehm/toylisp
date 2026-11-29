@@ -1,8 +1,8 @@
 # MultiDocument: Spezifikation der ersten Ausbaustufe
 
-Stand: 29. November 2026. Status: M01–M09 einschließlich Subeditoren,
-Dateiverwaltung, Sprachkern, Paketressourcen und gespeicherter Versdarstellung implementiert.
-Sichtbare Gesamtansicht und die Etappen M10–M14 sind noch geplant.
+Stand: 29. November 2026. Status: M01–M10 einschließlich Subeditoren,
+Dateiverwaltung, Sprachkern, Paketressourcen, Versdarstellung und Gesamtansicht implementiert.
+Die Etappen M11–M14 sind noch geplant.
 
 - [Umsetzungsplan mit einzeln abschließbaren Etappen](implementation-plan.md)
 - [Testplan und Abnahmekriterien](test-plan.md)
@@ -10,6 +10,7 @@ Sichtbare Gesamtansicht und die Etappen M10–M14 sind noch geplant.
 - [Implementierter Sitzungs- und Dateiaktionsvertrag](sessions.md)
 - [Implementierter Vertrag für äußere Dokumenttabs](tabs.md)
 - [Sichtbare MultiDocument-Shell und Ausprobieren](shell.md)
+- [Gesamtansicht, Aktualisierung und Fehlerzustände](views.md)
 - [Build-Abhängigkeiten und lokale Einrichtung](dependencies.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
@@ -272,7 +273,7 @@ Qt entscheidet über nicht unterstütztes oder fehlerhaftes gewöhnliches HTML.
 
 Der [Sprachkern](render.md) ist als abgetrennter Qt-Dokumentkandidat testbar.
 M08 implementiert die [Include- und Ressourcenauflösung](resources.md) aus
-Bestandssnapshots. Die GUI-Veröffentlichung folgt mit M10.
+Bestandssnapshots. M10 veröffentlicht sie in der [Gesamtansicht](views.md).
 
 ```html
 <include href="kapitel/einleitung.txt">
@@ -307,7 +308,7 @@ Webseiten können ausdrücklich über Links geöffnet werden.
 
 M09 implementiert die [Aufbereitung gespeicherter Auswertungen](evaluations.md)
 im Dokumentkandidaten. Auch Versberichte aus Auswahlmakros ohne Steuerzeilen
-werden mit klarer Abschnittsgrenze erkannt. Die GUI-Anbindung folgt mit M10.
+werden mit klarer Abschnittsgrenze erkannt. M10 bindet dies an die Gesamtansicht an.
 
 Der Gesamt-View zeigt Eingabetext und vorhandenes Ergebnis eines erkannten
 Auswertungsblocks. Steuerzeilen `>>`, `==...` und `##` werden dabei verborgen.

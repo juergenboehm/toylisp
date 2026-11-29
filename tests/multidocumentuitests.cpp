@@ -284,7 +284,7 @@ void MultiDocumentUiTests::newShellAndScreenshot()
     files->setCurrentItem(files->topLevelItem(0));
     QCOMPARE(objects->currentIndex(), 0);
     editor->showFiles();
-    QVERIFY(!editor->findChild<QAction *>("multiDocumentOverallViewAction")->isEnabled());
+    QVERIFY(editor->findChild<QAction *>("multiDocumentOverallViewAction")->isEnabled());
     for (const auto *name :
          {"undoAction", "cutAction", "runMacroAction", "lineWrapAction", "normalSizeAction"})
         QVERIFY2(!action(window, name)->isEnabled(), name);

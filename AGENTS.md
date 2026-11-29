@@ -17,6 +17,7 @@ editor remains planned.
   with full source subeditors, an image viewer, file-list/toolbar/context-menu
   actions and separate file undo/redo. ObjectView ties each widget to its content
   incarnation; fileactions.cpp owns the local file dialogs and actions.
+  M10's OverallView owns the lazy QTextBrowser, refresh timer and last good candidate.
 - `src/macro/`: shared Python macro service, per-request jobs, bundled dispatcher
   and editable `macro_runtime.py`; `src/macro/python/` contains selectable macros,
   including Sanskrit lookup and verse. `src/macro/sanskrit_macros/` contains their
@@ -40,12 +41,12 @@ editor remains planned.
   single-object export. M03 adds the separate widget-independent QtGui session
   library with reversible file actions, retained text histories and shared
   saved-state comparison. M05 connects the session to the archive UI shell;
-  M06 binds source editors and file-management controls. Composed GUI views remain planned.
+  M06 binds source editors and file-management controls. M10 adds the composed GUI view.
 - `src/multidocument/render/` contains the M07 QtGui-only language parser/composer,
   source spans/diagnostics, CSS ordering and detached CandidateDocument. M08 adds
   PackageResolver, per-candidate PackageResources and reference/CSS lexing.
   M09 adds a stored-evaluation index and verse renderer, reusing locateBlock.
-  The visible overall view follows with M10.
+  M10 publishes candidates in the visible overall view.
 - `cmake/QuaZip.cmake` discovers QuaZip for Qt5 and exposes the
   `toylisp_zip` dependency target without network fallback.
 - `src/evaluators/test/` contains the development evaluator for local transliteration.
@@ -58,7 +59,7 @@ editor remains planned.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
   contract/schema, dependency setup and M03 session contract.
-  M01–M09 are implemented; later stages remain planned. The common tab contract
+  M01–M10 are implemented; later stages remain planned. The common tab contract
   is documented in `docs/multidocument/tabs.md`; the visible shell in `shell.md`.
 
 Update README.md and this file with each relevant change in project progress,
@@ -147,12 +148,12 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
-implementation and test plans beside it. M01–M09 are implemented and tested in
+implementation and test plans beside it. M01–M10 are implemented and tested in
 `toylisp_multidocument_tests`, `toylisp_multidocument_archive_tests` and
 `toylisp_multidocument_session_tests`, `toylisp_document_tab_tests` and
 `toylisp_multidocument_ui_tests`, `toylisp_multidocument_editor_tests` and
 `toylisp_multidocument_render_tests`, `toylisp_multidocument_resource_tests` and
-`toylisp_multidocument_evaluation_tests`;
+`toylisp_multidocument_evaluation_tests` and `toylisp_multidocument_view_tests`;
 later stages are still planned. Consult these
 documents when that work is requested; documentation alone does not authorize
 starting implementation.
@@ -243,7 +244,7 @@ QtSvg can read linked files outside QTextDocument; inspect SVG before dimension
 queries/decoding. Allow self-contained forms/local fragments/raster data images,
 reject linked SVG assets, DTD/XML-stylesheet references, nested SVG data and SVGZ.
 Keep ordinary HTML/CSS validation separate from these transport/decoder constraints.
-The visible error/stale/rebuild cycle and viewer publication remain M10 work.
+M10's OverallView owns the visible error/stale/rebuild cycle and publication.
 
 M09's stored-output contract is in `docs/multidocument/evaluations.md`. Reuse
 locateBlock through `toylisp_editor_blocks`; its additional source/end-marker
@@ -260,6 +261,20 @@ retain all emitted meaning text and existing lemma/form mapping; do not split
 meanings at semicolons, expand deduplicated rows, shorten further or infer data.
 Keep partial failures, notices and unparsed lines visible. Unknown payloads are
 literal text, not document commands. CSS defaults stay below user styles.
+
+M10's UI contract is in `docs/multidocument/views.md`. OverallView builds only
+immutable current session snapshots; never use a source QTextDocument as the
+browser document or regenerate from stored ZIP bytes. Retain one browser and
+the last good candidate/resources. Mark content revisions stale, debounce visible
+changes, defer hidden pages/tabs, and let explicit refresh build immediately
+without switching pages or stealing focus. Recheck the revision before publishing
+or reporting errors; discard obsolete successes and errors. Builds are synchronous
+on the GUI thread, without processing events or starting jobs. Failures retain
+the previous candidate and report archive/source details to Output. Preserve valid
+reading position/selection/zoom when the target stays the same. Detach documents
+before releasing candidates and destroy the view before the owning session.
+No global Qt message handler or CSS conflict validator is introduced. Automatic
+QTextBrowser link opening stays disabled until M12; local restore remains M13.
 
 MainWindow now registers DocumentTab QObject adapters owned by their outer tab
 widgets. Do not cast outer widgets to Editor or infer document state from a
@@ -295,7 +310,7 @@ Qt MIME/suffix information, copy bytes independently and resolve conflicts withi
 one atomic session action. Image pages decode with Qt and a 32-megapixel display
 limit; failure leaves the original bytes manageable/exportable. Audio and binary
 objects are only managed, with no playback or execution.
-The overall view is explicitly unavailable. Route UI reads and
+The overall view is available through the local toolbar. Route UI reads and
 whole-archive saves through the existing session, not a duplicate byte model.
 Cancel affected tab jobs before modal close/save-path prompts. App shutdown
 cancels all tabs and restarts/stops the shared macro worker before prompts.

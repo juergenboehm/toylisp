@@ -10,7 +10,7 @@ Linux build instructions, is available in [toylisp.md](toylisp.md).
 The ZIP-based MultiDocument editor is specified in German under
 [docs/multidocument/](docs/multidocument/README.md), with a staged
 [implementation plan](docs/multidocument/implementation-plan.md) and
-[test plan](docs/multidocument/test-plan.md). M01–M09 are implemented: a QtCore-only
+[test plan](docs/multidocument/test-plan.md). M01–M10 are implemented: a QtCore-only
 model, version-1 manifest validation, canonical internal paths and focused tests.
 The separate archive library loads complete validated ZIP candidates, saves the
 whole model atomically and exports individual objects without changing the model.
@@ -32,7 +32,7 @@ they share the existing evaluator environments and Python macro worker.
 M07 adds the separate QtGui [language composer](docs/multidocument/render.md):
 paragraphs, Devanagari classes, HTML, explicit Markdown and preserved verse lines,
 with source diagnostics, literal code regions and an isolated Qt candidate.
-This stage is tested in memory; the GUI overall view remains planned for M10.
+The composer is tested independently of the GUI.
 M08 adds [includes and package resources](docs/multidocument/resources.md), with
 source-relative URLs, include-cycle errors and reference checks. Images and CSS
 remain owned by each candidate after the snapshot/build ends. Missing resources
@@ -44,6 +44,11 @@ Stored Sanskrit verse reports get independently wrapping Padapāṭha/grammar pa
 and vertical MW/PWG tables, including reports returned by selection macros.
 This formats existing text without running evaluators, macros or provider requests.
 Source editors and their existing plain-text output remain unchanged.
+M10 connects the [overall view and refresh cycle](docs/multidocument/views.md)
+to the local toolbar. The QTextBrowser displays unsaved session contents, reuses
+its last successful result, coalesces visible changes and waits while hidden.
+Failed builds retain the last good view with a clear stale/error status and
+source diagnostics in Output. Explicit refresh preserves the active subeditor.
 
 ## Current capabilities
 
@@ -58,8 +63,10 @@ Source editors and their existing plain-text output remain unchanged.
   delete/replace and select the main document or stylesheet. Curved file undo/redo
   buttons have no shortcuts; Ctrl+Z remains text undo. Deleted/replaced editors
   retain their state for file undo, while cancelled jobs stay cancelled.
-  Audio and opaque bytes can be managed and exported; audio playback and the
-  composed overall view remain unavailable.
+  Audio and opaque bytes can be managed and exported; audio playback remains
+  unavailable. Overall view displays the main document with includes, CSS,
+  images and stored verse reports. Link navigation and saved display state
+  remain planned.
 - CRLF files retain CRLF when saved; new files use LF. Mixed endings in edited
   texts are normalized. Untouched MultiDocument objects retain their exact bytes.
 - Qt's Fusion widget style, with Segoe UI requested at 9 points for the application
@@ -661,13 +668,18 @@ independent resource lifetime, image pixels and file actions with undo. It check
 host-file blocking and self-contained SVG handling. Linked SVG assets, SVGZ and
 DTD-based SVGs are currently rejected by the package adapter. The rendered
 `build/toylisp-multidocument-resources.png` is an in-memory composition example;
-the overall-view button stays disabled until M10.
+the actual GUI view is covered separately by the M10 suite.
 `toylisp_multidocument_evaluation_tests` covers saved block boundaries, next-input
 limits, source offsets/line endings, literal code contexts, both verse formats,
 partial/unknown results, complete long meanings, bare reports and source/undo
 preservation. The offline C++ verse test also composes its actual output and
 checks that request counts, text, cursor and undo remain unchanged. The rendered
 `build/toylisp-multidocument-evaluation.png` shows a candidate, not a new GUI view.
+`toylisp_multidocument_view_tests` covers the real overall view, refresh/reuse,
+unsaved sources, hidden/debounced updates, stale/error recovery, revision checks,
+CSS/resource file undo, late editor results, reading position and focus. It emits
+`build/toylisp-multidocument-view-screenshot.png` and the corresponding narrow
+screenshot. Link navigation and restoring display state after close remain planned.
 
 CTest sets `QT_QPA_PLATFORM=offscreen`, so tests need no display server. Tests
 cover arithmetic, malformed input, transactional variables, shared sessions,

@@ -7,7 +7,8 @@ M05 ergänzt die reale Shell-Ebene von G01–G03/A01–A04. M06 ergänzt reale
 Subeditoren, Dateiverwaltung, Job-Lebensdauer und Medien. M07 ergänzt den
 Einzelquellen-Sprachkern und Qt-Kandidaten. M08 ergänzt Includes und
 Paketressourcen. M09 ergänzt gespeicherte Auswertungen und Sanskrit-Versberichte.
-GUI-Views, Navigation und die weiteren Prüffälle bleiben geplant.
+M10 ergänzt die reale Gesamtansicht und ihren Aktualisierungs-/Fehlerzyklus.
+Navigation und die weiteren Prüffälle bleiben geplant.
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
@@ -30,6 +31,7 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_render_tests` | M07 implementiert: Sprachkontexte, Absatzbildung, Markdown/HTML/lines, CSS, Quellzuordnung und reine Kandidatenerzeugung. Includes/Paketressourcen prüft die M08-Suite, Versberichte die M09-Suite. |
 | `toylisp_multidocument_resource_tests` | M08 implementiert: Includes, Pfade/URLs, Paketbilder/-CSS, Referenzfehler und getrennte Ressourcenlebensdauer. GUI-View-Verträge folgen. |
 | `toylisp_multidocument_evaluation_tests` | M09 implementiert: gespeicherte Blockgrenzen, literale Daten, C++-/Python-Versberichte, Fallbacks und echte Qt-Darstellung. |
+| `toylisp_multidocument_view_tests` | M10 implementiert: reale Gesamtansicht, Revisionen, Aktualisierung, Fehler/Reparatur, CSS/Ressourcen und Quellen-/Fokuserhaltung. |
 | `toylisp_multidocument_ui_tests` | M05-Shell implementiert: gemischte reale Tabs, Archiv-I/O, Objektliste, Dialoge und Dateierhaltung. |
 | `toylisp_multidocument_editor_tests` | M06 implementiert: reale Subeditoren, Dateiaktionen, Dialoge/Konflikte/Abbruch, Historien, Jobs, Bildbetrachter und Medienverwaltung. Navigation und persistierte lokale Zustände folgen. |
 
@@ -353,7 +355,7 @@ Qt-Testprüfungen ohne Skips mit QGuiApplication/offscreen:
   sichtbare Gesamtansicht oder Windows-Verifikation wird damit behauptet.
 
 I01–I05, Ressourcenherkunft von C02 und der Kandidatenanteil von R02 sind damit
-ausgeführt. Die sichtbare Veraltet-/Reparaturanzeige bleibt M10 vorbehalten.
+ausgeführt. Die sichtbare Veraltet-/Reparaturanzeige prüft die separate M10-Suite.
 
 | ID | Prüffall |
 | --- | --- |
@@ -389,7 +391,7 @@ Qt-Testprüfungen ohne Skips mit QGuiApplication/offscreen:
   komponiert zusätzlich ihre tatsächliche Ausgabe und prüft unveränderte Anzahl
   der Provideranfragen sowie Editorinhalt, Cursor und Undo (E04).
 - Kandidaten-Darstellungsprobe erzeugt und gesichtet. Die vorhandenen Block-,
-  Makro- und Sanskrit-Regressionen laufen weiter; GUI-Veröffentlichung folgt M10.
+  Makro- und Sanskrit-Regressionen laufen weiter; GUI-Veröffentlichung prüft die M10-Suite.
 
 | ID | Prüffall |
 | --- | --- |
@@ -407,6 +409,38 @@ Qt-Testprüfungen ohne Skips mit QGuiApplication/offscreen:
 | C03 | Unerwartetes Layout/ignorierte CSS-Angaben sind allein kein harter Buildfehler. Vorhandene Qt-Warnungen können angezeigt werden; es wird kein vollständiges Konfliktprotokoll erwartet. Die Weiterleitung erzeugt keine rekursive Logschleife. |
 
 ### Aktualisierung und Fehlerzustände — MD-11
+
+**M10-Nachweis:** `tests/multidocumentviewtests.h/.cpp` enthält 18 bestandene
+Qt-Testprüfungen ohne Skips, ausgeführt mit Qt 5.15.13/Fusion/offscreen:
+
+- R01: lazy angelegter wiederverwendeter Browser, aktueller ungespeicherter
+  Text/CSS/Include-/Bildstand und unveränderte Quellbytes, Revision, Dirty-Status,
+  Quelllayout, Auswahl und Text-/Dateihistorie. Expliziter Refresh verändert
+  auch einen zuvor gespeicherten sauberen Bestand nicht.
+- R02: erster Fehler mit leerem Browser und Fehler nach Erfolg mit demselben
+  erhaltenen Dokument; Statuszeile und Output mit Archiv, Pfad und Quellzeile.
+  Erfolgreiche Reparatur entfernt den Fehlerstatus. Fehlende Include-Bilder
+  melden ihren ursprünglichen Dateipfad.
+- R03: schnelle sichtbare Änderungen werden zu einem Build gebündelt;
+  versteckte Dateien-/Subeditorseiten und andere äußere Tabs warten bis zum
+  Anzeigen. Erneutes Anzeigen eines aktuellen Views verwendet ihn weiter.
+  Expliziter Refresh baut auch verborgen, ohne zum View umzuschalten.
+- R04: während eines Builds geänderte Revisionen verwerfen sowohl veraltete
+  Erfolge als auch veraltete Fehler. Verzögerte reguläre Evaluator-/Makro-
+  Ergebnisse erscheinen nach neuem Build; gezählte Fake-Aufträge bleiben bei
+  einem Aufruf, auch nach Refresh und Ergebnis-Undo.
+- R05: gleiches Ziel behält Auswahl, Leseposition und Zoom; Refresh und spätes
+  Ergebnis behalten den Fokus. Hauptdokumentwechsel und Laden setzen das Ziel
+  nachvollziehbar neu; fehlgeschlagenes Laden behält die bisherige Darstellung.
+- C01–C03: gleiche CSS-Regeln, Inline-Spezifität, ignorierte Eigenschaft ohne
+  harten Fehler, CSS-Text-Undo und CSS-Datei-Undo/Redo an tatsächlichen Qt-Formaten.
+  Relative Ressourcen und Kandidaten verschiedener Bestände bleiben getrennt.
+  Es gibt keinen dokumentbezogenen Qt-Warnungskanal oder globalen Message-Handler;
+  keine vollständige Warnungs-/CSS-Konfliktweiterleitung wird behauptet.
+
+Die Screenshot-Prüfung erzeugt die reale Gesamtansicht bei breitem und schmalem
+Fenster. Native Desktop-/Windows-Prüfung ist nicht enthalten. Details:
+[View-Vertrag](views.md). Navigation bleibt M12, persistierte Anzeige M13.
 
 | ID | Prüffall |
 | --- | --- |
@@ -478,7 +512,7 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01–M09 haben ihre Testtargets in CTest registriert;
+Diese Kommandos existieren bereits. M01–M10 haben ihre Testtargets in CTest registriert;
 weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
@@ -516,5 +550,5 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Die Abschlüsse von M01–M09 sind im [Umsetzungsplan](implementation-plan.md)
+Die Abschlüsse von M01–M10 sind im [Umsetzungsplan](implementation-plan.md)
 protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

@@ -1,7 +1,7 @@
 # MultiDocument: Sprachkern und Qt-Kandidat
 
 Stand: 29. November 2026. Sprachkern, Paketauflösung und M09-Auswertungsdarstellung
-sind implementiert. Die Gesamtansicht in der Oberfläche folgt mit M10.
+sind implementiert. M10 ergänzt die [Gesamtansicht in der Oberfläche](views.md).
 
 ## Sprache
 
@@ -86,7 +86,7 @@ zusätzlich die gemeinsame widgetfreie QtGui-Blockerkennung aus toylisp_editor_b
   HTML-Tags und eigene Konstruktionen behalten ihre ursprünglichen Positionen.
 - Parser und Composer ersetzen ihre Ausgabe erst bei Erfolg. Ein Fehler erhält
   einen zuvor übergebenen Kandidaten. Anzeige-Veraltet-Zustand und Wiederverwendung
-  des tatsächlichen Viewer-Widgets sind Aufgaben von M10.
+  des tatsächlichen Viewer-Widgets übernimmt seit M10 OverallView.
 
 Die Komposition liest ausschließlich den übergebenen Snapshot. Sie verändert
 weder Quelltext, Auswahl/Cursor, Undo, Dirty-Status noch Sitzungsrevision und
@@ -128,7 +128,7 @@ erklärt zurückgewiesen und ausstehende Ressourcenanforderungen protokolliert.
 CandidateDocument lädt weder Host-Dateien noch Netzwerkressourcen. Ein
 nicht nullwertiges Ersatzbild verhindert bei fehlgeschlagenen Anforderungen auch
 Qt-internes direktes Nachladen. Die Veröffentlichung/Wiederverwendung des
-Viewer-Widgets und dessen Aktualisierungs-/Veraltet-Zustand folgen mit M10.
+Viewer-Widgets und dessen Aktualisierungs-/Veraltet-Zustand übernimmt M10.
 
 Die eigene Syntax ist auf 64 Verschachtelungsebenen und 250.000 Knoten begrenzt.
 Die direkte Quelltextschnittstelle und erzeugtes HTML sind auf jeweils
@@ -143,7 +143,7 @@ echte Dokumentformate, Tabellen, Linkziele und Layoutzeilen bei verschiedenen
 Breiten. Die Suite prüft die M07-Anteile von P01–P06, C01–C03 und R01, ergänzt
 um transaktionale Fehler, Quellzuordnung und blockierten Host-Dateizugriff.
 Relative Ressourcenauflösung ist mit M08 in einer eigenen Ressourcensuite
-geprüft. Viewer-Wiederverwendung und Aktualisierungszustände folgen weiterhin mit M10.
+geprüft. Die M10-View-Suite prüft Viewer-Wiederverwendung und Aktualisierungszustände.
 
 Die Suite erzeugt build/toylisp-multidocument-language.png als gesichtete
 Darstellungsprobe. Sie ist kein Screenshot einer bereits freigeschalteten

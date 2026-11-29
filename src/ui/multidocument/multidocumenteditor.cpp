@@ -1,6 +1,7 @@
 #include "multidocumenteditor.h"
 
 #include "objectview.h"
+#include "overallview.h"
 #include "ui/editor.h"
 #include <QAction>
 #include <QBuffer>
@@ -73,7 +74,7 @@ MultiDocumentEditor::MultiDocumentEditor(
         files->header()->setSectionResizeMode(column, QHeaderView::ResizeToContents);
     fileLayout->addWidget(files);
     auto *hint = new QLabel(
-        tr("Double-click a file to open it. The overall view is not available yet."), filePage);
+        tr("Double-click a file to edit it. Overall view displays the main document."), filePage);
     hint->setObjectName("multiDocumentAvailability");
     hint->setWordWrap(true);
     fileLayout->addWidget(hint);
@@ -134,6 +135,8 @@ MultiDocumentEditor::MultiDocumentEditor(
 MultiDocumentEditor::~MultiDocumentEditor()
 {
     destroying = true;
+    delete overallView;
+    overallView = nullptr;
     disconnect(&session, nullptr, this, nullptr);
     const auto attachments = views.values();
     views.clear();
@@ -164,6 +167,8 @@ bool MultiDocumentEditor::load(const QString &path, QString &error)
     QScopedValueRollback<bool> guard(loading, true);
     if (!session.load(path, store, error))
         return false;
+    if (overallView)
+        overallView->reset();
     showFiles();
     return true;
 }
@@ -209,6 +214,35 @@ void MultiDocumentEditor::showFiles()
     filesAction->setChecked(true);
     updateActions();
     emit activeEditorChanged();
+}
+
+OverallView *MultiDocumentEditor::ensureOverallView()
+{
+    if (!overallView) {
+        overallView = new OverallView(session, pages);
+        pages->addWidget(overallView);
+        connect(overallView, &OverallView::diagnostic, this, &MultiDocumentEditor::diagnostic);
+    }
+    return overallView;
+}
+
+void MultiDocumentEditor::showOverallView()
+{
+    auto *view = ensureOverallView();
+    viewingObject = false;
+    const bool alreadyVisible = view->isVisible();
+    pages->setCurrentWidget(view);
+    filesAction->setChecked(false);
+    if (alreadyVisible)
+        view->ensureCurrent();
+    updateActions();
+    emit activeEditorChanged();
+    view->setFocus();
+}
+
+void MultiDocumentEditor::refreshOverallView()
+{
+    ensureOverallView()->refresh();
 }
 
 void MultiDocumentEditor::openSelected()

@@ -2,8 +2,8 @@
 
 Stand: 29. November 2026. M08 ist implementiert. Die Komposition aus einem
 MultiDocument-Wertsnapshot liefert jetzt einen aufgelösten, ressourcengeprüften
-Qt-Kandidaten. Die sichtbare Gesamtansicht und ihr Aktualisierungszyklus folgen
-mit M10.
+Qt-Kandidaten. Die sichtbare [Gesamtansicht und ihr Aktualisierungszyklus](views.md)
+sind mit M10 angebunden.
 
 ## Include und Herkunft
 
@@ -123,7 +123,7 @@ Die Einzelquellen-Überladung von Composer ohne Bestand bleibt eine M07-Vorschau
 Sie kann keine Paketdateien auflösen und trägt nicht packageValidated. Für
 veröffentlichbare Paketkandidaten ist die Snapshot-Überladung zu verwenden.
 Der Veraltet-Zustand im Widget und das Beibehalten eines sichtbaren alten Views
-werden erst in M10 angebunden. Das ZIP-Format bleibt unverändert.
+werden seit M10 im OverallView geführt. Das ZIP-Format bleibt unverändert.
 
 ## Prüfung
 
