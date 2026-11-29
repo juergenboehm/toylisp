@@ -1,0 +1,151 @@
+# MultiDocument: Sprachkern und Qt-Kandidat
+
+Stand: 29. November 2026. M07 ist implementiert. Dies ist die vorbereitende
+Einzelquellen-Komposition; die Gesamtansicht in der Oberfläche folgt mit M10.
+
+## Sprache
+
+Der explizite Objekttyp bestimmt den Modus. Text verwendet Absatzautomatik,
+HTML wird ohne zusätzliche Absätze verarbeitet. Die Dateiverwaltung ordnet beim
+Import .html/.htm dem HTML-Typ zu. CSS ist kein Hauptdokument.
+
+Im Textmodus trennen Leerzeilen Absätze. Einzelne LF, CRLF und CR werden für die
+Darstellung zu Leerraum; die Quelle bleibt unverändert. Bekannte HTML-Blockelemente
+werden unverpackt weitergereicht, Inline-HTML darf im normalen Absatz stehen.
+Auch unbekannte HTML-Tags werden weitergereicht: Die Block-/Inline-Unterscheidung
+ist keine Sanitizer-Whitelist. Gewöhnliche HTML-Fehler behandelt Qt.
+
+Automatisch erzeugte Absätze mit mindestens einem Devanagari-Buchstaben und ohne
+Buchstaben anderer Schriften erhalten die CSS-Klasse devanagari. Ziffern und
+Satzzeichen sind neutral. Entscheidend ist der sichtbare Text, einschließlich
+Entities; Attribute zählen nicht mit. Schriftzeichen werden nicht korrigiert.
+
+~~~html
+Ein Absatz über
+zwei Quellzeilen.
+
+वसुधैव कुटुम्बकम्।
+
+<lines class="verse">
+Erste Verszeile
+Zweite Verszeile
+</lines>
+
+<markdown>
+## Explizites Markdown
+
+- Eintrag mit **Hervorhebung**
+- [Ein Link](kapitel.html)
+</markdown>
+~~~
+
+lines erzeugt einen normalen Absatz mit der Klasse lines, zusätzlich zu
+gegebenen Benutzerklassen. Explizite Zeilenumbrüche bleiben erhalten; überlange
+Zeilen dürfen zusätzlich umbrechen. Es wird keine feste Schrift gesetzt. Ein
+Zeilenumbruch direkt hinter dem Starttag beziehungsweise vor dem Endtag dient
+der lesbaren Schreibweise des Bereichs und erzeugt keine zusätzliche Randzeile.
+Innere Leerzeilen bleiben sichtbar.
+
+markdown verwendet die native GitHub-Dialekt-Unterstützung von Qt 5.15.13:
+Überschriften, Listen, Tabellen, Hervorhebung, Links und Codebereiche. Unmarkierte
+Markdown-Schreibweise und mathematische LaTeX-Ausdrücke bleiben Text. Die eigenen
+Bereiche dürfen verschachtelt werden. CSS-Attribute wie class, id und style
+werden an die erzeugten Bereichselemente weitergereicht.
+
+Die eigenen Tag-/Attributnamen sind wie HTML ohne Beachtung der Großschreibung
+erkennbar. Eigene Attribute brauchen eindeutige Namen und mit einfachen oder
+doppelten Anführungszeichen begrenzte Werte. markdown und lines brauchen ein
+passendes Endtag. include braucht ein nicht leeres href und kein Endtag;
+die selbstschließende Schreibweise ist ebenfalls lesbar.
+
+Entities wie &lt; und &gt; stellen Tags wörtlich dar. Eigene Tags in
+Markdown-Inlinecode, eingerückten Codeblöcken, Backtick-/Tilden-Fences und
+HTML-pre/code bleiben literal. Dazu gehören Codebeispiele in Listen und Zitaten.
+Kommentare, Attribute und HTML-Rohtextbereiche wie style werden nicht nach
+scheinbaren eigenen Elementen durchsucht.
+
+## Schnittstellen und Quellenbezug
+
+Die separate Bibliothek toylisp_multidocument_render unter
+src/multidocument/render/ hängt von QtGui und dem QtCore-Modell ab, nicht von
+Widgets, Archiv-I/O, Editoren, Evaluatoren oder Makrodiensten.
+
+- SourceParser erzeugt kontextbewusste Markup-Knoten aus SourceInput.
+  Fehlende Endtags und fehlerhafte eigene Attribute erhalten Pfad, Zeile und
+  Spalte; gewöhnliches HTML wird nicht zusätzlich validiert.
+- SourceSpan enthält UTF-16-Offset/Länge und einbasierte Zeile/Spalte.
+  CRLF zählt als ein Zeilenende. ParsedSource behält die originale Quelle.
+- Composer erzeugt HTML und einen abgetrennten CandidateDocument. Der Einstieg
+  mit einem MultiDocument-Wertsnapshot verwendet das gewählte Hauptdokument und
+  Stylesheet; ein anderes Text-/HTML-Objekt kann ausdrücklich angegeben werden.
+  UTF-8-Fehler in Quelltext oder CSS werden erklärt zurückgewiesen.
+- RenderCandidate enthält HTML, Quellenbereiche und das neue QTextDocument.
+  Die Zuordnung ist knotenweise: umgewandeltes Markdown verweist auf seinen
+  Quellbereich, nicht auf eine erfundene zeichenexakte Umkehrabbildung.
+  HTML-Tags und eigene Konstruktionen behalten ihre ursprünglichen Positionen.
+- Parser und Composer ersetzen ihre Ausgabe erst bei Erfolg. Ein Fehler erhält
+  einen zuvor übergebenen Kandidaten. Anzeige-Veraltet-Zustand und Wiederverwendung
+  des tatsächlichen Viewer-Widgets sind Aufgaben von M10.
+
+Die Komposition liest ausschließlich den übergebenen Snapshot. Sie verändert
+weder Quelltext, Auswahl/Cursor, Undo, Dirty-Status noch Sitzungsrevision und
+startet keine Evaluierung, Makros oder Providerabfragen.
+
+## CSS und Qt-Anpassungen
+
+Qt wendet Styles beim Importieren an. Ein nach dem Inhalt angehängter Style-Block
+wirkt nicht zuverlässig auf den vorherigen Inhalt; mehrere getrennte Style-Blöcke
+liefern ebenfalls nicht die benötigte Reihenfolge für gleichrangige Selektoren.
+Darum sammelt der Composer echte eingebettete Style-Blöcke in Quellreihenfolge
+und stellt ihre Regeln zusammen mit dem zuletzt folgenden ausgewählten CSS in
+einen gemeinsamen Style-Block vor dem Inhalt. Ein optionales Basis-CSS bleibt
+das Qt-Default-Stylesheet mit geringerer Priorität.
+
+Spezifischere Regeln, Inline-Styles und nicht unterstützte CSS-Eigenschaften
+behandelt Qt. Es gibt keinen eigenen CSS-Validator oder Konfliktlöser und keinen
+globalen Qt-Message-Handler. Unerwartetes Layout ist allein kein Buildfehler.
+
+Markdown wird in einem separaten Qt-Dokument umgewandelt. Dessen generierte
+äußere HTML-/Body-Hülle mit temporärer Standardschrift wird entfernt; die
+eigentliche Formatierung bleibt erhalten. HTML-Leerelemente wie br und img
+werden nur für den Qt-Markdown-Importer selbstschließend geschrieben, damit
+dessen Tagzähler nachfolgenden Text nicht verschluckt. Der gespeicherte Quelltext
+wird auch hierbei nicht verändert.
+
+## Bewusst folgende Etappen
+
+Gültige Includes werden als Knoten mit Herkunft und href erkannt, aber ihre
+Auflösung gehört zu M08. Der M07-Composer meldet bei einem wirklichen Include
+einen Fehler; er lässt es nicht still verschwinden.
+
+Bilder und externe CSS-Anforderungen werden noch nicht auf Paketobjekte
+aufgelöst. CandidateDocument lädt weder Host-Dateien noch Netzwerkressourcen.
+Nicht aufgelöste Anforderungen bleiben abfragbar, auch aus der temporären
+Markdown-Konvertierung. Bei Bildern verhindert ein nicht nullwertiges
+transparentes Ersatzbild zusätzlich Qt-internes direktes Nachladen von Dateien.
+Ein M07-Kandidat ist damit noch keine ressourcengeprüfte, veröffentlichbare
+Gesamtansicht. Existenzprüfung, URL-Ursprung und harte Referenzfehler folgen mit
+M08; Viewer-Veröffentlichung und Aktualisierung mit M10.
+
+Die eigene Syntax ist auf 64 Verschachtelungsebenen und 250.000 Knoten begrenzt.
+Die direkte Quelltextschnittstelle und erzeugtes HTML sind auf jeweils
+64 Mi UTF-16-Codeeinheiten begrenzt; Snapshots unterliegen zusätzlich den
+bestehenden Objekt-Bytegrenzen. Überschreitung führt zum Fehler statt Kürzung.
+Das ZIP-Format und die Formatversion werden nicht geändert.
+
+## Nachweise
+
+toylisp_multidocument_render_tests verwendet QGuiApplication/offscreen und
+echte Dokumentformate, Tabellen, Linkziele und Layoutzeilen bei verschiedenen
+Breiten. Die Suite prüft die M07-Anteile von P01–P06, C01–C03 und R01, ergänzt
+um transaktionale Fehler, Quellzuordnung und blockierten Host-Dateizugriff.
+Relative Ressourcenauflösung, Viewer-Wiederverwendung und Aktualisierungszustände
+sind ausdrücklich noch keine M07-Nachweise.
+
+Die Suite erzeugt build/toylisp-multidocument-language.png als gesichtete
+Darstellungsprobe. Sie ist kein Screenshot einer bereits freigeschalteten
+Gesamtansicht. Vollständige Nachweise stehen im [Umsetzungsplan](implementation-plan.md)
+und [Testplan](test-plan.md).
+
+Grundlagen: [Qt Rich Text HTML/CSS](https://doc.qt.io/archives/qt-5.15/richtext-html-subset.html)
+und [QTextDocument::setMarkdown](https://doc.qt.io/archives/qt-5.15/qtextdocument.html#setMarkdown).

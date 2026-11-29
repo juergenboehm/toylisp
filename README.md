@@ -10,7 +10,7 @@ Linux build instructions, is available in [toylisp.md](toylisp.md).
 The ZIP-based MultiDocument editor is specified in German under
 [docs/multidocument/](docs/multidocument/README.md), with a staged
 [implementation plan](docs/multidocument/implementation-plan.md) and
-[test plan](docs/multidocument/test-plan.md). M01–M06 are implemented: a QtCore-only
+[test plan](docs/multidocument/test-plan.md). M01–M07 are implemented: a QtCore-only
 model, version-1 manifest validation, canonical internal paths and focused tests.
 The separate archive library loads complete validated ZIP candidates, saves the
 whole model atomically and exports individual objects without changing the model.
@@ -29,7 +29,11 @@ The [format contract](docs/multidocument/format-v1.md) and
 M06 adds full text/HTML/CSS source editors, file-management controls and an image
 viewer. Subeditors retain their own selection, scroll, zoom, wrap and text undo;
 they share the existing evaluator environments and Python macro worker.
-Composed views and restoring display state after closing remain planned.
+M07 adds the separate QtGui [language composer](docs/multidocument/render.md):
+paragraphs, Devanagari classes, HTML, explicit Markdown and preserved verse lines,
+with source diagnostics, literal code regions and an isolated Qt candidate.
+This stage is tested in memory; the GUI overall view remains planned for M10.
+Includes/resources and restoring display state after closing also remain planned.
 
 ## Current capabilities
 
@@ -634,6 +638,13 @@ toolbar/context-menu/overflow access. Screenshots show source editors and file
 lists at normal and narrower window sizes.
 The format and remaining planned tests are documented under
 [docs/multidocument/](docs/multidocument/README.md).
+The additional `toylisp_multidocument_render_tests` covers the M07 language core
+with QtGui and no Widgets: paragraphs and actual wrapping, Devanagari detection,
+native Markdown structures, HTML/CSS formatting, code contexts, source positions,
+transactional failures and preservation of current session text/undo/dirty state.
+Candidate resource requests cannot read host files or use the network. Archive
+resource resolution remains M08 work. A rendered language example is written to
+`build/toylisp-multidocument-language.png`; it is not a screenshot of a GUI view.
 
 CTest sets `QT_QPA_PLATFORM=offscreen`, so tests need no display server. Tests
 cover arithmetic, malformed input, transactional variables, shared sessions,

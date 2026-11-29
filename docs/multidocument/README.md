@@ -1,8 +1,8 @@
 # MultiDocument: Spezifikation der ersten Ausbaustufe
 
-Stand: 29. November 2026. Status: M01–M06 einschließlich vollwertiger Subeditoren,
-Dateiverwaltung und Bildbetrachter implementiert. Gesamtansicht und die weiteren
-Etappen M07–M14 sind noch geplant.
+Stand: 29. November 2026. Status: M01–M07 einschließlich Subeditoren,
+Dateiverwaltung, Bildbetrachter und Einzelquellen-Sprachkern implementiert.
+Includes/Ressourcen, sichtbare Gesamtansicht und die Etappen M08–M14 sind noch geplant.
 
 - [Umsetzungsplan mit einzeln abschließbaren Etappen](implementation-plan.md)
 - [Testplan und Abnahmekriterien](test-plan.md)
@@ -269,6 +269,10 @@ Qt entscheidet über nicht unterstütztes oder fehlerhaftes gewöhnliches HTML.
 - Die Regeln für eigene Tags bedeuten keine zusätzliche HTML/CSS-Validierung.
 
 ## 8. Includes, Pfade und Ressourcen — MD-08
+
+Der bisher implementierte [Sprachkern M07](render.md) ist als abgetrennter
+Qt-Dokumentkandidat testbar. Eigene Includes werden syntaktisch erkannt;
+ihre tatsächliche Auflösung und Ressourcenprüfung folgen mit M08.
 
 ```html
 <include href="kapitel/einleitung.txt">

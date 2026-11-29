@@ -4,7 +4,8 @@ Stand: 29. November 2026. F01–F03 sind mit M01, A01–A06 auf Archivebene mit 
 implementiert und ausgeführt. M03 ergänzt U01–U06 und die Sitzungsteile von
 A02–A05. M04 ergänzt die gemeinsame Tabebene von G01/G02/E01.
 M05 ergänzt die reale Shell-Ebene von G01–G03/A01–A04. M06 ergänzt reale
-Subeditoren, Dateiverwaltung, Job-Lebensdauer und Medien. Komposition, Navigation
+Subeditoren, Dateiverwaltung, Job-Lebensdauer und Medien. M07 ergänzt den
+Einzelquellen-Sprachkern und Qt-Kandidaten. Ressourcen, GUI-Views, Navigation
 und die weiteren Prüffälle bleiben geplant.
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
@@ -25,7 +26,7 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_archive_tests` | M02 implementiert: ZIP-Roundtrip, transaktionales Laden, atomare Sicherung/Export, Fehler/Abbrüche und unabhängiger ZIP-Leser. |
 | `toylisp_multidocument_session_tests` | M03 implementiert: Dateiaktionen, Konflikte, Inhaltssitzungen, beide Historien, gemeinsamer Speicherstatus und Archiv-/Exportschnittstelle; QtGui ohne Widgets. |
 | `toylisp_document_tab_tests` | M04 implementiert: gemeinsamer Tabvertrag, gemischte Testtabs, Dialoge, Zielauflösung, Statuszähler und Job-/Worker-Lebensdauer. |
-| `toylisp_multidocument_render_tests` | Geplant: Sprachkontexte, Includes, Ressourcen, CSS, Verse und Build-Verträge |
+| `toylisp_multidocument_render_tests` | M07 implementiert: Sprachkontexte, Absatzbildung, Markdown/HTML/lines, CSS, Quellzuordnung und reine Kandidatenerzeugung. Includes, Paketressourcen, Verse und weitere Build-Verträge folgen. |
 | `toylisp_multidocument_ui_tests` | M05-Shell implementiert: gemischte reale Tabs, Archiv-I/O, Objektliste, Dialoge und Dateierhaltung. |
 | `toylisp_multidocument_editor_tests` | M06 implementiert: reale Subeditoren, Dateiaktionen, Dialoge/Konflikte/Abbruch, Historien, Jobs, Bildbetrachter und Medienverwaltung. Navigation und persistierte lokale Zustände folgen. |
 
@@ -260,6 +261,42 @@ noch keine ausgeführten M06-Nachweise.
 
 ### Textsprache und literale Bereiche — MD-07
 
+**M07-Nachweis:** `tests/multidocumentrendertests.h/.cpp` enthält 59 bestandene
+Qt-Testprüfungen ohne Skips mit QGuiApplication/offscreen und ohne Widgets:
+
+- Text-/HTML-Modus, LF/CRLF/CR, Leerzeilen, Block-/Inline-HTML, Vergleiche und
+  Entities. Unmarkiertes Markdown und mathematische LaTeX-Schreibweise bleiben Text.
+  Kommentare allein erzeugen keine zusätzlichen Absätze.
+- Devanagari-Klasse mit Virama, Vokallängen, neutralen Ziffern/Satzzeichen,
+  Entities und Inline-Tags; keine Klassifizierung gemischter Schriften oder
+  reiner Satzzeichen. Kein Umschreiben der Schreibweise.
+- lines mit CSS-Farbe/Schrift, sichtbaren Leerzeilen und zusätzlichem Umbruch.
+  Echte Layoutzeilen bei verschiedenen Breiten, auch für überlange Einzelwörter.
+- Native Markdown-Überschriften, Fettdruck/Kursivschrift, Listen, Tabellen und
+  Linkziele an tatsächlichen Dokumenteigenschaften geprüft.
+- Literale Include-/Bereichsbeispiele in HTML-pre/code, Markdown-Inlinecode,
+  Fences und eingerücktem Code, auch in Listen/Zitaten. Kommentare, Attribute,
+  CSS und Entities lösen keine eigenen Konstruktionen aus. Auch ein fehlerhaftes
+  Beispieltag im Code bleibt sichtbar statt einen Syntaxfehler auszulösen.
+- Eigene Syntaxfehler mit Pfad/Zeile/Spalte, verschachtelte Bereiche,
+  Include-href-Dekodierung, Quellenbereiche und Verschachtelungsgrenze.
+  Fehlschlag erhält Parserausgabe beziehungsweise letzten Kandidaten.
+- HTML-Tags/Attribute ohne Sanitizer, echte CSS-Priorität bei gleichen und
+  spezifischeren Regeln sowie Inline-Styles. Ignoriertes CSS ist kein Fehler.
+  Neubau nach CSS-Ersetzen und Datei-Undo verwendet den aktuellen Entwurf.
+- Snapshot-Komposition erhält Text-/CSS-Bytes, Auswahl/Cursor, Undo-Schritte,
+  Dirty-Status und Revision. Ungültiges Quell-/CSS-UTF-8 meldet den richtigen Pfad.
+  Ein echtes Include wird bis zur M08-Auflösung ausdrücklich zurückgewiesen.
+- Qt-Ressourcenanforderungen lesen keine gleichnamigen Host-Dateien; auch die
+  direkte Bild-Fallback-Ladung wird verhindert. Temporäre Markdown-Anforderungen
+  bleiben beim fertigen Kandidaten erhalten. Das ist keine M08-Existenzprüfung.
+- Darstellungsprobe `build/toylisp-multidocument-language.png` erzeugt und
+  gesichtet; sie zeigt einen Dokumentkandidaten, keine fertige GUI-Gesamtansicht.
+
+Damit sind P01–P06 sowie M07-Anteile von C01–C03/R01 abgedeckt. Relative
+Ressourcenherkunft gehört zu M08, Viewer-Wiederverwendung und sichtbarer
+Aktualisierungszyklus zu M10. Die bestehende vollständige Regression läuft weiter.
+
 | ID | Prüffall |
 | --- | --- |
 | P01 | Im Textmodus Leerzeilen zu Absätzen, einzelne LF zu Leerraum und langer Text zu visuellen Umbrüchen. In HTML keine zusätzliche Absatzautomatik; vorhandene Block-/Inline-Tags nicht doppelt einpacken. Quelle und Undo bleiben unverändert. |
@@ -372,7 +409,7 @@ Fixtures brauchen Herkunfts-/Zweckangaben in ihrer eigenen README.md.
 
 ## 4. Vorhandene Build- und Testkommandos
 
-Diese Kommandos existieren bereits. M01–M06 haben ihre Testtargets in CTest registriert;
+Diese Kommandos existieren bereits. M01–M07 haben ihre Testtargets in CTest registriert;
 weitere Targets kommen mit ihrer jeweiligen Etappe hinzu. Vor einer frischen
 Konfiguration QuaZip nach [dependencies.md](dependencies.md) bereitstellen.
 
@@ -410,5 +447,5 @@ Live-Providerproben gehören nicht zur Abnahme dieser Erweiterung.
 
 Spätere Implementierungsänderungen nennen die abgearbeiteten Fall-IDs, konkret
 ausgeführte Kommandos und Ergebnisse sowie nicht verfügbare manuelle Prüfungen.
-Die Abschlüsse von M01–M06 sind im [Umsetzungsplan](implementation-plan.md)
+Die Abschlüsse von M01–M07 sind im [Umsetzungsplan](implementation-plan.md)
 protokolliert. Die übrigen beschriebenen Fälle sind weiterhin keine Testergebnisse.

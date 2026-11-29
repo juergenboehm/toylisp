@@ -39,7 +39,10 @@ editor remains planned.
   single-object export. M03 adds the separate widget-independent QtGui session
   library with reversible file actions, retained text histories and shared
   saved-state comparison. M05 connects the session to the archive UI shell;
-  M06 binds source editors and file-management controls. Composed views remain planned.
+  M06 binds source editors and file-management controls. Composed GUI views remain planned.
+- `src/multidocument/render/` contains the M07 QtGui-only language parser/composer,
+  source spans/diagnostics, CSS ordering and detached CandidateDocument. Includes
+  and archive resources follow with M08, the visible overall view with M10.
 - `cmake/QuaZip.cmake` discovers QuaZip for Qt5 and exposes the
   `toylisp_zip` dependency target without network fallback.
 - `src/evaluators/test/` contains the development evaluator for local transliteration.
@@ -52,7 +55,7 @@ editor remains planned.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
   contract/schema, dependency setup and M03 session contract.
-  M01–M06 are implemented; later stages remain planned. The common tab contract
+  M01–M07 are implemented; later stages remain planned. The common tab contract
   is documented in `docs/multidocument/tabs.md`; the visible shell in `shell.md`.
 
 Update README.md and this file with each relevant change in project progress,
@@ -141,10 +144,11 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
-implementation and test plans beside it. M01–M06 are implemented and tested in
+implementation and test plans beside it. M01–M07 are implemented and tested in
 `toylisp_multidocument_tests`, `toylisp_multidocument_archive_tests` and
 `toylisp_multidocument_session_tests`, `toylisp_document_tab_tests` and
-`toylisp_multidocument_ui_tests` and `toylisp_multidocument_editor_tests`;
+`toylisp_multidocument_ui_tests`, `toylisp_multidocument_editor_tests` and
+`toylisp_multidocument_render_tests`;
 later stages are still planned. Consult these
 documents when that work is requested; documentation alone does not authorize
 starting implementation.
@@ -190,6 +194,30 @@ Follow `docs/multidocument/format-v1.md` and the schema for IDs, reserved paths,
 selection types and limits. Failed parsing/mutations must preserve prior state.
 Existing simple-tab zoom/wrap defaults remain unchanged; persistence described
 in the plan applies to MultiDocument subeditors/views.
+
+M07's `toylisp_multidocument_render` links QtGui and the model, without Widgets,
+archive I/O, editor/evaluator or macro dependencies. Read `docs/multidocument/render.md`
+before extending it. SourceParser scans contexts and emits source-bearing nodes;
+do not replace it with global tag regex substitution. Text mode adds paragraphs
+outside explicit HTML blocks; HTML mode does not. Only explicit markdown regions
+use Qt's native GitHub dialect. lines retains explicit newlines and ordinary CSS
+font/wrapping. Own tags inside Markdown code or HTML pre/code are literal; HTML
+comments, attributes and raw-text elements do not activate own syntax.
+Ordinary HTML is passed through without a sanitizer/validator. Own tags require
+matching delimiters/quoted unique attributes; diagnostics name the original path,
+line and column. Offsets/columns are UTF-16 units, CRLF is one line ending.
+Render source mappings are node/range based, not character-exact inverses of Markdown.
+Compose immutable value snapshots and replace candidate outputs only on success;
+never change source text, selection, undo, revision or dirty state or run jobs.
+Gather embedded CSS into one ordered style block before content, ending with
+selected CSS; Qt keeps specificity and inline-style resolution. A CSS conflict
+validator/global Qt message handler is not introduced. Normalize void HTML tags
+only in the temporary Markdown importer input so Qt's tag counter stays balanced.
+CandidateDocument blocks host/network resource loading, including Qt's direct
+image-file fallback by returning a non-null image placeholder. Preserve pending
+requests from Markdown conversion too. These candidates are not yet resource-
+validated views: M08 resolves archive resources/includes, M10 publishes/reuses
+the GUI view. A real include currently fails composition with an explicit message.
 
 MainWindow now registers DocumentTab QObject adapters owned by their outer tab
 widgets. Do not cast outer widgets to Editor or infer document state from a

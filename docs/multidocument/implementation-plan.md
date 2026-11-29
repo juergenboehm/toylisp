@@ -1,6 +1,6 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M06 sind abgeschlossen; M07 bis M14 sind offen.
+Stand: 29. November 2026. M01–M07 sind abgeschlossen; M08 bis M14 sind offen.
 Die dokumentierten weiteren Etappen sind keine bereits implementierten Funktionen.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
@@ -27,7 +27,8 @@ M02, die QtGui-Objektsitzungen und Dateiaktionshistorie mit M03.
 M04 ergänzt den gemeinsamen Tabvertrag und seine Anbindung im Hauptfenster.
 M05 ergänzt die MultiDocument-Shell mit Dateiansicht und Archiv-I/O;
 M06 ergänzt Subeditoren, vollständige Dateiverwaltung und Bildbetrachter.
-Die Aufteilung der Komposition und der weiteren Schritte bleibt vorgeschlagen:
+M07 ergänzt den Einzelquellen-Sprachkern und abgetrennte Qt-Kandidaten.
+Ressourcenauflösung und die weiteren View-Schritte bleiben vorgeschlagen:
 
 | Bereich | Vorgeschlagener Ort | Verantwortung |
 | --- | --- | --- |
@@ -438,6 +439,55 @@ Einzeldatei-/In-Memory-Komposition prüfbar, auch vor Include-Navigation.
 
 **Tests:** P01–P06, C01–C03, R01.
 
+**Abgeschlossen am 29. November 2026:**
+
+- Separate Bibliothek `toylisp_multidocument_render` mit QtGui/Modell, ohne
+  Widgets, Archiv-I/O oder Evaluator-/Makroabhängigkeit. Der Compiler arbeitet
+  auf unveränderlichen Quell- beziehungsweise Bestandssnapshots. Parser und
+  Composer veröffentlichen Ausgaben erst bei Erfolg.
+- Kontextparser mit Originalpfad, UTF-16-Bereichen und einbasierter Zeile/Spalte.
+  Textmodus ergänzt Absätze außerhalb expliziter HTML-Blöcke und erkennt
+  Devanagari anhand sichtbarer Buchstaben. HTML-Modus bleibt ohne zusätzliche
+  Absatzbildung; gewöhnliches HTML wird nicht sanitisiert oder validiert.
+- lines bewahrt LF/CRLF/CR als sichtbare Umbrüche, erlaubt zusätzliche visuelle
+  Umbrüche und übernimmt Schrift/Farbe aus CSS. Native Qt-Markdown-Konvertierung
+  nur in markierten Bereichen, mit Listen, Tabellen, Links und Code.
+- Eigene verschachtelte Bereiche; literale Tags in HTML-pre/code sowie
+  Markdown-Inlinecode, eingerücktem Code und Fences, auch in Listen/Zitaten.
+  Kommentare, Attribute und Rohtext wie CSS aktivieren keine eigenen Befehle.
+  Fehlende Endtags und fehlerhafte eigene Attribute liefern Quellendiagnosen.
+- CSS-Regeln aus eingebetteten Style-Blöcken werden in Quellreihenfolge vor den
+  Inhalt gestellt; ausgewähltes CSS folgt im selben Style-Block zuletzt. Dies
+  stellt die benötigte Reihenfolge auch mit Qt 5.15 her. Spezifität, Inline-Styles
+  und unbekannte CSS-Eigenschaften bleiben Qt überlassen.
+- Detached CandidateDocument verhindert Host-/Netzwerkzugriffe, einschließlich
+  Qt-internem direktem Bildnachladen. Offene Qt-Ressourcenanforderungen bleiben
+  sichtbar, auch aus temporärer Markdown-Konvertierung. Die Kandidaten sind
+  noch keine vollständig ressourcengeprüften Views.
+
+**Ausgeführte Prüfung:**
+
+- `toylisp_multidocument_render_tests`: 59 bestandene Qt-Testprüfungen, keine Skips.
+  P01–P06, CSS-Reihenfolge/ignorierte Eigenschaften und erneute CSS-Komposition
+  als M07-Anteile von C01–C03; reine Kandidatenerzeugung aus aktuellen Entwürfen
+  ohne Quell-/Auswahl-/Undo-/Dirty-/Revisionsänderung als M07-Anteil von R01.
+  Echte Qt-Zeichen-/Blockformate, Tabellen, Linkziele und Layoutzeilen bei
+  schmalen/breiten Dokumenten; Codekontexte und transaktionale Fehler.
+- Vollständiger Build in `build` und `cmake-build-debug` erfolgreich;
+  vollständiges CTest in `build`: 15/15 bestanden, außerhalb der Sandbox wegen
+  bestehender Socket-/Datei-/Einstellungstests. Vorhandene M01–M06-, Editor-,
+  Makro-, Block-, Sanskrit- und Lisp500-Suites laufen weiter.
+- Qt-freies Sanskrit-Projekt separat konfiguriert/gebaut, 1/1 CTest bestanden.
+- Die erzeugte Darstellungsprobe `build/toylisp-multidocument-language.png`
+  wurde gesichtet. Keine neue GUI-Gesamtansicht oder Windows-Prüfung behauptet.
+- `git diff --check` ohne Befund.
+
+Gültige Includes werden syntaktisch erkannt, ihre Komposition meldet bis M08
+einen erklärten Fehler. Paketressourcen, relative CSS-Ressourcen und harte
+Existenzprüfung folgen mit M08. Viewer-Wiederverwendung, Veröffentlichung und
+Aktualisierung (übrige Anteile von R01/R02 usw.) bleiben M10 vorbehalten.
+Die Toolbar-Gesamtansicht bleibt deaktiviert. Details: [Sprachkern](render.md).
+
 ### M08 — Includes und paketinterne Ressourcen
 
 **Voraussetzung:** M07.
@@ -556,5 +606,5 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01–M06-Nachweise sind der aktuelle Abschlussstand. M07 bis M14 bleiben
+Die obigen M01–M07-Nachweise sind der aktuelle Abschlussstand. M08 bis M14 bleiben
 geplant; ihre Prüffälle gelten noch nicht als ausgeführte Nachweise.
