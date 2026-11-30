@@ -1,8 +1,8 @@
 # MultiDocument: Links und Navigation
 
-Stand: 29. November 2026. M12 und die lokale Wiederherstellung aus M13 sind
+Stand: 30. November 2026. M12 und die lokale Wiederherstellung aus M13 sind
 implementiert. M14 ergänzt die [zusammenhängende Abnahme](acceptance.md);
-der echte externe Browserstart bleibt manuell zu bestätigen.
+der tatsächliche externe Browserstart wurde am 30. November vom Benutzer bestätigt.
 
 ## Bedienung
 

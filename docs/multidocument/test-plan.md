@@ -1,6 +1,6 @@
 # MultiDocument: Testplan und Abnahme
 
-Stand: 29. November 2026. F01–F03 sind mit M01, A01–A06 auf Archivebene mit M02
+Stand: 30. November 2026. F01–F03 sind mit M01, A01–A06 auf Archivebene mit M02
 implementiert und ausgeführt. M03 ergänzt U01–U06 und die Sitzungsteile von
 A02–A05. M04 ergänzt die gemeinsame Tabebene von G01/G02/E01.
 M05 ergänzt die reale Shell-Ebene von G01–G03/A01–A04. M06 ergänzt reale
@@ -13,7 +13,8 @@ M12 ergänzt Linknavigation, Verlaufszustände und globale Back-/Forward-Actions
 M13 ergänzt lokale Wiederherstellung einschließlich Schließ-/Abbruchregeln.
 M14 ergänzt die zusammenhängende Gesamtabnahme X01/X02. Alle 22 CTest-Suiten
 und die separate Qt-freie Sanskrit-Suite bestehen. Der aktuelle Desktopstand
-und die verbleibende manuelle Browserprüfung stehen im [Abnahmeprotokoll](acceptance.md).
+einschließlich bestätigter nativer Dateidialoge und Browserprobe steht im
+[Abnahmeprotokoll](acceptance.md).
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)

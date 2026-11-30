@@ -61,7 +61,14 @@ editor remains planned.
   and a native FASL fixture. M14's multidocumentacceptancetests drives the full
   offline UI workflow using synthetic fixtures under fixtures/multidocument/acceptance.
 - `resources/`: bundled toolbar SVG icons.
-- `README.md`: supported behavior, limitations, setup and commands.
+- `README.md`: concise English introduction with Sanskrit examples, MultiDocument
+  workbooks, screenshots and portable download/build commands.
+- `docs/development.md`: detailed behavior, implementation status, architecture,
+  macro/library contracts, workstation setup, CLion, tests and standalone Lisp500.
+- `docs/images/`: curated README screenshots and their provenance; generated test
+  screenshots and example ZIPs still belong in build directories.
+- `docs/examples/`: reader-facing text examples, including the complete saved
+  Sanskrit analysis illustrated in both README.md and toylisp.md.
 - `toylisp.md`: short German guide for Sanskrit students, with Python macros and Linux setup.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
@@ -70,8 +77,11 @@ editor remains planned.
   in `docs/multidocument/acceptance.md`. The common tab contract
   is documented in `docs/multidocument/tabs.md`; the visible shell in `shell.md`.
 
-Update README.md and this file with each relevant change in project progress,
-layout, commands or capabilities. Clearly distinguish implemented and planned work.
+Keep README.md concise and reader-facing. Update it, docs/development.md and this
+file with relevant changes in project progress, layout, commands or capabilities;
+put implementation details and workstation-specific instructions in the reference.
+Keep toylisp.md as the German introduction and check its build prerequisites when
+they change. Clearly distinguish implemented and planned work.
 Preserve user changes already present in the working tree.
 
 ## Build, run and test
@@ -345,12 +355,13 @@ ordinary tab shares arithmetic and the real Python macro worker. It requires
 Python 3 on PATH but no third-party modules, credentials or provider access.
 Check the actual QSettings filename against the temporary directory before any
 clear/write in this suite. Normalize null/empty QByteArray in payload snapshots:
-both represent the same zero-byte archive entry. Generated example ZIPs and
+both represent the same zero-byte archive entry. Generated example ZIPs and test
 screenshots belong to build directories, not tracked binaries. Keep fixture
 provenance in tests/fixtures/multidocument/README.md. The additional xcb run checks
 real X11 widget windows and Qt widget dialogs; do not call it manual native-dialog
-or external-browser verification. The user confirmed native file dialogs; actual
-external browser startup and Windows remain unverified in the acceptance report.
+or external-browser verification. The user confirmed native file dialogs on
+November 29 and actual external browser startup on November 30, 2026. Keep these
+manual user confirmations distinct from automated tests. Windows remains unverified.
 
 MainWindow now registers DocumentTab QObject adapters owned by their outer tab
 widgets. Do not cast outer widgets to Editor or infer document state from a

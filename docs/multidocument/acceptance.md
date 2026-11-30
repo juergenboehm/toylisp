@@ -1,8 +1,8 @@
 # MultiDocument: Abnahme der ersten Ausbaustufe
 
-Stand: 29. November 2026. M01–M14 sind implementiert. Die automatisierte
-Gesamtabnahme ist abgeschlossen; der echte externe Browserstart ist noch nicht
-manuell bestätigt. Native Dateidialoge hat der Benutzer erfolgreich geprüft.
+Stand: 30. November 2026. M01–M14 sind implementiert. Die automatisierte
+Gesamtabnahme ist abgeschlossen. Native Dateidialoge und den tatsächlichen
+externen Browserstart hat der Benutzer erfolgreich geprüft und bestätigt.
 Eine Windows-Abnahme wurde nicht durchgeführt.
 
 ## Zusammenhängender Ablauf — X01 und X02
@@ -98,7 +98,7 @@ Das Beispiel bleibt ein normales editierbares MultiDocument. Das kopierte ZIP
 hat zunächst keinen zum neuen Pfad passenden lokalen Darstellungsstand.
 Der absichtlich ausgelöste Fehler ist im fertigen Archiv bereits repariert.
 
-## Desktop-Nachweise und verbleibende Grenze
+## Desktop-Nachweise und Plattformgrenze
 
 Die zusätzlichen X11-Tests bedienen echte Qt-Fenster und Qt-Widget-Dateidialoge
 automatisch. Sie sind kein manueller Nachweis für native Betriebssystemdialoge
@@ -109,8 +109,9 @@ oder den Start eines Desktop-Browsers.
 - **Schließen, Save/Discard/Cancel und Toolbarüberlauf:** automatisiert durch
   die bestehenden Suiten und den neuen X11-Durchlauf geprüft.
 - **Externer Browserstart:** Übergabe und Fehlerverhalten sind mit Fake-Diensten
-  geprüft; der tatsächliche Desktop-Start bleibt manuell zu bestätigen. Im
-  Beispiel führt **Externer Testlink** zur [Qt-Webseite](https://www.qt.io/).
+  geprüft. Den tatsächlichen Desktop-Start über den externen Testlink hat der
+  Benutzer am 30. November 2026 erfolgreich geprüft und bestätigt. Im Beispiel
+  führt **Externer Testlink** zur [Qt-Webseite](https://www.qt.io/).
 - **Windows:** weder Build noch Desktop-Integration verifiziert.
 
 M14 ergänzt Tests, Fixtures, Screenshots und die Benutzerdokumentation. Es ändert

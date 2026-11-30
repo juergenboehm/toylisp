@@ -1,7 +1,7 @@
 # MultiDocument: Umsetzungsplan
 
-Stand: 29. November 2026. M01–M14 sind umgesetzt; die automatisierte Gesamtabnahme
-ist abgeschlossen. Der echte externe Browserstart bleibt manuell zu bestätigen;
+Stand: 30. November 2026. M01–M14 sind umgesetzt; die automatisierte Gesamtabnahme
+ist abgeschlossen. Native Dateidialoge und Browserstart sind vom Benutzer bestätigt;
 Details und Plattformgrenzen stehen im [Abnahmeprotokoll](acceptance.md).
 
 Abschlussnotizen älterer Etappen beschreiben den damaligen Stand. Ihre Hinweise
@@ -911,8 +911,9 @@ clang-format und `git diff --check` sind sauber. Bekannte optionale Skips bleibe
 eine Liveprobe und acht paketabhängige Makroproben.
 
 **Manueller Desktopstand:** Native Dateidialoge sind vom Benutzer erfolgreich
-geprüft und bestätigt. Der tatsächliche externe Browserstart bleibt manuell zu
-bestätigen; Übergabe/Fehlerbehandlung sind durch Fake-Dienste geprüft. Windows
+geprüft und bestätigt. Ergänzung vom 30. November 2026: Auch der tatsächliche
+externe Browserstart wurde vom Benutzer erfolgreich geprüft und bestätigt.
+Übergabe/Fehlerbehandlung sind durch Fake-Dienste geprüft. Windows
 bleibt ungetestet. Diese Grenzen werden nicht als ausgeführte Nachweise bezeichnet.
 Der Änderungssatz wird nicht automatisch committed oder gepusht.
 
@@ -926,6 +927,6 @@ sind voneinander verschiedene Fehlerquellen.
 
 Für jede abgeschlossene Etappe werden später Datum, Commit/Änderungssatz,
 tatsächlich ausgeführte Tests und verbleibende Einschränkungen ergänzt.
-Die obigen M01–M14-Nachweise sind der aktuelle Umsetzungsstand. Der verbleibende
-manuelle Browserstart und die nicht verifizierte Windows-Plattform stehen
+Die obigen M01–M14-Nachweise sind der aktuelle Umsetzungsstand. Die zusätzlichen
+manuellen Benutzerbestätigungen und die nicht verifizierte Windows-Plattform stehen
 ausdrücklich im [Abnahmeprotokoll](acceptance.md).

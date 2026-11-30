@@ -95,6 +95,25 @@ Analyse; eine zusammenhängende Übersetzung gehört bisher nicht zu diesem
 Evaluator. Ergebnisse bleiben als bearbeitbarer Text im Dokument und lassen sich
 mit deinen Übersetzungsversuchen und Fragen für den Unterricht ergänzen.
 
+### Eine vollständige Analyse in zwei Ansichten
+
+Das Beispiel **यथा वृक्षस्तथा फलम्** zeigt eine gespeicherte Analyse vollständig:
+den Ausgangstext, Padapāṭha, Grammatik und alle vier MW-Einträge.
+
+![Vollständige Sanskrit-Analyse im Texteditor mit Padapāṭha, Grammatik und allen vier MW-Einträgen](docs/images/verse-analysis-editor.png)
+
+*Im Texteditor bleibt die gesamte Analyse gewöhnlicher, bearbeitbarer Text.*
+
+![Dieselbe vollständige Sanskrit-Analyse in der Gesamtansicht mit allen vier MW-Einträgen als HTML-Tabelle](docs/images/verse-analysis-table.png)
+
+*Die Gesamtansicht gestaltet dieselben Ergebnisse als übersichtliche HTML-Tabelle.*
+
+Du kannst das [gespeicherte Textbeispiel](docs/examples/verse-analysis.txt) direkt
+in ToyLisp öffnen. Für die Tabellenansicht importierst du es in eine Arbeitsmappe,
+wählst **Use as main document** und dann **Overall view**. Dabei erfolgen keine
+neuen Online-Abfragen; die vorhandenen Bedeutungstexte und Auslassungszeichen
+bleiben erhalten.
+
 Trage unter **Macros → Python Interpreter…** den vollständigen Pfad zu deinem
 Python-3-Interpreter ein. Die beiden neuen Sanskrit-Makros benötigen keine
 zusätzlichen Python-Pakete. Du kannst **Macro** auch als Standard-Evaluator
@@ -162,9 +181,13 @@ Auf [GitHub](https://github.com/juergenboehm/toylisp) liegen Quellcode und
 Projektdokumentation. Mit Git holst du eine lokale Kopie; auf GitHub lassen sich
 auch Fehler melden und Änderungen als Pull Request vorschlagen.
 Zum Bauen benötigst du Git, einen C++17-Compiler (auf 64-Bit-Linux auch einen
-C-Compiler für das separate Lisp500), CMake ab 3.16, Qt5 ab 5.12 mit
-Widgets/Network und Qt Test sowie utf8proc-Entwicklungsdateien und pkg-config.
+C11-Compiler für das separate Lisp500), CMake ab 3.16, Qt5 ab 5.15.13 mit
+Widgets/Network und Qt Test, QuaZip ab 1.4 für Qt5, zlib- und
+utf8proc-Entwicklungsdateien sowie pkg-config. Installiere diese Abhängigkeiten
+vor dem CMake-Aufruf; der Build lädt sie nicht automatisch herunter.
 Für die Symbole in der Werkzeugleiste wird das Qt-SVG-Plugin benötigt.
+Die [Anleitung zu den Build-Abhängigkeiten](docs/multidocument/dependencies.md)
+erklärt insbesondere die Einrichtung von QuaZip.
 
 ```bash
 git clone https://github.com/juergenboehm/toylisp.git
@@ -177,8 +200,11 @@ ctest --test-dir build --output-on-failure
 
 CMake bereitet den Bau vor, der Compiler erzeugt die Anwendung und CTest führt
 die Offline-Tests aus. Liegt Qt außerhalb der üblichen Systempfade, ergänze beim
-ersten CMake-Aufruf `-DCMAKE_PREFIX_PATH=/pfad/zur/Qt5-Installation`.
+ersten CMake-Aufruf
+`-DCMAKE_PREFIX_PATH="/pfad/zur/Qt5-Installation;/pfad/zu/quazip-qt5"`.
+Für ein eigenes zlib-Präfix kann zusätzlich `-DZLIB_ROOT=/pfad/zur/zlib` nötig sein.
 Für Online-Abfragen muss auch die TLS-Unterstützung der Qt-Installation passen.
 Behalte das Quellverzeichnis für die Makros am konfigurierten Ort; nach einem
-Umzug muss sie neu konfiguriert und gebaut werden. Weitere Einzelheiten stehen in der
-[README](README.md).
+Umzug muss die Anwendung neu konfiguriert und gebaut werden. Eine knappe
+englische Übersicht steht in der [README](README.md), ausführliche Angaben zu
+Makros, Verhalten und Entwicklung in der [technischen Referenz](docs/development.md).

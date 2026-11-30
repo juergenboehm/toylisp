@@ -1,9 +1,10 @@
 # MultiDocument: Spezifikation der ersten Ausbaustufe
 
-Stand: 29. November 2026. Status: M01–M14 einschließlich Subeditoren,
+Stand: 30. November 2026. Status: M01–M14 einschließlich Subeditoren,
 Dateiverwaltung, Ressourcen, Gesamt-/Bildansicht, Linknavigation und lokaler
 Wiederherstellung implementiert. Die Gesamtabnahme ist automatisiert bestanden;
-der echte Browserstart bleibt manuell zu bestätigen, Windows ist nicht verifiziert.
+native Dateidialoge und Browserstart sind vom Benutzer bestätigt. Windows ist
+nicht verifiziert.
 
 - [Umsetzungsplan mit einzeln abschließbaren Etappen](implementation-plan.md)
 - [Testplan und Abnahmekriterien](test-plan.md)
