@@ -46,9 +46,10 @@ editor remains planned.
   headers, nine additional Render headers and eight Widgets headers (30 in total).
   Implementation headers are private in `src/`, with rendering in `src/render/`
   and widgets in `src/widgets/`. Its `tests/` owns independent regressions, editor/
-  view/storage checks, build-tree consumers and installed-package tests. The 1.4
-  matrix runner covers 24 independent kernel configurations; 2.6 final acceptance
-  of the extended library is still planned.
+  view/storage checks, build-tree consumers and installed-package tests. The 2.6
+  matrix runner covers 40 independent configurations for all five components,
+  with 104 passing CTest suites across tests-enabled builds. Neutral/ToyLisp
+  archive interchange and installed external editor/render policies are covered.
 - `src/multidocument/render/` contains only application syntax/adapters:
   the toylisp_multidocument_syntax target owns stored-block indexing, literal
   formatting and EvaluationOutputRenderer. Only it uses the editor block helper.
@@ -89,7 +90,9 @@ editor remains planned.
   source extension separation 2.2 is implemented in source-extensions.md; 2.3
   neutral templates/Sanskrit profiles are implemented in profiles.md. Editor
   factory/adapter 2.4 is implemented in editor-factories.md; full widget extraction
-  2.5 and host storage/options are implemented in widgets.md. Next is 2.6 acceptance.
+  2.5 and host storage/options are implemented in widgets.md.
+  library-acceptance-2.md records the completed 2.6 joint acceptance. Example-app
+  and publication stages remain later work.
 
 Keep README.md concise and reader-facing. Update it, docs/development.md and this
 file with relevant changes in project progress, layout, commands or capabilities;
@@ -219,15 +222,19 @@ the API is in development. Linux static/shared installations pass; Windows/macOS
 remain unverified. The final 1.4 Linux acceptance is in library-acceptance.md.
 The explicit acceptance-matrix.cmake runner is generated with tests enabled but
 is not a CTest entry: registering it would recurse through its child builds.
-It covers Core/Archive/Sessions, Debug/Release, static/shared and tests ON/OFF
-(24 builds, 48 CTest suites). Test-free builds disable Qt Test discovery;
-Core disables QtGui/QuaZip, Archive disables QtGui, all disable Widgets/Network.
-Build-tree consumers must inherit BUILD_SHARED_LIBS, check actual target types
-and static export defines, and keep Qt Test disabled. Installed consumers also
-check lookup from sibling directories, version boundaries and missing dependencies.
-Keep phase logs and test prefixes in build directories; the matrix path contains
-a space deliberately. The public headers and implementation remain as in 1.3.
-That statement describes the 1.4 kernel acceptance; the matrix keeps Render OFF.
+Since 2.6 it covers Core, Core+Archive, Core+Archive+Sessions, Core+Render and full
+Widgets, Debug/Release, static/shared and tests ON/OFF (40 builds, 104 CTest suites).
+Test-free builds disable Qt Test discovery. Core disables QtGui/QuaZip, Archive
+QtGui, Render Archive/Sessions/QuaZip, and every non-Widgets case disables Widgets;
+Network is disabled throughout. Build-tree consumers inherit BUILD_SHARED_LIBS,
+check actual target types and static export defines, and keep Qt Test disabled.
+Installed consumers also check sibling lookups, version limits, dependency errors
+and combined external editor/render policies. The final 2.6 evidence is in
+library-acceptance-2.md; production library API/implementations remain as in 2.5.
+Keep logs, test prefixes and summary.cmake in build directories. MATRIX_COMPONENTS,
+MATRIX_CONFIGURATIONS and MATRIX_ROOT allow subsets/isolated output;
+MATRIX_PARALLEL sets per-case build jobs (default 2). A subset is not full acceptance.
+The matrix path contains a space deliberately. The 1.4 record remains historical.
 Read docs/multidocument/renderer-contract.md before extending the 2.1 contract.
 Renderer consumes a borrowed immutable RenderRequest snapshot synchronously and
 returns an owning RenderResult. Public render() keeps the previous output on
@@ -493,8 +500,9 @@ Simple text tabs keep the default no-op persistence hook and normal reopen defau
 In UI tests redirect both NativeFormat and IniFormat QSettings paths: Qt5's
 organization/application constructor ignores setDefaultFormat and uses NativeFormat.
 
-M14's end-to-end suite covers text and HTML main documents, real file dialogs and
-conflicts, nested includes, saved verse results, CSS/media changes, file/text undo,
+M14's end-to-end suite, extended by 2.6, covers text and HTML main documents,
+neutral/ToyLisp archive interchange, real file dialogs and conflicts, nested
+includes, saved verse results, CSS/media changes, file/text undo,
 failed-build repair, navigation, archive preservation and local restore while an
 ordinary tab shares arithmetic and the real Python macro worker. It requires
 Python 3 on PATH but no third-party modules, credentials or provider access.

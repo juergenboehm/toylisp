@@ -83,7 +83,7 @@ endif()
 add_executable(multidocument_build_consumer main.cpp)
 target_link_libraries(multidocument_build_consumer PRIVATE MultiDocument::${CHECK_COMPONENT})
 target_compile_definitions(multidocument_build_consumer PRIVATE CHECK_${CHECK_COMPONENT})
-if(CHECK_COMPONENT STREQUAL "Render")
+if(CHECK_COMPONENT MATCHES "^(Render|Widgets)$")
     target_sources(multidocument_build_consumer PRIVATE testrenderer.cpp testrenderer.h
             testsourceextension.cpp testsourceextension.h)
 endif()

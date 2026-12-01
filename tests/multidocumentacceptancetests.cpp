@@ -514,4 +514,120 @@ void MultiDocumentAcceptanceTests::completeWorkflow()
     QVERIFY(window.close());
 }
 
+void MultiDocumentAcceptanceTests::neutralToyLispInterchange_data()
+{
+    QTest::addColumn<bool>("htmlMain");
+    QTest::newRow("text-main") << false;
+    QTest::newRow("html-main") << true;
+}
+
+void MultiDocumentAcceptanceTests::neutralToyLispInterchange()
+{
+    QFETCH(bool, htmlMain);
+    QTemporaryDir directory;
+    const auto path = directory.filePath("shared.zip");
+    const auto report = read(QFINDTESTDATA("fixtures/multidocument/verse-python-mw.txt"));
+    QVERIFY(!report.isEmpty());
+    auto initial = MultiDocument::plainTextTemplate();
+    if (htmlMain) {
+        initial.mainPath = "main.html";
+        initial.objects[0].path = initial.mainPath;
+        initial.objects[0].type = ObjectType::Html;
+    }
+    initial.objects[0].data = "<p>Shared archive</p><include href='parts/report.txt'>"
+                              "<img src='image.svg'>";
+    initial.objects[1].data = "/* retain user CSS */\n.verse-iast { color: #123456; }";
+    initial.objects.append({"parts/report.txt", ObjectType::Text, report});
+    initial.objects.append({"opaque.bin", ObjectType::Binary, QByteArray::fromHex("00ff108000")});
+    initial.objects.append({"audio.wav", ObjectType::Audio, QByteArray::fromHex("524946460000")});
+    initial.objects.append(
+        {"image.svg",
+         ObjectType::Image,
+         "<svg xmlns='http://www.w3.org/2000/svg' width='4' height='3'>"
+         "<rect width='4' height='3' fill='red'/></svg>"});
+    MultiDocument model;
+    QString error;
+    QVERIFY2(MultiDocument::create(initial, model, error), qPrintable(error));
+    const auto reportId = model.objectAtPath("parts/report.txt")->metadata.id;
+    const auto mainId = model.mainObjectId();
+    const auto cssId = model.styleSheetObjectId();
+
+    MultiDocumentEditorOptions options;
+    options.initialDocument = model;
+    MultiDocumentEditor neutral(nullptr, options);
+    QVERIFY(neutral.openObject(reportId, error));
+    auto *plain = neutral.activeEditor();
+    QVERIFY(plain);
+    QVERIFY(!qobject_cast<Editor *>(plain));
+    plain->moveCursor(QTextCursor::End);
+    plain->insertPlainText("\n<p>Neutral edit</p>");
+    QVERIFY(neutral.save(path, error));
+    const auto beforeView = snapshot(neutral);
+    neutral.showOverallView();
+    auto *plainView = currentView(neutral);
+    QVERIFY2(plainView->prepare(), qPrintable(plainView->errorMessage()));
+    QVERIFY(plainView->browser()->toPlainText().contains("==macro"));
+    QVERIFY(plainView->browser()->toPlainText().contains("Neutral edit"));
+    QVERIFY(!plainView->browser()->document()->find("first sense").currentTable());
+    QCOMPARE(snapshot(neutral), beforeView);
+    QVERIFY(!neutral.documentSession().isModified());
+
+    MainWindow window(directory.path());
+    window.resize(900, 650);
+    window.show();
+    QVERIFY2(window.openDocument(path, error), qPrintable(error));
+    auto *toy = qobject_cast<MultiDocumentEditor *>(window.currentDocumentTab()->widget());
+    QVERIFY(toy);
+    QCOMPARE(snapshot(*toy), beforeView);
+    toy->showOverallView();
+    auto *toyView = currentView(*toy);
+    QVERIFY2(toyView->prepare(), qPrintable(toyView->errorMessage()));
+    QVERIFY(toyView->browser()->document()->find("first sense").currentTable());
+    QVERIFY(!toyView->browser()->toPlainText().contains("==macro"));
+    QCOMPARE(snapshot(*toy), beforeView);
+    QCOMPARE(window.currentDocumentTab()->activeMacroCount(), 0);
+    QCOMPARE(window.currentDocumentTab()->activeEvaluationCount(), 0);
+    auto *specialized = source(*toy, reportId);
+    QVERIFY(specialized);
+    appendText(*specialized, "\n<p>ToyLisp edit</p>");
+    QVERIFY(toy->save(path, error));
+    const auto shared = snapshot(*toy);
+    QVERIFY(window.close());
+
+    MultiDocumentEditor reopened;
+    QVERIFY(reopened.load(path, error));
+    QCOMPARE(snapshot(reopened), shared);
+    QCOMPARE(reopened.documentSession().manifest().mainObjectId, mainId);
+    QCOMPARE(reopened.documentSession().manifest().styleSheetObjectId, cssId);
+    QVERIFY(reopened.openObject(reportId, error));
+    auto *restored = reopened.activeEditor();
+    QVERIFY(!qobject_cast<Editor *>(restored));
+    QCOMPARE(restored->document()->availableUndoSteps(), 0);
+    QVERIFY(restored->toPlainText().contains("ToyLisp edit"));
+    auto cursor = restored->textCursor();
+    cursor.movePosition(QTextCursor::End);
+    cursor.insertText(" extra");
+    QVERIFY(reopened.documentSession().isModified());
+    restored->undo();
+    QVERIFY(!reopened.documentSession().isModified());
+    QVERIFY(reopened.documentSession().renameObject(reportId, "parts/renamed.txt", error));
+    QVERIFY(reopened.documentSession().undoFileAction(error));
+    QVERIFY(reopened.openObject(reportId, error));
+    QCOMPARE(reopened.activeEditor(), restored);
+    QCOMPARE(snapshot(reopened), shared);
+    QVERIFY(!reopened.documentSession().isModified());
+
+    MultiDocument roundtrip;
+    QVERIFY(reopened.documentSession().snapshot(roundtrip, error));
+    for (const auto &entry : model.objects()) {
+        const auto *actual = roundtrip.object(entry.metadata.id);
+        QVERIFY(actual);
+        QCOMPARE(actual->metadata.path, entry.metadata.path);
+        QCOMPARE(actual->metadata.type, entry.metadata.type);
+        if (entry.metadata.id != reportId)
+            QCOMPARE(actual->data, entry.data);
+    }
+    QVERIFY(reopened.save(path, error));
+}
+
 QTEST_MAIN(MultiDocumentAcceptanceTests)

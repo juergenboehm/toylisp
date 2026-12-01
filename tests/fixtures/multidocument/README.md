@@ -32,3 +32,9 @@ writes its resulting ZIPs and screenshots to the build directory. UUIDs are
 generated normally, so ZIPs are reproducible in content/behavior, not byte-for-byte
 across separate test runs. Each run uses temporary native/INI settings and checks
 their actual path before clearing or writing them.
+
+Extraction acceptance 2.6 adds text/HTML archive interchange between the neutral
+widget and ToyLisp. It reuses verse-python-mw.txt and creates its short main text,
+CSS, four-by-three SVG and opaque bytes in memory. The Audio entry is an arbitrary
+RIFF-prefix byte sample, deliberately managed without decoding or playback. No
+new fixture binary or copied user document is required.

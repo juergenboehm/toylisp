@@ -104,7 +104,7 @@ headers live in `src/` within that project. ToyLisp uses these same targets thro
 `add_subdirectory()`, without compiling duplicate library sources. Existing include
 paths beginning with `multidocument/` remain valid.
 Three generated component export headers and `version.h` complete the thirteen
-public kernel headers; optional Render adds seven more and Widgets three more. Class/function exports and hidden internal
+public kernel headers; optional Render adds nine more and Widgets eight more. Class/function exports and hidden internal
 visibility are target-specific; static consumers inherit the required defines.
 
 Core needs only QtCore; Archive adds private QuaZip/zlib; Sessions adds QtGui.
@@ -128,26 +128,30 @@ static and shared configurations (5/5 CTest suites each). Core-only (3/3) and
 Core plus Archive (4/4) pass without QtGui; Core-only also needs no QuaZip.
 The consumers exercise value validation, archive roundtrips and current session
 snapshots/undo. Both full application builds (`build`, `cmake-build-debug`) succeed,
-all 24 root CTest suites pass, and the separate Qt-free Sanskrit suite passes.
+all 29 root CTest suites pass, and the separate Qt-free Sanskrit suite passes.
 Atomic saves and local TCP tests were run outside the restricted sandbox where needed.
 
-Stage 1.4 completes the [K01–K11 acceptance](multidocument/library-acceptance.md).
-The explicit runner below covers Debug/Release, Core/Archive/Sessions,
-static/shared and tests ON/OFF: 24 builds, with 48 passing CTest suites across
-the twelve builds with tests. The other twelve build with Qt Test discovery
-disabled. Matrix files and per-phase logs stay under
+Stage 1.4 completed the historical [K01–K11 kernel acceptance](multidocument/library-acceptance.md).
+Stage 2.6 extends the same explicit runner to Core/Archive/Sessions/Render/Widgets,
+Debug/Release, static/shared and tests ON/OFF: 40 builds, with 104 passing CTest
+suites across twenty tests-enabled builds. The other twenty disable Qt Test.
+Network is disabled throughout; Widgets only runs in the full configuration.
+Core-only has no QtGui/QuaZip, Archive no QtGui and Core+Render no Archive/Sessions/
+Widgets/QuaZip. Matrix files and per-phase logs stay under
 `build/multidocument/tests/acceptance matrix/`, including a space in the path.
 
 ```bash
-cmake -P build/multidocument/tests/acceptance-matrix.cmake
+cmake -DMATRIX_PARALLEL=4 -P build/multidocument/tests/acceptance-matrix.cmake
 ```
 
 The runner is generated when library tests are enabled and is intentionally not
-a CTest entry, avoiding recursive matrices. Build-tree consumers now inherit the
-tested static/shared mode and verify actual target types and static export defines.
-Installed consumers also repeat lookup from sibling directories, reject incompatible
-versions, and check diagnostics for missing QuaZip/QtGui. Public headers and library
-implementations remain unchanged from stage 1.3.
+a CTest entry, avoiding recursive matrices. MATRIX_CONFIGURATIONS/MATRIX_COMPONENTS
+select subsets and MATRIX_ROOT changes the output directory; subsets are not full
+acceptance. summary.cmake records counts and successful cases. Build-tree consumers
+inherit the tested library type; installed consumers repeat component lookup,
+reject incompatible versions, check dependency errors and compile public headers
+individually. The production library API/implementation is unchanged from 2.5.
+The [2.6 acceptance](multidocument/library-acceptance-2.md) records the new full run.
 
 For a local installation, without writing to system directories:
 
@@ -285,9 +289,12 @@ complete editor consumers, external factory subclasses, all 30 public headers,
 component dependencies and relocation. The new neutral widget suite has eight Qt
 checks, the extended Render contract suite thirteen. Core-only still passes 3/3
 without QtGui/QuaZip/Widgets; Core+Render static/shared each pass 5/5 without
-Archive/Sessions/Widgets/QuaZip. The historical 1.4 matrix remains documented
-separately and was not fully rerun for 2.5. Windows/macOS and Qt 6 remain unverified.
-Next is 2.6, joint final acceptance of neutral and ToyLisp modes.
+Archive/Sessions/Widgets/QuaZip. Stage 2.6 completes the joint acceptance: installed consumers combine external
+editor/render policies, and two text/HTML workflows exchange an edited archive
+between neutral and ToyLisp widgets without changing IDs, CSS or binary payloads.
+The full matrix now includes Render/Widgets and repeats the kernel configurations.
+Windows/macOS and Qt 6 remain unverified. The library extraction stages are complete;
+a standalone example application and publication remain later work.
 
 ## Current capabilities
 
@@ -950,7 +957,9 @@ navigation, ZIP save and display restoration. It requires Python 3 on PATH and
 no third-party packages or network. Before changing settings it checks their
 actual path. It writes `build/toylisp-multidocument-acceptance-text.zip`, the HTML
 variant and overview/verse/narrow/error/reopened screenshots. Open an example ZIP
-and choose Overall view to explore it. See the acceptance report for exact names
+and choose Overall view to explore it. Stage 2.6 adds two neutral/ToyLisp archive
+interchange cases to this same suite, with independent editors and configured
+rendering, byte/identity checks and both undo types. See the acceptance report for exact names
 and platform limits.
 
 CTest sets `QT_QPA_PLATFORM=offscreen`, so tests need no display server. Tests

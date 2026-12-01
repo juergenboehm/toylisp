@@ -3,7 +3,8 @@
 Stand: 1. Dezember 2026. **Etappen 1.1–1.4 sind abgeschlossen.** Core, Archive
 und Sessions sind innerhalb von ToyLisp und als eigenständige installierbare
 Bibliothek abgenommen. Die öffentliche Schnittstelle und Implementierungen aus
-dem committed Stand 1.3 bleiben unverändert. Rendering und Widgets folgen in 2.x.
+dem committed Stand 1.3 bleiben unverändert. Rendering und Widgets folgten in 2.x; die spätere gemeinsame
+[Abnahme 2.6](library-acceptance-2.md) erweitert die Matrix auf alle fünf Komponenten.
 
 Grundlage sind die Prüffälle K01–K11 im [Bibliotheksplan](library-extraction.md).
 Die Produktabnahme M01–M14 und deren manuelle Desktop-Nachweise bleiben separat

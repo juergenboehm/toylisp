@@ -143,8 +143,9 @@ ToyLisp-End-to-End-Suite prüft die Anwendungsadapter weiter einschließlich ech
 Makro-Worker, Sanskrit-Ausgabe und lokaler Wiederherstellung.
 
 Die konkrete Abnahme dieses Schritts steht im
-[Auslagerungsplan](library-extraction.md#16-abschluss-von-25). Etappe 2.6 bleibt
-die gemeinsame Abschlussabnahme beider Betriebsarten; die vollständige historische
-1.4-Matrix wird dadurch nicht als erneut ausgeführt behauptet. Qt 6,
+[Auslagerungsplan](library-extraction.md#16-abschluss-von-25). Die anschließende
+[Abnahme 2.6](library-acceptance-2.md) prüft beide Betriebsarten gemeinsam und
+wiederholt die erweiterte Matrix. Der historische Nachweis für 2.5 behauptet
+keinen damaligen vollständigen Matrixlauf. Qt 6,
 Windows/macOS und eine eigene veröffentlichte Beispielanwendung bleiben spätere
 Arbeit. Eine neue manuelle Desktop-Abnahme gehört nicht zu diesem Schritt.

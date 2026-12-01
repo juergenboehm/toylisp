@@ -4,7 +4,7 @@
 #include <optional>
 #include <QCoreApplication>
 #include <QDebug>
-#if defined(CHECK_Render)
+#if defined(CHECK_Render) || defined(CHECK_Widgets)
 #include "testrenderer.h"
 #include "testsourceextension.h"
 #endif
@@ -24,12 +24,11 @@
 #include <QTextBrowser>
 #endif
 
-#if __has_include( \
-    "ui/editor.h") \
-    || __has_include( \
-        "atomicoutput_p.h") \
-        || __has_include("widgets/multidocumenteditor_p.h") || __has_include("render/composer_p.h")
+#if __has_include("ui/editor.h") || __has_include("atomicoutput_p.h")
 #error The consumer can see application or private headers.
+#endif
+#if __has_include("widgets/multidocumenteditor_p.h") || __has_include("render/composer_p.h")
+#error The consumer can see private widget or renderer headers.
 #endif
 
 #if defined(CHECK_Archive) || defined(CHECK_Sessions) || defined(CHECK_Widgets)
@@ -167,7 +166,7 @@ int main(int argc, char **argv)
         return 7;
     }
 #endif
-#if defined(CHECK_Render)
+#if defined(CHECK_Render) || defined(CHECK_Widgets)
     FixtureRenderer renderer;
     std::unique_ptr<multidocument::render::RenderResult> result;
     multidocument::render::Diagnostic diagnostic;
@@ -258,6 +257,44 @@ int main(int argc, char **argv)
         || !reopened.openObject(reopened.documentSession().manifest().mainObjectId, error)
         || reopened.activeEditor()->toPlainText() != "template consumer edited")
         return 19;
+
+    // Use externally compiled policies together through the installed meta-widget.
+    auto alternate = std::make_shared<FixtureRenderer>();
+    options.renderer = alternate;
+    options.editorFactory = std::make_shared<FixtureEditorFactory>();
+    multidocument::MultiDocumentEditor customized(nullptr, options);
+    if (!customized.load(workbook, error) || !customized.openObject(created.mainObjectId(), error)
+        || customized.activeEditor()->objectName() != "externalSourceEditor")
+        return 20;
+    customized.activeEditor()->moveCursor(QTextCursor::End);
+    customized.activeEditor()->insertPlainText(" custom");
+    customized.showOverallView();
+    auto *customView = customized.findChild<multidocument::OverallView *>(
+        "multiDocumentOverallView");
+    if (!customView || !customView->prepare()
+        || !customView->browser()->toPlainText().startsWith("Alternative:")
+        || alternate->inputs.last() != "template consumer edited custom")
+        return 21;
+    const auto *lastGood = customView->browser()->document();
+    alternate->mode = RenderFixtureMode::Error;
+    customized.refreshOverallView();
+    if (!customView->isStale() || customView->browser()->document() != lastGood)
+        return 22;
+    alternate->mode = RenderFixtureMode::Valid;
+    customized.refreshOverallView();
+    if (customView->isStale())
+        return 23;
+
+    // Exercise a foreign source extension/classifier in the real HTML pipeline too.
+    multidocument::render::HtmlRenderer extended(profile);
+    auto extendedSeed = multidocument::MultiDocument::plainTextTemplate();
+    extendedSeed.objects[0].data = "consumer\n\n@@demo";
+    multidocument::MultiDocument extendedDocument;
+    if (!multidocument::MultiDocument::create(extendedSeed, extendedDocument, error)
+        || !extended.render({extendedDocument, {}}, htmlResult, htmlError)
+        || !htmlResult->html().contains("class=\"fixture\"")
+        || !htmlResult->document()->toPlainText().contains("Custom fragment"))
+        return 24;
 #endif
     return 0;
 }

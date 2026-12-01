@@ -25,6 +25,7 @@ nicht verifiziert.
 - [Neutrale Vorlagen und Sanskrit-Anwendungsprofil 2.3](profiles.md)
 - [Editor-Factory/-Adapter und Plaintext-/ToyLisp-Betrieb 2.4](editor-factories.md)
 - [Eigenständiges Widget, Ansichten und lokale Speicherung 2.5](widgets.md)
+- [Gemeinsame Bibliotheks-/ToyLisp-Abnahme 2.6](library-acceptance-2.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
 
@@ -47,7 +48,10 @@ ein eigenes Anwendungsprofil. Seit [2.4](editor-factories.md) erzeugen allgemein
 Factories/Adapter die Subeditoren. Seit [2.5](widgets.md) gehören der vollständige
 MultiDocumentEditor, seine Ansichten und der konkrete HtmlRenderer zur Bibliothek;
 ToyLisp-Services und das Sanskrit-Profil bleiben in der Anwendung.
-Die abgeschlossenen Produktetappen M01–M14 bleiben davon unberührt.
+Die [gemeinsame Abschlussabnahme 2.6](library-acceptance-2.md) prüft beide
+Betriebsarten, installierte Erweiterungen und die vollständige Komponentenmatrix.
+Damit sind die Auslagerungsetappen 1 und 2 abgeschlossen. Die abgeschlossenen
+Produktetappen M01–M14 bleiben davon unberührt.
 
 Technische Grundlage der Erweiterung ist **Qt 5.15.13**. Dieser Kit
 steht zur Verfügung und wird bereits von beiden lokalen Build-Verzeichnissen

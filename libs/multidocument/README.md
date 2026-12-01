@@ -31,9 +31,10 @@ Build-tree and installed targets are available, including component-aware
 version is 0.1.0. The archive format remains version 1, including its historical
 `toylisp-multidocument` identifier. Default templates are neutral; ToyLisp supplies
 its historical Sanskrit initial CSS through its own application profile.
-Extraction stages 1.1–1.4 are complete; the
-[Linux acceptance record](../../docs/multidocument/library-acceptance.md) documents
-the full build/package matrix and unchanged public API.
+Extraction stages 1.1–1.4 and 2.1–2.6 are complete. The
+[kernel acceptance](../../docs/multidocument/library-acceptance.md) and
+[renderer/widget acceptance](../../docs/multidocument/library-acceptance-2.md)
+document the Linux build/package matrices and application compatibility.
 
 ## Independent build
 
@@ -247,31 +248,49 @@ without Archive/Sessions/Widgets/QuaZip.
 
 ## Final acceptance matrix
 
-Extraction stage 1.4 provides an explicit matrix runner, generated when tests are
-enabled. After configuring the independent project, run from this directory:
+Extraction stage 2.6 extends the explicit 1.4 matrix runner to all five
+components. It is generated when tests are enabled. After configuring the
+independent project, run from this directory:
 
 ```bash
 cmake -P build/tests/acceptance-matrix.cmake
 ```
 
-It configures and builds Core, Core plus Archive, and all three components, each
-static/shared, Debug/Release and tests ON/OFF: 24 builds. The twelve builds with
-tests run 48 CTest suites in total, including the archive/session regressions,
-source-tree consumers and installed-package consumers. The other twelve disable
-Qt Test discovery. Widgets and Network discovery are disabled throughout; Core
-also disables QtGui/QuaZip, and Archive disables QtGui.
+It configures and builds Core, Core+Archive, Core+Archive+Sessions, Core+Render
+and the full Widgets configuration, each static/shared, Debug/Release and tests
+ON/OFF: **40 builds**. The twenty builds with tests run **104 CTest suites** in
+total, including regressions, source-tree consumers and installed-package consumers.
+The other twenty disable Qt Test discovery. Network discovery is disabled
+throughout. Widgets is enabled only for the full configuration; Core disables
+QtGui/QuaZip, Archive disables QtGui, and Core+Render disables Archive/Sessions/QuaZip.
 
 Source-tree consumers inherit the actual static/shared mode and check target
 types and propagated static export definitions. Installed consumers additionally
 check repeated lookup from sibling subdirectories, exact package versions,
 rejection of a newer patch or different minor, and missing required dependencies.
-Each public header is compiled individually. All matrix files, including prefixes
-and per-phase logs, stay below `build/tests/acceptance matrix/`; the space in that
-path also exercises path handling. The runner is deliberately separate from CTest
-to avoid recursive execution. To run one build configuration, pass
-`-DMATRIX_CONFIGURATIONS=Release` before `-P`.
-This remains the kernel matrix with Render OFF; the new contract has its separate
-2.1/2.2 checks described above.
+Each public header is compiled individually. The Widgets consumer combines its own
+editor factory and renderer, tests last-good output and repair, and uses foreign
+source extensions/classifiers in the real HtmlRenderer. It needs no Qt Test or
+ToyLisp sources. The application suite separately checks archive interchange with
+ToyLisp's Editor and Sanskrit profile for both text and HTML main documents.
+
+All matrix files, including prefixes and per-phase logs, stay below
+`build/tests/acceptance matrix/`; the space in that path exercises path handling.
+A successful run writes `summary.cmake` with counts and completed case names.
+The runner is deliberately separate from CTest to avoid recursive execution.
+`MATRIX_PARALLEL` controls parallel build jobs per case (default 2);
+`MATRIX_CONFIGURATIONS`, `MATRIX_COMPONENTS` and `MATRIX_ROOT` select a subset or
+another output directory. Set options before `-P`. For example, the historical
+kernel-only subset is:
+
+```bash
+cmake '-DMATRIX_COMPONENTS=Core;Archive;Sessions' -P build/tests/acceptance-matrix.cmake
+```
+
+A subset does not replace full acceptance. See the
+[2.6 evidence](../../docs/multidocument/library-acceptance-2.md) for the executed
+matrix and application checks. A standalone example application, separate
+repository and Qt 6 support remain later work.
 
 See the [extraction contract](../../docs/multidocument/library-extraction.md),
 [format contract](../../docs/multidocument/format-v1.md) and

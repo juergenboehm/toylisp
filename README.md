@@ -176,7 +176,7 @@ and build again. Local Qt paths, CLion setup and troubleshooting are in the
 - [Detailed behavior, Python macros, architecture, tests and Lisp500](docs/development.md)
 - [MultiDocument format, rendering and navigation](docs/multidocument/README.md)
 - [Reusable MultiDocument library: build, install and use](libs/multidocument/README.md)
-- [MultiDocument library acceptance and build matrix](docs/multidocument/library-acceptance.md)
+- [MultiDocument library acceptance and build matrix](docs/multidocument/library-acceptance-2.md)
 - [Renderer extension contract and ownership](docs/multidocument/renderer-contract.md)
 - [Context-aware source extensions and ToyLisp syntax separation](docs/multidocument/source-extensions.md)
 - [Neutral document templates and the Sanskrit application profile](docs/multidocument/profiles.md)

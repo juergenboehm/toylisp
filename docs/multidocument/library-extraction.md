@@ -307,7 +307,7 @@ MultiDocument-Geschwister über `$ORIGIN`.
 | **2.3** | Sanskrit-Versformatierung, Devanagari-Policy und zugehörige Initial-/CSS-Vorgaben als anwendungsseitiges Profil anbinden. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](profiles.md). |
 | **2.4** | Editor-Factory/-Adapter für QPlainTextEdit und ToyLisp-Editor einführen; gemeinsame Dokumente und Job-Lebensdauer erhalten. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](editor-factories.md). |
 | **2.5** | Widget-Komponente mit allgemeiner Ressourcen-/Settings-Anbindung verselbstständigen; ToyLisp-Tabadapter bleibt in der Anwendung. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](widgets.md). |
-| **2.6** | Allgemeine und ToyLisp-spezifische Betriebsart gemeinsam abnehmen. | Geplant. |
+| **2.6** | Allgemeine und ToyLisp-spezifische Betriebsart gemeinsam abnehmen. | Abgeschlossen, 1. Dezember 2026; [gemeinsame Abnahme](library-acceptance-2.md). |
 
 Stufe 3 ist die spätere eigenständige Beispielanwendung; Stufe 4 die Festigung
 und Veröffentlichung der Bibliothek in einem eigenen Repository. In 1.3 entsteht
@@ -566,5 +566,29 @@ installierter Fremdprogramme, aller 30 öffentlichen Header und verschobener
 Prefixe. Die neue Widgets-Suite hat 8 Qt-Prüfungen; die Render-Vertragssuite 13.
 Core+Render besteht statisch und Shared je 5/5 ohne Archive/Sessions/Widgets/QuaZip;
 Core-only weiterhin 3/3 ohne QtGui/QuaZip. Die 1.4-Matrix wurde nicht vollständig
-wiederholt. **Nächster Schritt ist 2.6:** gemeinsame Abschlussabnahme beider
-Betriebsarten. Qt 6 und Windows/macOS bleiben unbestätigt.
+wiederholt. **Zum Abschluss von 2.5 war der nächste Schritt 2.6:** gemeinsame
+Abschlussabnahme beider Betriebsarten. Qt 6 und Windows/macOS bleiben unbestätigt.
+
+
+## 17. Abschluss von 2.6
+
+Die [gemeinsame Abnahme](library-acceptance-2.md) schließt die Auslagerung von
+Renderer und Meta-Widget ab. Ein installiertes Fremdprogramm kombiniert eigene
+Editor-/Renderer-Erweiterungen und prüft aktuelle Quellstände, Fehlererhalt und
+Reparatur. Die ToyLisp-End-to-End-Suite tauscht in zwei zusätzlichen Fällen dasselbe
+ZIP zwischen neutralem und Sanskrit-Betrieb aus; Quellen, IDs, Rollen, CSS und
+Binärbytes bleiben erhalten. Die Bibliotheks-API und Produktionsimplementierungen
+sind gegenüber dem committed Stand 2.5 unverändert.
+
+Die erweiterte Matrix besteht vollständig: 40 Builds für Core, Archive, Sessions,
+Render und Widgets, jeweils Debug/Release, statisch/Shared und Tests ON/OFF;
+104 bestandene CTest-Suiten. Installation, alle öffentlichen Header, externe
+Erweiterungen, Abhängigkeitsgrenzen und verschobene Prefixe sind enthalten.
+Beide vollständigen ToyLisp-Builds, alle 29 Root-Suiten und die separate Qt-freie
+Sanskrit-Suite bestehen. Das Matrixskript ist gezielt wiederholbar; Logs und
+Zusammenfassung bleiben unter den Build-Verzeichnissen.
+
+**Vorhaben 1 und 2 sind abgeschlossen.** Eine eigenständige Beispielanwendung,
+Veröffentlichung in einem eigenen Repository und spätere Qt-6-Unterstützung
+bleiben getrennte Folgevorhaben. Windows/macOS und eine neue manuelle
+Desktop-Abnahme sind nicht Teil dieses Nachweises.
