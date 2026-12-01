@@ -6,6 +6,9 @@ snapshots, atomic archive I/O and widget-independent editing sessions with separ
 text and file-action histories. The optional editor provides source subeditors,
 composed text/HTML views, image viewing, file management and navigation. The C++ namespace is `multidocument`.
 
+The [illustrated introduction](../../README_multidocument.md) presents the idea,
+a complete minimal host and a small notebook to explore.
+
 The library builds independently of ToyLisp. Core/Archive/Sessions/Render need no
 Widgets; only the opt-in Widgets component adds that Qt module. No component needs
 Network, the Sanskrit library, evaluators, Python runtime or utf8proc. Python 3 is optional for

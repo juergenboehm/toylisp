@@ -1,0 +1,13 @@
+<p class="eyebrow">FIELD NOTES / RIVERSIDE STUDY</p>
+<h1>A morning by the river</h1>
+<p class="lead">A small notebook for observations, sketches and the questions that follow.</p>
+<p><a href="notes.html">Reading notes &amp; questions</a> &nbsp; / &nbsp; <a href="river.svg">Open the sketch</a></p>
+
+<p><img src="river.svg" width="800" height="220"></p>
+
+<include href="observations.txt">
+
+<h2>One place for the whole study</h2>
+The notebook keeps its source texts, reading notes, drawing and stylesheet together. Each remains a separate file inside an ordinary ZIP archive.
+
+<p class="footer">A fictional field study, composed from five editable source files.</p>

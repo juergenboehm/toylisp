@@ -1,0 +1,9 @@
+<h2>Three stops along the bank</h2>
+The walk follows the water from the footbridge to a sheltered bend. The sketch records places to revisit, rather than measurements.
+
+<table width="100%" cellspacing="0" cellpadding="9">
+<tr><th width="24%">STOP</th><th>OBSERVATION</th></tr>
+<tr><td><b>01 · Footbridge</b></td><td>Open water and a clear view of both banks.</td></tr>
+<tr><td><b>02 · Willow bank</b></td><td>Shade, roots and a quiet place for a longer note.</td></tr>
+<tr><td><b>03 · River bend</b></td><td>A change of direction, with questions for the next walk.</td></tr>
+</table>

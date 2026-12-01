@@ -54,3 +54,34 @@ source meaning. It also checked that both views fitted without vertical scrollin
 so each image includes the whole analysis. Temporary NativeFormat and IniFormat
 QSettings paths isolated application settings. The generated archive is
 `build/readme-complete-verse-analysis.zip` and remains outside the tracked assets.
+
+
+## MultiDocument library introduction
+
+`multidocument-overall.png` and `multidocument-files.png` illustrate the
+[English MultiDocument introduction](../../README_multidocument.md). They were
+captured on 1 December 2026 from the actual standalone library widgets, using
+Qt 5.15.13, the Fusion style and the offscreen platform. These are direct window
+captures, without cropping, compositing or retouching.
+
+The host is a QMainWindow with the standard MultiDocumentEditor and external
+Back/Forward actions, as in the introduction's minimal program. Its UI font is
+DejaVu Sans 10; the document's own style.css supplies the content fonts and colors.
+The screenshots contain no ToyLisp editor, macro worker or Sanskrit renderer.
+The five files under [examples/multidocument-field-notes](../examples/multidocument-field-notes/)
+were authored for this illustration. The walking sketch is an original,
+self-contained SVG; the observations and notes are fictional demonstration text.
+No external map, provider data or personal document is used.
+
+The capture helper linked the installed library package, loaded the example as
+its initial document, and saved an ordinary ZIP. It followed the notes and image
+links, returned through navigation and verified that Back/Forward were both
+available. It also checked the complete overall composition, unchanged source
+bytes and clean document state. The file-list capture shows all five objects.
+Temporary NativeFormat and IniFormat paths isolated QSettings, and the neutral
+widget had no local state store. No network request was made.
+
+The helper sources, executable, source-editor capture and generated riverside.zip
+remain under build/readme-multidocument/. Only the two selected documentation PNGs
+are tracked. The README's main.cpp and CMakeLists.txt were separately extracted,
+compiled against a fresh standalone installation and exercised with the example.

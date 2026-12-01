@@ -94,6 +94,12 @@ graphics remain outside this first stage.
 
 ## Reusable MultiDocument library
 
+The reader-facing [MultiDocument introduction](../README_multidocument.md) shows
+an independent Qt host with Back/Forward, the neutral Riverside notebook and local
+build/install commands. Its five source files are under
+[examples/multidocument-field-notes/](examples/multidocument-field-notes/); screenshot
+provenance is in [images/README.md](images/README.md#multidocument-library-introduction).
+
 Stages 1.1–1.4 of the [extraction contract](multidocument/library-extraction.md)
 are complete as of December 1, 2026. The independent project in
 [libs/multidocument](../libs/multidocument/README.md) provides `MultiDocument::Core`,

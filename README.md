@@ -8,6 +8,10 @@ ToyLisp is built with C++17 and Qt5 Widgets. Linux is the tested platform;
 Windows support is intended but has not been verified.
 A [German introduction for Sanskrit students](toylisp.md) is also available.
 
+**MultiDocument is also a reusable Qt library.** The
+[illustrated library introduction](README_multidocument.md) presents the document
+model, its editor widget and a small application with Back/Forward navigation.
+
 ## From a word form to its root
 
 You meet **गच्छति** in a text. Looking up the spelling alone is only the

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="220" viewBox="0 0 800 220">
+  <rect width="800" height="220" rx="8" fill="#eef4ee"/>
+  <path d="M0 64 C130 14 223 160 365 114 S580 21 800 97 L800 150 C591 75 504 193 355 168 S120 71 0 118 Z" fill="#bedce1"/>
+  <path d="M0 64 C130 14 223 160 365 114 S580 21 800 97" fill="none" stroke="#76aab3" stroke-width="2"/>
+  <path d="M0 118 C120 71 206 143 355 168 S591 75 800 150" fill="none" stroke="#76aab3" stroke-width="2"/>
+  <path d="M45 32 C155 4 222 80 325 73 S576 6 753 44" fill="none" stroke="#b6c4ac" stroke-width="3" stroke-dasharray="6 7"/>
+  <g fill="#d5e4ce">
+    <circle cx="322" cy="40" r="24"/><circle cx="357" cy="38" r="18"/>
+    <circle cx="540" cy="176" r="23"/><circle cx="574" cy="186" r="18"/>
+    <circle cx="690" cy="25" r="22"/>
+  </g>
+  <g stroke="#8d806c" stroke-width="6"><path d="M160 35 L132 126"/><path d="M176 40 L148 131"/></g>
+  <path d="M145 42 L172 50 M140 59 L167 67 M135 76 L162 84 M130 93 L157 101 M125 110 L152 118" stroke="#b4a58c" stroke-width="3"/>
+  <g font-family="DejaVu Sans, sans-serif" font-size="13" fill="#36585b">
+    <text x="52" y="180">01  FOOTBRIDGE</text>
+    <text x="362" y="41">02  WILLOW BANK</text>
+    <text x="615" y="187">03  RIVER BEND</text>
+    <text x="29" y="27" font-size="10" letter-spacing="2" fill="#668276">RIVERSIDE / A WALKING SKETCH</text>
+  </g>
+  <g fill="#237b88" stroke="white" stroke-width="3"><circle cx="153" cy="45" r="6"/><circle cx="345" cy="75" r="6"/><circle cx="645" cy="54" r="6"/></g>
+  <path d="M148 140 L143 163 M361 61 L352 72 M651 66 L666 167" fill="none" stroke="#72968c" stroke-width="1"/>
+</svg>

@@ -70,12 +70,19 @@ editor remains planned.
 - `resources/`: bundled toolbar SVG icons.
 - `README.md`: concise English introduction with Sanskrit examples, MultiDocument
   workbooks, screenshots and portable download/build commands.
+- `README_multidocument.md`: reader-facing English introduction to the independent
+  MultiDocument library, with actual neutral-widget screenshots, a complete minimal
+  host with Back/Forward, build instructions and the Riverside example. Keep the
+  prose descriptive and free of second-person address. Its snippets must compile
+  against the installed package without ToyLisp services.
 - `docs/development.md`: detailed behavior, implementation status, architecture,
   macro/library contracts, workstation setup, CLion, tests and standalone Lisp500.
 - `docs/images/`: curated README screenshots and their provenance; generated test
   screenshots and example ZIPs still belong in build directories.
 - `docs/examples/`: reader-facing text examples, including the complete saved
-  Sanskrit analysis illustrated in both README.md and toylisp.md.
+  Sanskrit analysis illustrated in both README.md and toylisp.md. The neutral
+  multidocument-field-notes/ example supplies five editable text/CSS/SVG files for
+  README_multidocument.md; generated ZIPs stay in build directories.
 - `toylisp.md`: short German guide for Sanskrit students, with Python macros and Linux setup.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
