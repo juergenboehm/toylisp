@@ -14,16 +14,18 @@ one independent ZIP-reader test. Qt 6 support comes later.
 | `MultiDocument::Core` | Qt 5.15.13+ Core | Objects, manifest, paths, limits and complete value snapshots. |
 | `MultiDocument::Archive` | Core, QuaZip 1.4+ for Qt5 and zlib | Transactional loading, atomic saves and individual export. |
 | `MultiDocument::Sessions` | Archive, QtGui | Editable sources, retained content incarnations, file undo/redo and saved-state comparison. |
-| `MultiDocument::Render` (optional) | Core, QtGui | Renderer/result contract, context-aware source parser and opt-in source extensions; no concrete language renderer yet. |
+| `MultiDocument::Render` (optional) | Core, QtGui | Renderer/result contract, context-aware source parser, opt-in source extensions and render profiles; no concrete language renderer yet. |
 
 Concrete composition, widgets and the ToyLisp adapters remain in the application
 for now. Stages 2.1/2.2 supply the optional renderer contract and neutral parser; see
-the [API and ownership rules](../../docs/multidocument/renderer-contract.md) and
-[source extension contract](../../docs/multidocument/source-extensions.md).
+the [API and ownership rules](../../docs/multidocument/renderer-contract.md),
+[source extension contract](../../docs/multidocument/source-extensions.md) and
+[neutral/application profiles](../../docs/multidocument/profiles.md).
 Build-tree and installed targets are available, including component-aware
 `find_package(MultiDocument)` support from extraction step 1.3. The current development
 version is 0.1.0. The archive format remains version 1, including its historical
-`toylisp-multidocument` identifier and the existing initial main.txt/style.css data.
+`toylisp-multidocument` identifier. Default templates are neutral; ToyLisp supplies
+its historical Sanskrit initial CSS through its own application profile.
 Extraction stages 1.1–1.4 are complete; the
 [Linux acceptance record](../../docs/multidocument/library-acceptance.md) documents
 the full build/package matrix and unchanged public API.
@@ -76,7 +78,9 @@ The contract reads a constant value snapshot; an implementation produces its own
 detached document and resource lifetime. The parser provides general HTML/text
 contexts and opt-in extensions, without ToyLisp block syntax or editor helpers.
 ToyLisp enables Render and supplies its own source extension through its renderer
-adapter. Sanskrit profile separation follows in 2.3.
+adapter. Since 2.3, the Sanskrit rules belong to an explicit application profile.
+`RenderProfile` and `ParagraphClassifier` are general library contracts; concrete
+HtmlRenderer/Composer implementations still build in the application for now.
 
 ## Embedding from source
 
@@ -89,10 +93,26 @@ target_link_libraries(myapp PRIVATE MultiDocument::Sessions)
 Include public headers through `multidocument/`, for example
 `#include <multidocument/multidocumentsession.h>`. The public include directory
 contains nine kernel source headers plus generated version/export headers, thirteen
-in total; optional Render adds six more, making nineteen with all components.
+in total; optional Render adds seven more, making twenty with all components.
 Implementation headers and QuaZip include directories are
 private. An embedding project can provide a compatible pre-existing
 `QuaZip::QuaZip` target instead of having the dependency discovered again.
+
+## New-document templates
+
+`MultiDocument()` creates an empty `main.txt` and a neutral `style.css` with body
+and paragraph defaults. Applications can start from `plainTextTemplate()`, customize
+its ordered `ObjectInput` list, and call `MultiDocument::create(template, output, error)`.
+`DocumentTemplate::mainPath` and `styleSheetPath` select entries by their exact
+internal path; empty selections are allowed. Creation assigns fresh UUIDs and
+validates through the existing manifest/model rules without changing output on
+failure. ObjectInput now belongs to Core and remains usable for session imports.
+
+`MultiDocumentSession(initialDocument)` starts an unsaved session from a complete
+value snapshot without file/text undo entries. Archive loading and rendering never
+apply templates or rewrite stored CSS. The ToyLisp-specific template and Sanskrit
+rendering policy live outside the library; existing archive bytes retain their
+meaning under the version-1 format.
 
 ## Installing and using the package
 
@@ -178,7 +198,9 @@ blocked. Its public headers are compiled individually; missing components and
 QtGui dependencies are covered. Stage 2.2 adds `multidocument_source_extension_tests`
 for independent extensions, protected code contexts, lifetime and transactional
 errors. Static and shared Core+Render builds each pass five CTest suites, including
-external source-extension subclasses in source-tree and installed consumers.
+external source-extension/classifier subclasses and document templates in source-tree
+and installed consumers. The renderer contract suite also checks neutral profile
+defaults and shared policy lifetime.
 
 ## Final acceptance matrix
 

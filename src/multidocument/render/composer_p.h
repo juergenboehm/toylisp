@@ -23,7 +23,8 @@ public:
         MappedHtml &output,
         Diagnostic &error,
         const std::shared_ptr<PackageResources> &package = {},
-        const FragmentTransform &transform = {});
+        const FragmentTransform &transform = {},
+        const std::shared_ptr<const ParagraphClassifier> &classifier = {});
 
     const QVector<ResourceRequest> &unresolvedResources() const;
 
@@ -40,7 +41,7 @@ private:
 
     static QString escapedText(const QString &text);
 
-    static bool devanagari(const QString &html);
+    QString paragraphClasses(const QString &html) const;
 
     static QString attributes(const MarkupNode &node, const QString &defaultClass);
 
@@ -53,6 +54,7 @@ private:
     QVector<ResourceRequest> requests;
     std::shared_ptr<PackageResources> package;
     FragmentTransform transform;
+    std::shared_ptr<const ParagraphClassifier> classifier;
 };
 
 } // namespace multidocument::render

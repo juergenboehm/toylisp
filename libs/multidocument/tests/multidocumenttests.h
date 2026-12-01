@@ -13,6 +13,12 @@ private:
 private slots:
     void newDocument();
 
+    void documentTemplates();
+
+    void invalidTemplates_data();
+
+    void invalidTemplates();
+
     void objectsAndSelections();
 
     void rejectedMutationsPreserveState();

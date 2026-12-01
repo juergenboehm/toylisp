@@ -40,6 +40,8 @@ private:
 private slots:
     void initialAndNoops();
 
+    void templateSession();
+
     void createUndoRedo_data();
 
     void createUndoRedo();

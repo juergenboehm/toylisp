@@ -94,26 +94,24 @@ void MultiDocumentRenderTests::paragraphs()
     QCOMPARE(html->html, QStringLiteral("<p>first\n\nsecond</p><span>tail</span>"));
 }
 
-void MultiDocumentRenderTests::devanagari_data()
+void MultiDocumentRenderTests::neutralScripts_data()
 {
     QTest::addColumn<QString>("text");
-    QTest::addColumn<bool>("classified");
-    QTest::newRow("virama") << "कुटुम्बकम्" << true;
-    QTest::newRow("vowels-and-neutral") << "दूरतस्। भूः १२, 42!" << true;
-    QTest::newRow("markup") << "<span class=\"english-name\">रामः</span> — 7" << true;
-    QTest::newRow("entity") << "&#x0930;&#x093e;&#x092e;&#x0903;" << true;
-    QTest::newRow("mixed") << "रामः rāmaḥ" << false;
-    QTest::newRow("greek-entity") << "रामः &alpha;" << false;
-    QTest::newRow("punctuation") << "। ॥ १२ 42 !?" << false;
-    QTest::newRow("supplementary-letter") << QString::fromUtf8("रामः 𐐀") << false;
+    QTest::newRow("virama") << "कुटुम्बकम्";
+    QTest::newRow("vowels-and-neutral") << "दूरतस्। भूः १२, 42!";
+    QTest::newRow("markup") << "<span class=\"english-name\">रामः</span> — 7";
+    QTest::newRow("entity") << "&#x0930;&#x093e;&#x092e;&#x0903;";
+    QTest::newRow("mixed") << "रामः rāmaḥ";
+    QTest::newRow("greek-entity") << "रामः &alpha;";
+    QTest::newRow("punctuation") << "। ॥ १२ 42 !?";
+    QTest::newRow("supplementary-letter") << QString::fromUtf8("रामः 𐐀");
 }
 
-void MultiDocumentRenderTests::devanagari()
+void MultiDocumentRenderTests::neutralScripts()
 {
     QFETCH(QString, text);
-    QFETCH(bool, classified);
     auto candidate = compose(text);
-    QCOMPARE(candidate->html.contains("<p class=\"devanagari\">"), classified);
+    QVERIFY(!candidate->html.contains("<p class=\"devanagari\">"));
     if (text == "कुटुम्बकम्")
         QCOMPARE(candidate->document->toPlainText(), text);
 }
@@ -306,7 +304,7 @@ void MultiDocumentRenderTests::ordinaryHtmlAndCss()
             SourceInput{"theme.css", ObjectType::Css, "p { color: #ff0000; }"},
             candidate,
             error,
-            "p { color: #0000ff; }"));
+            RenderProfile{{}, {}, "p { color: #0000ff; }"}));
     auto &document = *candidate->document;
     QCOMPARE(document.find("ordinary").charFormat().foreground().color(), QColor("#ff0000"));
     QCOMPARE(document.find("specific").charFormat().foreground().color(), QColor("#660066"));

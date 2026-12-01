@@ -167,3 +167,13 @@ Archiv-Änderungsstatus.
 
 Implementierte Regressionen und Abnahme stehen im [Testplan](test-plan.md);
 die abgeschlossenen UI-Etappen im [Umsetzungsplan](implementation-plan.md).
+
+## Anfangsbestand aus einer Vorlage (2.3)
+
+Der zusätzliche Konstruktor `MultiDocumentSession(initialDocument, parent)` startet
+mit einem bereits validierten Wertsnapshot. Dokument-/Objekt-UUIDs, Reihenfolge
+und Bytes werden übernommen. Quellen bleiben lazy, die Datei- und Texthistorien
+beginnen leer. Die Session hat keinen Archivpfad und keinen gespeicherten
+Vergleichsstand. Der bisherige Konstruktor ohne Snapshot verwendet das neutrale
+MultiDocument. Vorlagenerzeugung und das ToyLisp-/Sanskrit-Profil sind in
+[profiles.md](profiles.md) beschrieben; Archivladen wendet keine Vorlage an.

@@ -43,7 +43,7 @@ if(@MULTIDOCUMENT_BUILD_SESSIONS@)
 endif()
 if(@MULTIDOCUMENT_BUILD_RENDER@)
     list(APPEND expected_headers render_export.h renderdata.h renderer.h
-            source.h sourceextension.h sourceparser.h)
+            source.h sourceextension.h sourceparser.h renderprofile.h)
 endif()
 file(GLOB installed_headers RELATIVE "${relocated_prefix}/@CMAKE_INSTALL_INCLUDEDIR@/multidocument"
         "${relocated_prefix}/@CMAKE_INSTALL_INCLUDEDIR@/multidocument/*")

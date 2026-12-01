@@ -19,15 +19,45 @@ MultiDocument::MultiDocument()
     , mainId(newId())
     , styleSheetId(newId())
 {
+    const auto initial = plainTextTemplate();
+    documentObjects.append({{mainId, initial.mainPath, ObjectType::Text}, initial.objects[0].data});
     documentObjects.append(
-        DocumentObject{{mainId, QStringLiteral("main.txt"), ObjectType::Text}, {}});
-    documentObjects.append(
-        DocumentObject{
-            {styleSheetId, QStringLiteral("style.css"), ObjectType::Css},
-            QByteArray(
-                "body { font-family: sans-serif; }\n"
-                "p { margin-top: 6px; margin-bottom: 6px; }\n"
-                ".devanagari { font-size: 18pt; }\n")});
+        {{styleSheetId, initial.styleSheetPath, ObjectType::Css}, initial.objects[1].data});
+}
+
+DocumentTemplate MultiDocument::plainTextTemplate()
+{
+    return {
+        {{"main.txt", ObjectType::Text, {}},
+         {"style.css",
+          ObjectType::Css,
+          "body { font-family: sans-serif; }\n"
+          "p { margin-top: 6px; margin-bottom: 6px; }\n"}},
+        "main.txt",
+        "style.css"};
+}
+
+bool MultiDocument::create(const DocumentTemplate &initial, MultiDocument &output, QString &error)
+{
+    error.clear();
+    Manifest manifest;
+    manifest.documentId = newId();
+    QHash<QString, QByteArray> data;
+    for (const auto &input : initial.objects) {
+        const auto id = newId();
+        manifest.objects.append({id, input.path, input.type});
+        data.insert(input.path, input.data);
+        if (input.path == initial.mainPath)
+            manifest.mainObjectId = id;
+        if (input.path == initial.styleSheetPath)
+            manifest.styleSheetObjectId = id;
+    }
+    if ((!initial.mainPath.isEmpty() && manifest.mainObjectId.isEmpty())
+        || (!initial.styleSheetPath.isEmpty() && manifest.styleSheetObjectId.isEmpty())) {
+        error = "A template's selected main document or stylesheet is missing.";
+        return false;
+    }
+    return fromManifest(manifest, data, output, error);
 }
 
 const QString &MultiDocument::id() const

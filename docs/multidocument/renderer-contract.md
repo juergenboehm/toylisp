@@ -5,7 +5,8 @@ QtGui-Komponente `MultiDocument::Render` enthält den Renderer-Vertrag und
 allgemeine Ergebnis-/Diagnosetypen. Die bestehenden Gesamt- und Inhaltsviews
 verwenden ihn bereits. Die Text-/HTML-Komposition bleibt zunächst im
 ToyLisp-Adapter. Seit [2.2](source-extensions.md) gehören der neutrale Parser und
-Quellerweiterungen ebenfalls zu Render; das Sanskrit-Profil folgt in 2.3.
+Quellerweiterungen ebenfalls zu Render. Seit [2.3](profiles.md) sind RenderProfile
+und ParagraphClassifier ergänzt; Sanskrit-Regeln und Initialisierung sind getrennt.
 
 ## Komponente und Typen
 
@@ -26,7 +27,8 @@ target_link_libraries(myapp PRIVATE MultiDocument::Render)
 
 Die öffentlichen Header sind `multidocument/renderer.h`,
 `multidocument/renderdata.h` und der generierte `multidocument/render_export.h`;
-seit 2.2 zusätzlich `source.h`, `sourceparser.h` und `sourceextension.h`.
+seit 2.2 zusätzlich `source.h`, `sourceparser.h` und `sourceextension.h`,
+seit 2.3 `renderprofile.h`.
 Alle Typen liegen im C++-Namespace `multidocument::render`.
 
 | Typ | Vertrag |
@@ -41,8 +43,8 @@ Die Quell-/Referenztypen sind aus der bisherigen Render-Implementierung
 übernommen. Ihr Layout und die Diagnoseformatierung bleiben erhalten.
 Gespeicherte Auswertungen und Sanskrit-Daten sind keine Typen dieser öffentlichen
 Schnittstelle. 2.2 ergänzt allgemeine Parserknoten und Erweiterungstypen. Eine
-vollständige Installation mit den vier Komponenten enthält damit 19 öffentliche
-Header (zum Abschluss von 2.1 waren es 16); ohne Render bleiben es 13.
+vollständige Installation mit den vier Komponenten enthält seit 2.3 zwanzig
+öffentliche Header (2.1: 16, 2.2: 19); ohne Render bleiben es 13.
 
 ## Aufruf und Fehler
 
@@ -102,18 +104,19 @@ bezeichnet den gewählten Einstieg im Paketnamensraum.
 
 ## ToyLisp-Adapter und Views
 
-`ToyLispRenderer` liegt in `src/multidocument/render/` und implementiert den
-Vertrag durch Delegation an die Snapshot-Überladung von Composer. Seit 2.2
-übergibt er dabei ausdrücklich die ToyLisp-Quellerweiterung. Ein privates
-Ergebnisobjekt hält den bisherigen RenderCandidate einschließlich dessen
-Ressourcenkatalog. Die direkte Composer-Vorschau ohne Snapshot bleibt für
-Sprachtests bestehen; sie ist kein veröffentlichbares Paket-Ergebnis.
+`HtmlRenderer` liegt vorerst in `src/multidocument/render/` und implementiert den
+Vertrag durch Delegation an die Snapshot-Überladung von Composer. Ein privates
+HtmlRenderResult hält den RenderCandidate mit dessen Ressourcenkatalog. Seit 2.3
+verwendet er ein explizites neutrales RenderProfile; ToyLispRenderer ist eine
+schmale Ableitung, die das Sanskrit-Anwendungsprofil auswählt. Die direkte
+Composer-Vorschau ohne Snapshot bleibt für Sprachtests bestehen und ist kein
+veröffentlichbares Paket-Ergebnis.
 
 ```mermaid
 flowchart LR
     S["MultiDocumentSession"] --> V["Wertsnapshot"]
     V --> R["Renderer-Vertrag"]
-    R --> T["ToyLispRenderer / Composer"]
+    R --> T["HtmlRenderer / Composer mit explizitem Profil"]
     T --> E["RenderResult mit eigenem Dokument und Ressourcen"]
     E --> W["OverallView / QTextBrowser"]
 ```
@@ -157,4 +160,4 @@ Windows und macOS sind weiterhin unbestätigt; Qt 6 bleibt vertagt. Die Abnahme
 1.4 bleibt ein historischer Kernel-Nachweis. Ihr Matrixskript aktiviert Render
 nicht; dessen neue Prüfungen sind oben separat ausgewiesen. Die anschließende
 [Etappe 2.2](source-extensions.md) ist ebenfalls umgesetzt; ihr Nachweis ist dort
-getrennt dokumentiert. Das Sanskrit-Profil folgt in 2.3.
+getrennt dokumentiert. Auch das [Sanskrit-Profil 2.3](profiles.md) ist umgesetzt.

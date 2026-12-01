@@ -5,8 +5,9 @@ Qt-Dokumentkandidaten; M10 veröffentlicht sie in der [sichtbaren Gesamtansicht]
 Seit [2.2](source-extensions.md) ist die Erkennung die anwendungsseitige
 ToyLispSourceExtension. ToyLispRenderer aktiviert sie ausdrücklich; der neutrale
 Bibliotheksparser und Composer ohne Erweiterungen kennen diese Syntax nicht.
-Die Sanskrit-Formatierung wird hier unverändert weiterverwendet; ihre eigene
-Profilgrenze folgt in 2.3.
+Seit [2.3](profiles.md) liefert SanskritProfile den separaten SanskritReportRenderer
+für gespeicherte Ergebnisse und SanskritSourceExtension für unmarkierte Berichte.
+ToyLispSourceExtension allein zeigt Ausgaben literal.
 
 ## Vollständige gespeicherte Blöcke
 

@@ -4,6 +4,8 @@ Stand: 1. Dezember 2026. **Etappe 2.2 ist implementiert.** Der kontextbewusste
 Quellparser gehört jetzt zu `MultiDocument::Render`. Die ToyLisp-Blocksyntax ist
 eine ausdrücklich zugeschaltete Anwendungserweiterung. Gesamt- und Inhaltsviews
 verwenden weiterhin den ToyLispRenderer mit dem bisherigen Darstellungsverhalten.
+Seit [2.3](profiles.md) werden Erweiterungen über RenderProfile konfiguriert;
+Sanskrit-Berichte und neutrale ToyLisp-Blöcke sind zusätzlich getrennt.
 
 ## Grenze zwischen Bibliothek und Anwendung
 
@@ -26,8 +28,8 @@ Die konkrete Komposition, Paketauflösung und Widgets bleiben vorerst im
 Anwendungs-Build. `MultiDocument::Render` benötigt weiterhin ausschließlich Core
 und QtGui, weder Archive/Sessions/QuaZip noch Editor, Sanskrit, Widgets oder
 Network. `MULTIDOCUMENT_BUILD_RENDER` bleibt standardmäßig OFF; ToyLisp aktiviert
-es. Mit allen Komponenten umfasst die Installation jetzt 19 öffentliche Header,
-mit Core+Render 13. Die Bibliotheksversion bleibt 0.1.0, das Archivformat Version 1.
+es. Zum Abschluss von 2.2 umfasste die Installation mit allen Komponenten
+19 öffentliche Header, mit Core+Render 13; 2.3 ergänzt jeweils renderprofile.h. Die Bibliotheksversion bleibt 0.1.0, das Archivformat Version 1.
 
 ## Lebensdauer und Aufruf
 
@@ -127,23 +129,21 @@ Nur die Snapshot-Komposition kann ein paketvalidiertes Ergebnis veröffentlichen
 ## ToyLisp-Anbindung und nächster Schritt
 
 `ToyLispSourceExtension` und ihre privaten Reader/Inhalte liegen unter
-`src/multidocument/render/`. Sie verwenden den bisherigen StoredEvaluationIndex
-mit `locateBlock` und den bisherigen StoredEvaluationRenderer. Die Datenstruktur
-`StoredEvaluation` gehört ausschließlich zur Anwendung, nicht zum allgemeinen
-Knotenmodell. Das eigene Target `toylisp_multidocument_syntax` enthält diese
-Erweiterung und hat die private Abhängigkeit auf `toylisp_editor_blocks`.
+`src/multidocument/render/`. Sie verwenden StoredEvaluationIndex mit `locateBlock`
+und eine literale Standarddarstellung. StoredEvaluation bleibt ein Anwendungstyp.
+Nur das Target `toylisp_multidocument_syntax` benötigt den Editor-Blockhelfer.
 
-Der allgemeine Composer erhält eine optionale Erweiterungsliste; ohne Liste
-kennt er keine ToyLisp-Blöcke. `ToyLispRenderer` übergibt ausdrücklich
-`toyLispSourceExtensions()`, ebenso die fachlichen direkten Tests. Main- und
-Include-Quellen verwenden somit dieselbe Konfiguration. Vollständige gespeicherte
-Auswertungen und unmarkierte Versberichte funktionieren wie bisher; ihre
-Nutzdaten bleiben literal und werden nicht zu Befehlen oder Ressourcen.
+Seit [2.3](profiles.md) nimmt Composer ein RenderProfile mit der Erweiterungsliste
+entgegen; ohne Profil kennt er keine ToyLisp-Blöcke. Parser-Aufrufe erhalten nach
+wie vor direkt SourceExtensions. `toyLispSourceExtensions()` liefert jetzt nur die
+neutrale ToyLisp-Blocksyntax. SanskritProfile::rendering() ergänzt einen Formatter
+für deren gespeicherte Ausgabe und eine separate Erweiterung für unmarkierte
+Berichte. HtmlRenderer arbeitet neutral, ToyLispRenderer wählt das gesamte
+Sanskrit-Profil. Main- und Include-Quellen verwenden dieselbe Konfiguration.
 
-Die vorhandene Versformatierung wird hier unverändert hinter der Erweiterung
-weiterverwendet. **Etappe 2.3 bleibt der nächste Schritt:** Sanskrit-Formatierung,
-Devanagari-Absatzregel und Initial-/CSS-Vorgaben als eigenes Anwendungsprofil
-trennen. Ein vollständig ausgelagerter konkreter Komponierer folgt später.
+Die folgenden Nachweise halten den Abschlussstand von 2.2 fest. Die anschließende
+Profiltrennung und deren eigene Prüfungen sind in [profiles.md](profiles.md)
+dokumentiert. Nächster Schritt ist 2.4, die Editor-Factory/-Adapter.
 
 ## Nachweis für 2.2
 

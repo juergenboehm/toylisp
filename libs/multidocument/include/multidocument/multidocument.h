@@ -5,10 +5,22 @@
 
 namespace multidocument {
 
+struct MULTIDOCUMENT_CORE_EXPORT DocumentTemplate
+{
+    QVector<ObjectInput> objects;
+    QString mainPath;
+    QString styleSheetPath;
+};
+
 class MULTIDOCUMENT_CORE_EXPORT MultiDocument
 {
 public:
     MultiDocument();
+
+    static DocumentTemplate plainTextTemplate();
+
+    // Fresh identities for every object. Failure preserves output and template.
+    static bool create(const DocumentTemplate &initial, MultiDocument &output, QString &error);
 
     const QString &id() const;
 

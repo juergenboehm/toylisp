@@ -1,16 +1,13 @@
 #pragma once
 
-#include "multidocument/renderer.h"
+#include "htmlrenderer.h"
 
 namespace multidocument::render {
 
-// Current text/HTML/include/evaluation pipeline. Its application syntax and
-// Sanskrit formatting are separated in the following extraction stages.
-class ToyLispRenderer : public Renderer
+class ToyLispRenderer final : public HtmlRenderer
 {
-protected:
-    std::unique_ptr<RenderResult> build(
-        const RenderRequest &request, Diagnostic &error) const override;
+public:
+    ToyLispRenderer();
 };
 
 } // namespace multidocument::render

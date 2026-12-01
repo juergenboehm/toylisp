@@ -7,13 +7,6 @@
 
 namespace multidocument {
 
-struct MULTIDOCUMENT_SESSIONS_EXPORT ObjectInput
-{
-    QString path;
-    ObjectType type = ObjectType::Binary;
-    QByteArray data;
-};
-
 struct MULTIDOCUMENT_SESSIONS_EXPORT FileImport
 {
     QString sourcePath;
@@ -39,6 +32,9 @@ class MULTIDOCUMENT_SESSIONS_EXPORT MultiDocumentSession : public QObject
 
 public:
     explicit MultiDocumentSession(QObject *parent = nullptr);
+
+    // Starts a new unsaved session without creating file/text undo entries.
+    explicit MultiDocumentSession(const MultiDocument &initialDocument, QObject *parent = nullptr);
 
     ~MultiDocumentSession() override;
 

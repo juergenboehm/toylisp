@@ -2,6 +2,7 @@
 
 #include "multidocument/multidocumentsession.h"
 #include "multidocument/render/toylispsourceextension_p.h"
+#include "multidocument/sanskrit/profile.h"
 #include <QAbstractTextDocumentLayout>
 #include <QFile>
 #include <QImage>
@@ -27,8 +28,7 @@ std::unique_ptr<RenderCandidate> MultiDocumentEvaluationTests::compose(
             style,
             candidate,
             error,
-            {},
-            toyLispSourceExtensions()))
+            toylisp::SanskritProfile::rendering()))
         qFatal("%s", qPrintable(error.toString()));
     return candidate;
 }
@@ -47,7 +47,7 @@ const MarkupNode *MultiDocumentEvaluationTests::evaluation(const QVector<MarkupN
 {
     for (const auto &node : nodes) {
         const auto *content = dynamic_cast<const StoredEvaluationContent *>(node.extension.get());
-        if (node.kind == MarkupNode::Kind::Extension && content && !content->isStandalone())
+        if (node.kind == MarkupNode::Kind::Extension && content)
             return &node;
         if (const auto *nested = evaluation(node.children))
             return nested;
@@ -74,7 +74,10 @@ void MultiDocumentEvaluationTests::completeBlocks()
     Diagnostic error;
     QVERIFY(
         SourceParser::parse(
-            {"notes.txt", ObjectType::Text, text}, source, error, toyLispSourceExtensions()));
+            {"notes.txt", ObjectType::Text, text},
+            source,
+            error,
+            toylisp::SanskritProfile::rendering().sourceExtensions));
     const auto *node = evaluation(source.nodes);
     QVERIFY(node);
     QCOMPARE(node->source.offset, text.indexOf(">>"));
@@ -139,7 +142,10 @@ void MultiDocumentEvaluationTests::codeContexts()
     Diagnostic error;
     QVERIFY2(
         SourceParser::parse(
-            {"code.txt", ObjectType::Text, text}, source, error, toyLispSourceExtensions()),
+            {"code.txt", ObjectType::Text, text},
+            source,
+            error,
+            toylisp::SanskritProfile::rendering().sourceExtensions),
         qPrintable(error.toString()));
     QVERIFY(!evaluation(source.nodes));
     auto candidate = compose(text);
@@ -236,7 +242,7 @@ void MultiDocumentEvaluationTests::literalPayloadAndResources()
     std::unique_ptr<RenderCandidate> candidate;
     Diagnostic diagnostic;
     QVERIFY2(
-        Composer::compose(model, candidate, diagnostic, {}, toyLispSourceExtensions()),
+        Composer::compose(model, candidate, diagnostic, {}, toylisp::SanskritProfile::rendering()),
         qPrintable(diagnostic.toString()));
     QVERIFY(candidate->packageValidated);
     QVERIFY(candidate->document->toPlainText().contains("<include href='missing-input'>"));
@@ -293,7 +299,8 @@ void MultiDocumentEvaluationTests::includesAndSessionPreservation()
     QVERIFY(session.snapshot(model, error));
     std::unique_ptr<RenderCandidate> candidate;
     Diagnostic diagnostic;
-    QVERIFY(Composer::compose(model, candidate, diagnostic, {}, toyLispSourceExtensions()));
+    QVERIFY(
+        Composer::compose(model, candidate, diagnostic, {}, toylisp::SanskritProfile::rendering()));
     QCOMPARE(child->toPlainText(), source);
     QCOMPARE(child->availableUndoSteps(), undo);
     QCOMPARE(cursor.anchor(), 5);
@@ -336,8 +343,7 @@ void MultiDocumentEvaluationTests::htmlAndMultipleBlocks()
             {},
             candidate,
             error,
-            {},
-            toyLispSourceExtensions()));
+            toylisp::SanskritProfile::rendering()));
     QCOMPARE(candidate->html.count("class=\"evaluation\""), 2);
     const auto plain = candidate->document->toPlainText();
     QVERIFY(plain.contains("first input"));
@@ -383,7 +389,7 @@ void MultiDocumentEvaluationTests::bareVerseOutput()
             {"recorded.txt", ObjectType::Text, fixture("verse-python-pwg.txt")},
             parsed,
             error,
-            toyLispSourceExtensions()));
+            toylisp::SanskritProfile::rendering().sourceExtensions));
     const auto *stored = evaluation(parsed.nodes);
     QVERIFY(stored);
     const auto bare

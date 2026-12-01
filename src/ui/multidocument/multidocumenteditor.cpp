@@ -3,6 +3,7 @@
 #include "imageview.h"
 #include "multidocument/render/imagedecoder.h"
 #include "multidocument/render/toylisprenderer.h"
+#include "multidocument/sanskrit/profile.h"
 #include "objectview.h"
 #include "overallview.h"
 #include "ui/editor.h"
@@ -29,6 +30,7 @@ MultiDocumentEditor::MultiDocumentEditor(
     : QWidget(parent)
     , registry(registry)
     , store(store)
+    , session(toylisp::SanskritProfile::newDocument())
     , renderer(renderer ? std::move(renderer) : std::make_shared<render::ToyLispRenderer>())
 {
     setExternalUrlOpener({});

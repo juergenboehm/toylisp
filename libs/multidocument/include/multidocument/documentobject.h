@@ -15,6 +15,14 @@ struct MULTIDOCUMENT_CORE_EXPORT ObjectMetadata
     ObjectType type = ObjectType::Binary;
 };
 
+// Bytes without an identity, used for imports and new-document templates.
+struct MULTIDOCUMENT_CORE_EXPORT ObjectInput
+{
+    QString path;
+    ObjectType type = ObjectType::Binary;
+    QByteArray data;
+};
+
 struct MULTIDOCUMENT_CORE_EXPORT DocumentObject
 {
     ObjectMetadata metadata;

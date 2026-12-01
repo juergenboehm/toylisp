@@ -6,7 +6,8 @@ und Installation mit CMake-Paket und öffentlichen Export-/Versionsheadern sowie
 abschließende Build-/Paketmatrix. Der [Abnahmenachweis für 1.4](library-acceptance.md)
 ordnet alle K01–K11 zu. **Etappe 2.1 ist ebenfalls abgeschlossen:** der
 [allgemeine Renderer-Vertrag](renderer-contract.md) ist an die bestehenden Views
-angebunden. Die Quellerweiterungen aus 2.2 sind getrennt; Sanskrit-Profil und Editor-Schnittstellen folgen ab 2.3.
+angebunden. Quellerweiterungen und Sanskrit-Profil sind seit 2.2/2.3 getrennt;
+Editor-Schnittstellen folgen ab 2.4.
 Dieses Dokument ergänzt die abgeschlossenen Produktetappen
 M01–M14; deren Nummerierung und Abnahmen bleiben erhalten.
 Abschlussnotizen beschreiben die Nachweise der jeweiligen Etappe zum damaligen Stand.
@@ -57,14 +58,13 @@ Zwei weitere Befunde aus 1.1:
 1. `tests/multidocumenttests.cpp` enthielt trotz des QtCore-Modells eine direkte
    QuaZip-Abhängigkeitsprobe. Seit 1.2 gehört diese Probe zur Archivprüfung;
    eine reine Core-Konfiguration baut ihre Modelltests ohne QuaZip.
-2. `MultiDocument::MultiDocument()` erzeugt derzeit main.txt/style.css und enthält
+2. `MultiDocument::MultiDocument()` erzeugte bei der Inventur main.txt/style.css und enthielt
    in der initialen CSS-Datei auch `.devanagari { font-size: 18pt; }`. Das ist eine
    vorhandene Profilvorgabe, keine benötigte Sanskrit-Codeabhängigkeit. Vorhaben 1
-   erhält diesen Anfangsbestand bytegleich. In 2.3 wird die Vorgabe über eine
-   anwendungsneutrale Initialisierungsmöglichkeit dem ToyLisp-/Sanskrit-Profil
-   zugeordnet. Die konkrete Initialisierungs-API wird dort zusammen mit dem
-   Erweiterungsprofil festgelegt; damit ist diese Policy noch kein dauerhaft
-   festgeschriebener Bibliotheksdefault.
+   erhielt diesen Anfangsbestand bytegleich. Seit [2.3](profiles.md) ordnet die
+   neutrale DocumentTemplate-/create()-API die spezielle CSS dem ToyLisp-Profil zu;
+   der Bibliotheksdefault enthält nur Body-/Absatzregeln. Vorhandene Archive werden
+   nicht verändert.
 
 Auch die historische Formatkennung `toylisp-multidocument` bleibt in Version 1
 unverändert. Ihre Schreibweise erzeugt keine Abhängigkeit von der Anwendung.
@@ -168,7 +168,7 @@ Eine vollständige Installation enthält dreizehn öffentliche Header.
 | `atomicoutput_p.h` / `SaveFileOutput` | Private Archivimplementierung, wird nicht installiert. |
 | `archivestore_p.h` / `ArchiveEntry` mit `unz64_file_pos` | Privates QuaZip-/ZIP-Detail, wird nicht installiert. |
 | Anonyme Helfer, private Methoden sowie Session-`Entry`/`State`/`FileAction` | Implementierungsdetails; keine separate öffentliche API. Private Klassendaten können zunächst weiterhin im öffentlichen Klassenheader stehen. |
-| `src/multidocument/render/` | Konkrete Komposition bleibt zunächst im ToyLisp-Build. Seit 2.1 bindet ToyLispRenderer sie an den allgemeinen Vertrag in MultiDocument::Render an. Seit 2.2 sind der neutrale Parser und die ToyLisp-Quellerweiterung getrennt; Profiltrennung folgt in 2.3. |
+| `src/multidocument/render/` | Konkrete Komposition bleibt zunächst im ToyLisp-Build. Seit 2.1 bindet ToyLispRenderer sie an den allgemeinen Vertrag in MultiDocument::Render an. Seit 2.2 sind der neutrale Parser und die ToyLisp-Quellerweiterung getrennt; Seit 2.3 verwendet HtmlRenderer ein neutrales RenderProfile; ToyLispRenderer wählt das separate Sanskrit-Profil. |
 | `src/ui/multidocument/` | Bleibt zunächst im ToyLisp-Build. Allgemeine Widgets und Anwendungsadapter werden in 2.4–2.5 getrennt. |
 | `Editor`, Evaluatoren, Makrodienste, Sanskrit-Dienste | Bleiben bei ToyLisp beziehungsweise ihren bestehenden Bibliotheken. |
 | `DocumentTab`, `MultiDocumentTab`, MainWindow und Haupttoolbar-Routing | ToyLisp-Integration; kein Bestandteil von Core/Archive/Sessions. |
@@ -295,7 +295,7 @@ MultiDocument-Geschwister über `$ORIGIN`.
 | **1.4** | Build-Matrix, öffentliche Header, Archiv-/Session-Regressionen und vollständige ToyLisp-Abnahme einschließlich Qt-freier Suite abschließen. | Abgeschlossen, 1. Dezember 2026; [Abnahme](library-acceptance.md). |
 | **2.1** | Renderer-Vertrag einführen und die bestehende View-Komposition darüber anbinden. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](renderer-contract.md). |
 | **2.2** | Kontextbewusste Quellerweiterungen und ToyLisp-Blocksyntax vom allgemeinen Renderer trennen. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](source-extensions.md). |
-| **2.3** | Sanskrit-Versformatierung, Devanagari-Policy und zugehörige Initial-/CSS-Vorgaben als anwendungsseitiges Profil anbinden. | Geplant. |
+| **2.3** | Sanskrit-Versformatierung, Devanagari-Policy und zugehörige Initial-/CSS-Vorgaben als anwendungsseitiges Profil anbinden. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](profiles.md). |
 | **2.4** | Editor-Factory/-Adapter für QPlainTextEdit und ToyLisp-Editor einführen; gemeinsame Dokumente und Job-Lebensdauer erhalten. | Geplant. |
 | **2.5** | Widget-Komponente mit allgemeiner Ressourcen-/Settings-Anbindung verselbstständigen; ToyLisp-Tabadapter bleibt in der Anwendung. | Geplant. |
 | **2.6** | Allgemeine und ToyLisp-spezifische Betriebsart gemeinsam abnehmen. | Geplant. |
@@ -494,5 +494,22 @@ Der [Vertrag und Nachweis](source-extensions.md) beschreibt Kontextgrenzen, Besi
 Trefferbereiche, CSS und Fehlererhalt. Beide ToyLisp-Builds und alle 26 Root-Suiten
 bestehen. Core+Render besteht statisch und Shared je 5/5 Suiten mit unabhängigen
 installierten Quellerweiterungen; Core-only weiterhin 3/3 ohne QtGui/QuaZip.
-**Nächster Schritt ist 2.3: Sanskrit-Darstellung, Devanagari-Regel und
-Initial-/CSS-Vorgaben als Anwendungsprofil trennen.**
+**Zum Abschluss von 2.2 war der nächste Schritt 2.3:** Sanskrit-Darstellung,
+Devanagari-Regel und Initial-/CSS-Vorgaben als Anwendungsprofil trennen.
+
+## 14. Abschluss von 2.3
+
+Das [Sanskrit-Anwendungsprofil](profiles.md) bündelt Berichtserkennung/-formatierung,
+Absatzklassifikation und die bisherigen ToyLisp-Startdateien. Der allgemeine
+HtmlRenderer/Composer arbeitet ohne Profil neutral und hat keine Abhängigkeit
+mehr auf ToyLisp-Syntax oder deren Editor-Blockhelfer. RenderProfile und
+ParagraphClassifier sind öffentliche Bibliothekstypen, DocumentTemplate/create()
+und der neue Session-Anfangsbestand entkoppeln die Initialisierung. Geladene
+Archivbytes, Formatversion und Identitäten werden nicht umgeschrieben.
+
+Beide ToyLisp-Builds und alle 27 Root-Suiten bestehen. Die neue Profilsuite hat
+23 Qt-Prüfungen; Modelle/Sessions prüfen zusätzlich neutrale Vorlagen und
+historienfreie Initialisierung. Core+Render besteht statisch und Shared je 5/5,
+Core-only 3/3 ohne QtGui/QuaZip, die separate Kernel-Shared-Bibliothek 5/5.
+Installierte Verbraucher prüfen die neuen APIs und externen Klassifikatoren.
+**Nächster Schritt ist 2.4: Editor-Factory/-Adapter einführen.**

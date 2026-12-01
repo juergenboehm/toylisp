@@ -11,9 +11,12 @@
 namespace multidocument {
 
 MultiDocumentSession::MultiDocumentSession(QObject *parent)
+    : MultiDocumentSession(MultiDocument(), parent)
+{}
+
+MultiDocumentSession::MultiDocumentSession(const MultiDocument &document, QObject *parent)
     : QObject(parent)
 {
-    const MultiDocument document;
     documentId = document.id();
     current = stateFor(document);
     for (const auto &entry : current.objects)

@@ -10,7 +10,6 @@ struct StoredBlock
 {
     int end = 0;
     std::shared_ptr<const StoredEvaluation> evaluation;
-    bool standaloneVerse = false;
 };
 
 class StoredEvaluationIndex

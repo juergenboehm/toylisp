@@ -7,7 +7,7 @@
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 #include "multidocument/render/composer.h"
-#include "multidocument/render/toylispsourceextension.h"
+#include "multidocument/sanskrit/profile.h"
 #include <functional>
 #include <QAction>
 #include <QComboBox>
@@ -195,7 +195,7 @@ void LookupTests::verseEvaluation()
     QVERIFY2(
         multidocument::render::Composer::compose(
             {"recorded-verse.txt", multidocument::ObjectType::Text, output}, {}, view, viewError,
-            {}, multidocument::render::toyLispSourceExtensions()),
+            toylisp::SanskritProfile::rendering()),
         qPrintable(viewError.toString()));
     auto *table = view->document->find("Bedeutungen").currentTable();
     QVERIFY(table);

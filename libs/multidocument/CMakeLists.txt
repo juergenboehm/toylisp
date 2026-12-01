@@ -120,11 +120,12 @@ if(MULTIDOCUMENT_BUILD_RENDER)
     set(multidocument_render_headers
             include/multidocument/renderdata.h
             include/multidocument/renderer.h
+            include/multidocument/renderprofile.h
             include/multidocument/source.h
             include/multidocument/sourceextension.h
             include/multidocument/sourceparser.h)
     add_library(multidocument_render ${multidocument_render_headers}
-            src/render/renderdata.cpp src/render/renderer.cpp
+            src/render/renderdata.cpp src/render/renderer.cpp src/render/renderprofile.cpp
             src/render/sourceextension.cpp src/render/sourceparser.cpp src/render/sourceparser_p.h)
     add_library(MultiDocument::Render ALIAS multidocument_render)
     multidocument_component(multidocument_render Render ${multidocument_render_headers})

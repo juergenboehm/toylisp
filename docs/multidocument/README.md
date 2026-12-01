@@ -22,6 +22,7 @@ nicht verifiziert.
 - [Bibliotheksabnahme 1.4: vollständige Build-/Paketmatrix](library-acceptance.md)
 - [Implementierter Renderer-Vertrag 2.1](renderer-contract.md)
 - [Implementierte Quellerweiterungen und ToyLisp-Syntaxtrennung 2.2](source-extensions.md)
+- [Neutrale Vorlagen und Sanskrit-Anwendungsprofil 2.3](profiles.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
 
@@ -38,8 +39,9 @@ getrennten Verbrauchern geprüft. Die [vollständige Matrixabnahme](library-acce
 umfasst Debug/Release, statische und Shared-Bibliotheken sowie optionale Tests.
 Der [Renderer-Vertrag 2.1](renderer-contract.md) ist implementiert und an die
 bestehenden Gesamt-/Inhaltsviews angebunden. Seit [2.2](source-extensions.md) sind
-der neutrale Parser und die ToyLisp-Quellerweiterung getrennt. Sanskrit-Profil
-und Editor-Schnittstellen folgen ab 2.3.
+der neutrale Parser und die ToyLisp-Quellerweiterung getrennt. Seit
+[2.3](profiles.md) sind Sanskrit-Darstellung, Absatzklassifikation und Startvorgaben
+ein eigenes Anwendungsprofil. Editor-Schnittstellen folgen ab 2.4.
 Die abgeschlossenen Produktetappen M01–M14 bleiben davon unberührt.
 
 Technische Grundlage der Erweiterung ist **Qt 5.15.13**. Dieser Kit

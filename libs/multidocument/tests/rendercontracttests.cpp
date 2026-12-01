@@ -1,4 +1,5 @@
 #include "rendercontracttests.h"
+#include "cmake/consumer/testsourceextension.h"
 
 #include "cmake/consumer/testrenderer.h"
 #include <QPointer>
@@ -77,6 +78,29 @@ void RenderContractTests::failuresPreserveOutput()
     }
     result.reset();
     QVERIFY(document.isNull());
+}
+
+void RenderContractTests::explicitProfile()
+{
+    const RenderProfile neutral;
+    QVERIFY(neutral.sourceExtensions.isEmpty());
+    QVERIFY(!neutral.paragraphClassifier);
+    QVERIFY(neutral.baseStyleSheet.isEmpty());
+    RenderProfile copy;
+    std::weak_ptr<const ParagraphClassifier> lifetime;
+    {
+        RenderProfile profile;
+        profile.sourceExtensions = {std::make_shared<FixtureSourceExtension>()};
+        profile.paragraphClassifier = std::make_shared<FixtureParagraphClassifier>();
+        profile.baseStyleSheet = ".fixture { color: red; }";
+        lifetime = profile.paragraphClassifier;
+        copy = profile;
+    }
+    QVERIFY(!lifetime.expired());
+    QCOMPARE(copy.paragraphClassifier->classes("consumer"), QStringList{"fixture"});
+    QCOMPARE(copy.sourceExtensions.size(), 1);
+    copy = {};
+    QVERIFY(lifetime.expired());
 }
 
 QTEST_MAIN(RenderContractTests)

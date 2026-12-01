@@ -28,9 +28,9 @@ private slots:
 
     void paragraphs();
 
-    void devanagari_data();
+    void neutralScripts_data();
 
-    void devanagari();
+    void neutralScripts();
 
     void linesAndWrap();
 

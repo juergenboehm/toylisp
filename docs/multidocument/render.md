@@ -7,7 +7,8 @@ Seit 2.1 delegiert ToyLispRenderer diesen Bestand über den
 [2.2](source-extensions.md) liegen der neutrale SourceParser, allgemeine Knoten
 und Quellerweiterungen in MultiDocument::Render. Die konkrete Komposition bleibt
 vorerst im Anwendungs-Build; der ToyLispRenderer schaltet die bisherige
-Block-/Berichtserkennung ausdrücklich zu. Das Sanskrit-Profil folgt in 2.3.
+Block-/Berichtserkennung ausdrücklich zu. Seit [2.3](profiles.md) sind diese
+Sanskrit-Regeln ein eigenes Profil; HtmlRenderer/Composer sind ohne Profil neutral.
 
 ## Sprache
 
@@ -21,8 +22,9 @@ werden unverpackt weitergereicht, Inline-HTML darf im normalen Absatz stehen.
 Auch unbekannte HTML-Tags werden weitergereicht: Die Block-/Inline-Unterscheidung
 ist keine Sanitizer-Whitelist. Gewöhnliche HTML-Fehler behandelt Qt.
 
-Automatisch erzeugte Absätze mit mindestens einem Devanagari-Buchstaben und ohne
-Buchstaben anderer Schriften erhalten die CSS-Klasse devanagari. Ziffern und
+Im ToyLisp-/Sanskrit-Profil erhalten automatisch erzeugte Absätze mit mindestens
+einem Devanagari-Buchstaben und ohne
+Buchstaben anderer Schriften die CSS-Klasse devanagari. Ziffern und
 Satzzeichen sind neutral. Entscheidend ist der sichtbare Text, einschließlich
 Entities; Attribute zählen nicht mit. Schriftzeichen werden nicht korrigiert.
 
@@ -77,7 +79,10 @@ src/multidocument/render/ hängt von QtGui und dem QtCore-Modell ab, nicht von
 Widgets, Archiv-I/O, Editor-Widgets, Evaluatoren oder Makrodiensten. Der neutrale
 Parser stammt seit 2.2 aus MultiDocument::Render. Nur die Anwendungserweiterung
 toylisp_multidocument_syntax verwendet die gemeinsame widgetfreie
-QtGui-Blockerkennung aus toylisp_editor_blocks.
+QtGui-Blockerkennung aus toylisp_editor_blocks. Seit 2.3 enthält das separate
+Target toylisp_multidocument_profile die Sanskrit-Regeln. Der allgemeine Composer
+verwendet RenderProfile/ParagraphClassifier und hängt nicht mehr von der
+ToyLisp-Erweiterung ab.
 
 - SourceParser erzeugt kontextbewusste Markup-Knoten aus SourceInput.
   Fehlende Endtags und fehlerhafte eigene Attribute erhalten Pfad, Zeile und
@@ -99,8 +104,8 @@ QtGui-Blockerkennung aus toylisp_editor_blocks.
 Die Komposition liest ausschließlich den übergebenen Snapshot. Sie verändert
 weder Quelltext, Auswahl/Cursor, Undo, Dirty-Status noch Sitzungsrevision und
 startet keine Evaluierung, Makros oder Providerabfragen.
-ToyLispSourceExtension erkennt außerdem die aus M09 stammenden
-[gespeicherten Auswertungen und Versberichte](evaluations.md); ohne Erweiterungen
+ToyLispSourceExtension erkennt die aus M09 stammenden gespeicherten Auswertungen;
+das Sanskrit-Profil ergänzt die [Versberichte](evaluations.md). Ohne Erweiterungen
 erkennt Composer keine ToyLisp-Syntax.
 Ihre literalen Daten werden vor der allgemeinen Markup-Verarbeitung aufgenommen.
 

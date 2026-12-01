@@ -45,8 +45,8 @@ editor remains planned.
   Its `include/multidocument/` contains nine source public headers; CMake generates
   three export headers and version.h in the build tree and installs all thirteen.
   The opt-in Render component adds renderer.h, renderdata.h, render_export.h and,
-  since 2.2, source.h/sourceparser.h/sourceextension.h (nineteen public headers
-  with all four components). It links Core/QtGui only,
+  since 2.2, source.h/sourceparser.h/sourceextension.h; 2.3 adds renderprofile.h
+  (twenty public headers with all four components). It links Core/QtGui only,
   independently of Archive/Sessions, and contains no concrete language renderer yet.
   `src/` contains implementations and private headers. Core provides the M01
   QtCore-only value model, version-1 manifest validation, canonical internal paths
@@ -61,13 +61,18 @@ editor remains planned.
   Debug/Release, static/shared, component and tests ON/OFF builds.
 - `src/multidocument/render/` contains the QtGui-only composer, CSS ordering and
   detached CandidateDocument. The neutral parser and source/diagnostic types now
-  belong to MultiDocument::Render. ToyLispRenderer explicitly supplies
-  ToyLispSourceExtension to Composer; the toylisp_multidocument_syntax target owns
-  the block index and existing formatter. Sanskrit profile extraction follows in 2.3. M08 adds
+  belong to MultiDocument::Render. HtmlRenderer/Composer use a neutral RenderProfile
+  by default; their target has no ToyLisp syntax/editor dependency. The separate
+  toylisp_multidocument_syntax target owns the saved-block index, literal formatter
+  and optional EvaluationOutputRenderer contract. M08 adds
   PackageResolver, per-candidate PackageResources and reference/CSS lexing.
   M09 adds a stored-evaluation index and verse renderer, reusing locateBlock.
   M10 publishes candidates in the visible overall view.
   M11 shares ImageDecoder between package resources and standalone image pages.
+- `src/multidocument/sanskrit/` contains the 2.3 application profile and its
+  saved-report formatter, bare-report extension and Devanagari paragraph classifier.
+  The toylisp_multidocument_profile target also owns ToyLispRenderer, a configured
+  HtmlRenderer. It depends on no Sanskrit service, provider or macro runtime.
 - `libs/multidocument/cmake/QuaZip.cmake` discovers QuaZip for Qt5 only when
   Archive is enabled, without network fallback. Archive links `QuaZip::QuaZip`
   privately; root UI archive fixtures have their own direct test dependency.
@@ -96,8 +101,9 @@ editor remains planned.
   are complete, including independent Core/Archive/Sessions builds, public exports
   and installation. `library-acceptance.md` records the passed K01–K11 matrix
   acceptance. The 2.1 Renderer contract is implemented in renderer-contract.md;
-  source extension separation 2.2 is implemented in source-extensions.md; Sanskrit
-  profile separation and editor interfaces follow from 2.3.
+  source extension separation 2.2 is implemented in source-extensions.md; 2.3
+  neutral templates/Sanskrit profiles are implemented in profiles.md. Editor
+  interfaces follow from 2.4.
 
 Keep README.md concise and reader-facing. Update it, docs/development.md and this
 file with relevant changes in project progress, layout, commands or capabilities;
@@ -198,8 +204,9 @@ header lists; never install private headers or export the whole ToyLisp source p
 Generated component export macros distinguish shared symbols from static consumers;
 static targets propagate their *_STATIC_DEFINE. Keep C++17 and Qt 5.15.13; Qt 6 is deferred.
 Preserve version-1 ZIP semantics and its historical
-`toylisp-multidocument` format identifier. The initial Devanagari CSS is retained
-during stage 1 and assigned to an application profile in 2.3. The QuaZip probe
+`toylisp-multidocument` format identifier. Since 2.3 the historical initial
+Devanagari CSS belongs to the application SanskritProfile template. Core defaults
+contain only neutral body/paragraph CSS; loading archives never applies templates. The QuaZip probe
 now belongs to Archive tests; Core-only tests discover neither QuaZip nor QtGui.
 Keep rendering, widgets, editor blocks and host adapters outside the first
 kernel boundary. Stage 2.1 adds MultiDocument::Render as an optional QtGui-only
@@ -257,14 +264,31 @@ per source; match only in active text, preserving protected HTML/Markdown contex
 The first matching reader wins. Validate positive bounded ranges and owned
 SourceExtensionContent; preserve the caller's parsed source on errors. Content
 must outlive providers/readers and emit HTML without jobs or source mutation.
-Composer defaults to no extensions. ToyLispRenderer explicitly configures
-ToyLispSourceExtension for main/includes through toyLispSourceExtensions(). Only
-toylisp_multidocument_syntax links the editor block helper; stored report types and
-legacy formatters stay in the application pending Sanskrit profile stage 2.3.
+Composer and HtmlRenderer default to a neutral RenderProfile. toyLispSourceExtensions()
+provides only stored block syntax with literal output. ToyLispRenderer selects
+SanskritProfile::rendering() for main/includes. Only toylisp_multidocument_syntax
+links the editor block helper; Sanskrit report types/formatters stay in the
+application profile target.
 Generated HTML uses parseHtmlFragment without own source tags/extensions, then
 normal resource preflight at the originating source. Never reinterpret generated
 HTML as document commands. Keep extension CSS below user styles. The independent
 source-extension suite and external installed subclasses cover these contracts.
+Read docs/multidocument/profiles.md before extending 2.3 profile/template APIs.
+RenderProfile contains optional source extensions, ParagraphClassifier and base CSS.
+Classifiers receive decoded visible text only for automatically composed text
+paragraphs; explicit HTML/lines/Markdown keep their existing behavior. Extract
+visible text with resource loading blocked and escape returned CSS class attributes.
+No script-specific rules enter general composition or MultiDocument::Render.
+DocumentTemplate and ObjectInput belong to Core. MultiDocument::create() validates
+through existing model/manifest rules, assigns fresh UUIDs and preserves output on
+failure. Preserve ordered bytes, types and selected paths. The extra session
+constructor takes a valid value snapshot as a new unsaved state, without file/text
+undo entries. MultiDocumentEditor currently selects SanskritProfile::newDocument()
+and ToyLispRenderer as application defaults; widget policy injection follows later.
+Do not apply templates or update CSS when loading/saving/rendering existing archives.
+SanskritSourceExtension owns bare-report recognition; SanskritReportRenderer
+formats saved output through the optional EvaluationOutputRenderer contract.
+Keep both independent of jobs/services and retain all previously emitted text.
 Avoid global compiler/MOC settings in the library and duplicate copies of its sources.
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential

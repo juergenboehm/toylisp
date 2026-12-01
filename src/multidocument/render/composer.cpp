@@ -26,12 +26,13 @@ bool buildCandidate(
     const QString &defaults,
     const std::shared_ptr<PackageResources> &package,
     const FragmentTransform &transform,
+    const std::shared_ptr<const ParagraphClassifier> &classifier,
     std::unique_ptr<RenderCandidate> &output,
     Diagnostic &error)
 {
     HtmlComposer composer;
     MappedHtml html;
-    if (!composer.render(source, styleSheet, defaults, html, error, package, transform))
+    if (!composer.render(source, styleSheet, defaults, html, error, package, transform, classifier))
         return false;
     auto candidate = std::make_unique<RenderCandidate>();
     candidate->html = std::move(html.text);
@@ -129,20 +130,14 @@ QString HtmlComposer::escapedText(const QString &text)
     return result;
 }
 
-bool HtmlComposer::devanagari(const QString &html)
+QString HtmlComposer::paragraphClasses(const QString &html) const
 {
-    // This document also blocks all resource loading while obtaining visible text.
+    if (!classifier)
+        return {};
+    // Extract visible text without allowing any resource loading in the probe.
     CandidateDocument probe;
     probe.setHtml(html);
-    bool found = false;
-    for (const auto code : probe.toRawText().toUcs4()) {
-        if (!QChar::isLetter(code))
-            continue;
-        if (QChar::script(code) != QChar::Script_Devanagari)
-            return false;
-        found = true;
-    }
-    return found;
+    return classifier->classes(probe.toRawText()).join(' ');
 }
 
 bool HtmlComposer::blockTag(const QString &name)
@@ -297,7 +292,9 @@ bool HtmlComposer::nodes(
             }
             paragraph.mappings.removeLast();
         }
-        const auto start = devanagari(paragraph.text) ? "<p class=\"devanagari\">" : "<p>";
+        const auto classes = paragraphClasses(paragraph.text);
+        const auto start = classes.isEmpty() ? QString("<p>")
+                                             : "<p class=\"" + classes.toHtmlEscaped() + "\">";
         const bool ok = append(output, start, paragraphSource) && append(output, paragraph)
                         && append(output, "</p>", paragraphSource);
         paragraph = {};
@@ -414,8 +411,10 @@ bool HtmlComposer::render(
     MappedHtml &output,
     Diagnostic &error,
     const std::shared_ptr<PackageResources> &package,
-    const FragmentTransform &transform)
+    const FragmentTransform &transform,
+    const std::shared_ptr<const ParagraphClassifier> &classifier)
 {
+    this->classifier = classifier;
     this->package = package;
     this->transform = transform;
     auto parsed = source;
@@ -461,11 +460,10 @@ bool Composer::compose(
     const std::optional<SourceInput> &styleSheet,
     std::unique_ptr<RenderCandidate> &output,
     Diagnostic &error,
-    const QString &baseStyleSheet,
-    const SourceExtensions &extensions)
+    const RenderProfile &profile)
 {
     ParsedSource parsed;
-    if (!SourceParser::parse(source, parsed, error, extensions))
+    if (!SourceParser::parse(source, parsed, error, profile.sourceExtensions))
         return false;
     if (styleSheet && styleSheet->type != ObjectType::Css) {
         error = {{styleSheet->path}, "The selected stylesheet is not a CSS object."};
@@ -475,7 +473,14 @@ bool Composer::compose(
     // do not reliably give later equal selectors priority. Use one ordered sheet
     // before the body, ending with selected CSS. Specificity remains Qt's.
     return buildCandidate(
-        parsed, styleSheet, extensionStyles(extensions) + baseStyleSheet, {}, {}, output, error);
+        parsed,
+        styleSheet,
+        extensionStyles(profile.sourceExtensions) + profile.baseStyleSheet,
+        {},
+        {},
+        profile.paragraphClassifier,
+        output,
+        error);
 }
 
 bool Composer::compose(
@@ -483,15 +488,15 @@ bool Composer::compose(
     std::unique_ptr<RenderCandidate> &output,
     Diagnostic &error,
     const QString &objectId,
-    const SourceExtensions &extensions)
+    const RenderProfile &profile)
 {
     error = {};
-    PackageResolver resolver(snapshot, extensions);
+    PackageResolver resolver(snapshot, profile.sourceExtensions);
     ParsedSource source;
     std::optional<SourceInput> style;
     if (!resolver.prepare(objectId, source, style, error))
         return false;
-    auto defaults = extensionStyles(extensions);
+    auto defaults = extensionStyles(profile.sourceExtensions) + profile.baseStyleSheet;
     if (!resolver.rewriteStyleDefaults(defaults, {source.input.path}, error))
         return false;
     if (!buildCandidate(
@@ -502,6 +507,7 @@ bool Composer::compose(
             [&resolver](QString &html, const SourceSpan &source, Diagnostic &error) {
                 return resolver.rewriteFragment(html, source, error);
             },
+            profile.paragraphClassifier,
             output,
             error))
         return false;

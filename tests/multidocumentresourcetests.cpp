@@ -32,7 +32,8 @@ void MultiDocumentResourceTests::sourceExtensionsAndResourcePreflight()
     std::unique_ptr<RenderCandidate> candidate;
     Diagnostic error;
     QVERIFY2(
-        Composer::compose(model, candidate, error, {}, {extension}), qPrintable(error.toString()));
+        Composer::compose(model, candidate, error, {}, RenderProfile{{extension}}),
+        qPrintable(error.toString()));
     QVERIFY(candidate->packageValidated);
     QCOMPARE(extension->probe->preparedPaths, QStringList({"main.txt", "parts/child.txt"}));
     QCOMPARE(
@@ -59,7 +60,8 @@ void MultiDocumentResourceTests::sourceExtensionsAndResourcePreflight()
     QVERIFY(linkOrigin);
     extension->css += ".unused { background-image: url('parts/picture.png'); }";
     QVERIFY2(
-        Composer::compose(model, candidate, error, {}, {extension}), qPrintable(error.toString()));
+        Composer::compose(model, candidate, error, {}, RenderProfile{{extension}}),
+        qPrintable(error.toString()));
     bool cssAsset = false;
     for (const auto &reference : candidate->references) {
         if (reference.kind == ReferenceKind::CssAsset) {
@@ -72,18 +74,18 @@ void MultiDocumentResourceTests::sourceExtensionsAndResourcePreflight()
     const auto validCss = extension->css;
     const auto *withCss = candidate.get();
     extension->css += ".unused { background-image: url('missing.png'); }";
-    QVERIFY(!Composer::compose(model, candidate, error, {}, {extension}));
+    QVERIFY(!Composer::compose(model, candidate, error, {}, RenderProfile{{extension}}));
     QCOMPARE(candidate.get(), withCss);
     QCOMPARE(error.source.path, QStringLiteral("main.txt"));
     extension->css = validCss;
     const auto *previous = candidate.get();
     extension->html = "<img src='missing.png'>";
-    QVERIFY(!Composer::compose(model, candidate, error, {}, {extension}));
+    QVERIFY(!Composer::compose(model, candidate, error, {}, RenderProfile{{extension}}));
     QCOMPARE(candidate.get(), previous);
     QCOMPARE(error.source.path, QStringLiteral("parts/child.txt"));
     QVERIFY(error.message.contains("missing.png"));
     extension->html = "<img src='file:///tmp/host.png'>";
-    QVERIFY(!Composer::compose(model, candidate, error, {}, {extension}));
+    QVERIFY(!Composer::compose(model, candidate, error, {}, RenderProfile{{extension}}));
     QCOMPARE(candidate.get(), previous);
 }
 
@@ -95,7 +97,7 @@ void MultiDocumentResourceTests::extensionFailurePreservesCandidate()
     const auto *previous = candidate.get();
     extension->mode = SourceFixtureMode::RenderError;
     Diagnostic error;
-    QVERIFY(!Composer::compose(model, candidate, error, {}, {extension}));
+    QVERIFY(!Composer::compose(model, candidate, error, {}, RenderProfile{{extension}}));
     QCOMPARE(candidate.get(), previous);
     QCOMPARE(error.source.path, QStringLiteral("main.txt"));
     QCOMPARE(error.source.line, 2);

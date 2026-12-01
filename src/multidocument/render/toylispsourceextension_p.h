@@ -8,23 +8,24 @@ namespace multidocument::render {
 class StoredEvaluationContent final : public SourceExtensionContent
 {
 public:
-    StoredEvaluationContent(std::shared_ptr<const StoredEvaluation> value, bool standalone);
+    StoredEvaluationContent(
+        std::shared_ptr<const StoredEvaluation> value,
+        std::shared_ptr<const EvaluationOutputRenderer> outputRenderer);
 
     bool render(QString &html, Diagnostic &error) const override;
 
     const StoredEvaluation &value() const;
 
-    bool isStandalone() const;
-
 private:
     std::shared_ptr<const StoredEvaluation> stored;
-    bool standalone;
+    std::shared_ptr<const EvaluationOutputRenderer> outputRenderer;
 };
 
 class ToyLispSourceReader final : public SourceExtensionReader
 {
 public:
-    explicit ToyLispSourceReader(const SourceInput &source);
+    ToyLispSourceReader(
+        const SourceInput &source, std::shared_ptr<const EvaluationOutputRenderer> outputRenderer);
 
     SourceMatchStatus match(
         const SourceExtensionContext &context,
@@ -34,6 +35,7 @@ public:
 private:
     SourceInput source;
     StoredEvaluationIndex index;
+    std::shared_ptr<const EvaluationOutputRenderer> outputRenderer;
 };
 
 } // namespace multidocument::render

@@ -25,9 +25,7 @@ StoredEvaluationIndex::StoredEvaluationIndex(const SourceInput &source)
         return;
     const bool marked = source.text.contains(">>") && source.text.contains("==")
                         && source.text.contains("##");
-    const bool verse = source.text.contains(QString::fromUtf8("Padapāṭha:"))
-                       && source.text.contains("Grammatik:");
-    if (!marked && !verse)
+    if (!marked)
         return;
     QString normalized;
     normalized.reserve(source.text.size());
@@ -75,44 +73,6 @@ StoredEvaluationIndex::StoredEvaluationIndex(const SourceInput &source)
                 blocks.insert(begin, {originalOffset(block.replacementEnd), std::move(stored)});
             }
             start = marker = {};
-        }
-    }
-    // Selection macros return the same plain verse report without evaluation
-    // markers. Recognize only its strong header pair plus a dictionary heading,
-    // and never extend beyond the surrounding source paragraph.
-    if (verse) {
-        for (auto line = document.begin(); line.isValid(); line = line.next()) {
-            if (!line.text().startsWith(QString::fromUtf8("Padapāṭha:")) || !line.next().isValid()
-                || !line.next().text().startsWith("Grammatik:"))
-                continue;
-            bool dictionary = false;
-            auto last = line.next();
-            for (auto next = last.next(); next.isValid(); next = next.next()) {
-                const auto text = next.text();
-                int hashes = 0;
-                while (hashes < text.size() && text[hashes] == '#')
-                    ++hashes;
-                const bool heading = hashes > 0 && hashes <= 6
-                                     && (hashes == text.size() || text[hashes].isSpace());
-                if (text.trimmed().isEmpty() || text.startsWith('<') || text == ">>"
-                    || text.startsWith("==") || text == "##"
-                    || text.startsWith(QString::fromUtf8("Padapāṭha:"))
-                    || text.startsWith(QString(3, QChar(0x60))) || text.startsWith("~~~")
-                    || heading)
-                    break;
-                dictionary |= text == QString::fromUtf8("MW-Einträge:")
-                              || text == QString::fromUtf8("PWG-Einträge:");
-                last = next;
-            }
-            if (!dictionary)
-                continue;
-            const int begin = originalOffset(line.position());
-            const int end = originalOffset(last.position() + last.text().size());
-            auto stored = std::make_shared<StoredEvaluation>();
-            stored->output = source.text.mid(begin, end - begin);
-            stored->outputSource = locations.at(begin, end - begin);
-            blocks.insert(begin, {end, std::move(stored), true});
-            line = last;
         }
     }
 }

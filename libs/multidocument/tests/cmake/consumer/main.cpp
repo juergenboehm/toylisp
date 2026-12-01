@@ -80,6 +80,16 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    auto seed = multidocument::MultiDocument::plainTextTemplate();
+    seed.objects[0].data = "template consumer";
+    multidocument::MultiDocument created;
+    if (!multidocument::MultiDocument::create(seed, created, error)
+        || created.object(created.mainObjectId())->data != "template consumer"
+        || created.object(created.styleSheetObjectId())->data.contains("devanagari")) {
+        qCritical() << "Document template contract failed:" << error;
+        return 10;
+    }
+
 #if defined(CHECK_Archive) || defined(CHECK_Sessions)
     QTemporaryDir directory;
     const auto path = directory.filePath("consumer.zip");
@@ -150,9 +160,17 @@ int main(int argc, char **argv)
 #endif
     multidocument::render::ParsedSource parsed;
     const auto extension = std::make_shared<FixtureSourceExtension>();
+    multidocument::render::RenderProfile profile;
+    profile.sourceExtensions = {extension};
+    profile.paragraphClassifier = std::make_shared<FixtureParagraphClassifier>();
+    if (profile.paragraphClassifier->classes("consumer") != QStringList{"fixture"})
+        return 11;
     QString fragment;
     if (!multidocument::render::SourceParser::parse(
-            {"main.txt", multidocument::ObjectType::Text, "@@demo"}, parsed, diagnostic, {extension})
+            {"main.txt", multidocument::ObjectType::Text, "@@demo"},
+            parsed,
+            diagnostic,
+            profile.sourceExtensions)
         || parsed.nodes.size() != 1 || !parsed.nodes.first().extension
         || !parsed.nodes.first().extension->render(fragment, diagnostic)
         || fragment != extension->html || extension->probe->preparedPaths.size() != 1) {

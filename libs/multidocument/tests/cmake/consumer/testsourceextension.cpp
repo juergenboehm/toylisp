@@ -66,3 +66,8 @@ QString FixtureSourceExtension::styleSheet() const
 {
     return css;
 }
+
+QStringList FixtureParagraphClassifier::classes(const QString &visibleText) const
+{
+    return visibleText == "consumer" ? QStringList{"fixture"} : QStringList{};
+}

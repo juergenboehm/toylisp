@@ -259,6 +259,16 @@ void MultiDocumentUiTests::newShellAndScreenshot()
     action(window, "newMultiDocumentAction")->trigger();
     auto *editor = currentMultiDocument(window);
     QVERIFY(editor);
+    const auto &session = editor->documentSession();
+    const auto manifest = session.manifest();
+    QCOMPARE(
+        session.objectSession(manifest.styleSheetObjectId)->data(),
+        QByteArray(
+            "body { font-family: sans-serif; }\n"
+            "p { margin-top: 6px; margin-bottom: 6px; }\n"
+            ".devanagari { font-size: 18pt; }\n"));
+    QVERIFY(!session.canUndoFileAction());
+    QVERIFY(!session.canRedoFileAction());
     auto *tab = window.currentDocumentTab();
     QVERIFY(qobject_cast<MultiDocumentTab *>(tab));
     QCOMPARE(tabs(window)->count(), 2);

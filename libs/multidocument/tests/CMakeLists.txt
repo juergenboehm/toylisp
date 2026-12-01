@@ -45,7 +45,8 @@ if(MULTIDOCUMENT_BUILD_RENDER)
     set_tests_properties(multidocument_source_extension_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_executable(multidocument_render_contract_tests rendercontracttests.cpp rendercontracttests.h
-            cmake/consumer/testrenderer.cpp cmake/consumer/testrenderer.h)
+            cmake/consumer/testrenderer.cpp cmake/consumer/testrenderer.h
+            cmake/consumer/testsourceextension.cpp cmake/consumer/testsourceextension.h)
     target_link_libraries(multidocument_render_contract_tests PRIVATE MultiDocument::Render Qt5::Test)
     set_target_properties(multidocument_render_contract_tests PROPERTIES
             AUTOMOC ON AUTORCC OFF CXX_EXTENSIONS OFF)

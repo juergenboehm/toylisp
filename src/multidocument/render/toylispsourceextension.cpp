@@ -5,15 +5,15 @@
 namespace multidocument::render {
 
 StoredEvaluationContent::StoredEvaluationContent(
-    std::shared_ptr<const StoredEvaluation> value, bool standalone)
+    std::shared_ptr<const StoredEvaluation> value,
+    std::shared_ptr<const EvaluationOutputRenderer> outputRenderer)
     : stored(std::move(value))
-    , standalone(standalone)
+    , outputRenderer(std::move(outputRenderer))
 {}
 
 bool StoredEvaluationContent::render(QString &html, Diagnostic &) const
 {
-    html = standalone ? StoredEvaluationRenderer::renderVerse(stored->output)
-                      : StoredEvaluationRenderer::render(*stored);
+    html = StoredEvaluationRenderer::render(*stored, outputRenderer.get());
     return true;
 }
 
@@ -22,57 +22,37 @@ const StoredEvaluation &StoredEvaluationContent::value() const
     return *stored;
 }
 
-bool StoredEvaluationContent::isStandalone() const
-{
-    return standalone;
-}
-
-ToyLispSourceReader::ToyLispSourceReader(const SourceInput &source)
+ToyLispSourceReader::ToyLispSourceReader(
+    const SourceInput &source, std::shared_ptr<const EvaluationOutputRenderer> outputRenderer)
     : source(source)
     , index(this->source)
+    , outputRenderer(std::move(outputRenderer))
 {}
 
 SourceMatchStatus ToyLispSourceReader::match(
     const SourceExtensionContext &context, SourceExtensionMatch &output, Diagnostic &) const
 {
     const int position = context.offset;
-    if (position < 0 || position >= source.text.size()
-        || (source.text[position] != '>' && source.text[position] != 'P'))
+    if (position < 0 || position >= source.text.size() || source.text[position] != '>')
         return SourceMatchStatus::NoMatch;
     const auto *stored = index.at(position);
     if (!stored)
         return SourceMatchStatus::NoMatch;
-    int end = stored->end;
-    if (stored->standaloneVerse && !context.enclosingTag.isEmpty()) {
-        const auto closer = "</" + context.enclosingTag;
-        int at = source.text.indexOf(closer, position, Qt::CaseInsensitive);
-        while (at >= 0 && at < end) {
-            const int after = at + closer.size();
-            if (after == source.text.size() || source.text[after].isSpace()
-                || source.text[after] == '>' || source.text[after] == '/') {
-                end = at;
-                break;
-            }
-            at = source.text.indexOf(closer, after, Qt::CaseInsensitive);
-        }
-    }
-    auto value = stored->evaluation;
-    if (end < stored->end) {
-        auto clipped = std::make_shared<StoredEvaluation>(*value);
-        clipped->output = source.text.mid(position, end - position);
-        clipped->outputSource.length = end - position;
-        value = std::move(clipped);
-    }
     output
-        = {end,
-           std::make_shared<StoredEvaluationContent>(std::move(value), stored->standaloneVerse)};
+        = {stored->end,
+           std::make_shared<StoredEvaluationContent>(stored->evaluation, outputRenderer)};
     return SourceMatchStatus::Matched;
 }
+
+ToyLispSourceExtension::ToyLispSourceExtension(
+    std::shared_ptr<const EvaluationOutputRenderer> outputRenderer)
+    : outputRenderer(std::move(outputRenderer))
+{}
 
 std::unique_ptr<SourceExtensionReader> ToyLispSourceExtension::prepare(
     const SourceInput &source, Diagnostic &) const
 {
-    return std::make_unique<ToyLispSourceReader>(source);
+    return std::make_unique<ToyLispSourceReader>(source, outputRenderer);
 }
 
 QString ToyLispSourceExtension::styleSheet() const

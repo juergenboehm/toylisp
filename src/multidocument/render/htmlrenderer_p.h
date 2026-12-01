@@ -1,14 +1,14 @@
 #pragma once
 
 #include "composer.h"
-#include "toylisprenderer.h"
+#include "htmlrenderer.h"
 
 namespace multidocument::render {
 
-class ToyLispRenderResult final : public RenderResult
+class HtmlRenderResult final : public RenderResult
 {
 public:
-    explicit ToyLispRenderResult(std::unique_ptr<RenderCandidate> candidate);
+    explicit HtmlRenderResult(std::unique_ptr<RenderCandidate> candidate);
 
     QTextDocument *document() const override;
 

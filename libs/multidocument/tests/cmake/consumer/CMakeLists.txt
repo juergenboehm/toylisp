@@ -97,7 +97,7 @@ if(CHECK_INSTALLATION)
     endif()
     if(CHECK_COMPONENT STREQUAL "Render")
         list(APPEND public_headers render_export.h renderdata.h renderer.h
-            source.h sourceextension.h sourceparser.h)
+            source.h sourceextension.h sourceparser.h renderprofile.h)
     endif()
     set(header_sources)
     foreach(header IN LISTS public_headers)

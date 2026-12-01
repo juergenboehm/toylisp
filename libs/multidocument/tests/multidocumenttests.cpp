@@ -34,12 +34,96 @@ void MultiDocumentTests::newDocument()
     QCOMPARE(document.object(document.mainObjectId())->metadata.type, ObjectType::Text);
     QCOMPARE(document.object(document.mainObjectId())->data, QByteArray());
     QCOMPARE(document.object(document.styleSheetObjectId())->metadata.type, ObjectType::Css);
-    QVERIFY(!document.object(document.styleSheetObjectId())->data.isEmpty());
+    QCOMPARE(
+        document.object(document.styleSheetObjectId())->data,
+        QByteArray(
+            "body { font-family: sans-serif; }\n"
+            "p { margin-top: 6px; margin-bottom: 6px; }\n"));
     QVERIFY(document.id() != document.mainObjectId());
     QVERIFY(document.mainObjectId() != document.styleSheetObjectId());
     QVERIFY(document.id() != MultiDocument().id());
     QVERIFY(!document.object(QStringLiteral("missing")));
     QVERIFY(!document.objectAtPath(QStringLiteral("missing")));
+}
+
+void MultiDocumentTests::documentTemplates()
+{
+    const DocumentTemplate initial{
+        {{"pages/home.html", ObjectType::Html, "<h1>New</h1>"},
+         {"theme.css", ObjectType::Css, "p { color: red; }"},
+         {"media/data.bin", ObjectType::Binary, QByteArray("a\0b", 3)}},
+        "pages/home.html",
+        "theme.css"};
+    MultiDocument first, second;
+    QString error;
+    QVERIFY(MultiDocument::create(initial, first, error));
+    QVERIFY(MultiDocument::create(initial, second, error));
+    QVERIFY(first.id() != second.id());
+    QCOMPARE(first.objects().size(), initial.objects.size());
+    for (int i = 0; i < first.objects().size(); ++i) {
+        QCOMPARE(first.objects()[i].metadata.path, initial.objects[i].path);
+        QCOMPARE(first.objects()[i].metadata.type, initial.objects[i].type);
+        QCOMPARE(first.objects()[i].data, initial.objects[i].data);
+        QVERIFY(first.objects()[i].metadata.id != second.objects()[i].metadata.id);
+    }
+    QCOMPARE(first.object(first.mainObjectId())->metadata.path, initial.mainPath);
+    QCOMPARE(first.object(first.styleSheetObjectId())->metadata.path, initial.styleSheetPath);
+    const DocumentTemplate empty;
+    QVERIFY(MultiDocument::create(empty, second, error));
+    QVERIFY(second.objects().isEmpty());
+    QVERIFY(second.validate(error));
+}
+
+void MultiDocumentTests::invalidTemplates_data()
+{
+    QTest::addColumn<int>("kind");
+    QTest::newRow("missing-main") << 0;
+    QTest::newRow("missing-css") << 1;
+    QTest::newRow("wrong-main-type") << 2;
+    QTest::newRow("wrong-css-type") << 3;
+    QTest::newRow("duplicate-path") << 4;
+    QTest::newRow("parent-path") << 5;
+    QTest::newRow("reserved-path") << 6;
+}
+
+void MultiDocumentTests::invalidTemplates()
+{
+    QFETCH(int, kind);
+    auto initial = MultiDocument::plainTextTemplate();
+    switch (kind) {
+    case 0:
+        initial.mainPath = "missing.txt";
+        break;
+    case 1:
+        initial.styleSheetPath = "missing.css";
+        break;
+    case 2:
+        initial.objects[0].type = ObjectType::Image;
+        break;
+    case 3:
+        initial.objects[1].type = ObjectType::Text;
+        break;
+    case 4:
+        initial.objects.append(initial.objects.first());
+        break;
+    case 5:
+        initial.objects.append({"../escape.txt", ObjectType::Text, "x"});
+        break;
+    case 6:
+        initial.objects.append({"manifest.json", ObjectType::Text, "x"});
+        break;
+    }
+    MultiDocument output;
+    const auto id = output.id();
+    const auto main = output.mainObjectId();
+    const auto css = output.object(output.styleSheetObjectId())->data;
+    QString error;
+    QVERIFY(!MultiDocument::create(initial, output, error));
+    QVERIFY(!error.isEmpty());
+    QCOMPARE(output.id(), id);
+    QCOMPARE(output.mainObjectId(), main);
+    QCOMPARE(output.object(output.styleSheetObjectId())->data, css);
+    QCOMPARE(output.objects().size(), 2);
 }
 
 void MultiDocumentTests::objectsAndSelections()

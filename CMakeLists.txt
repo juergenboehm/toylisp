@@ -24,6 +24,7 @@ set_target_properties(toylisp_editor_blocks PROPERTIES AUTOMOC OFF AUTORCC OFF)
 add_library(toylisp_multidocument_syntax
         src/multidocument/render/evaluationblocks.cpp
         src/multidocument/render/evaluationrenderer.cpp
+        src/multidocument/render/evaluationoutputrenderer.cpp
         src/multidocument/render/toylispsourceextension.cpp)
 target_include_directories(toylisp_multidocument_syntax PUBLIC src)
 target_link_libraries(toylisp_multidocument_syntax PUBLIC MultiDocument::Render
@@ -35,12 +36,20 @@ add_library(toylisp_multidocument_render
         src/multidocument/render/packageresources.cpp
         src/multidocument/render/imagedecoder.cpp
         src/multidocument/render/packageresolver.cpp
-        src/multidocument/render/composer.cpp)
-target_sources(toylisp_multidocument_render PRIVATE src/multidocument/render/toylisprenderer.cpp)
+        src/multidocument/render/composer.cpp
+        src/multidocument/render/htmlrenderer.cpp)
 target_include_directories(toylisp_multidocument_render PUBLIC src)
-target_link_libraries(toylisp_multidocument_render PUBLIC MultiDocument::Render
-        PRIVATE toylisp_multidocument_syntax)
+target_link_libraries(toylisp_multidocument_render PUBLIC MultiDocument::Render)
 set_target_properties(toylisp_multidocument_render PROPERTIES AUTOMOC OFF AUTORCC OFF)
+add_library(toylisp_multidocument_profile
+        src/multidocument/render/toylisprenderer.cpp
+        src/multidocument/sanskrit/profile.cpp
+        src/multidocument/sanskrit/reportrenderer.cpp
+        src/multidocument/sanskrit/sourceextension.cpp)
+target_include_directories(toylisp_multidocument_profile PUBLIC src)
+target_link_libraries(toylisp_multidocument_profile PUBLIC toylisp_multidocument_render
+        PRIVATE toylisp_multidocument_syntax)
+set_target_properties(toylisp_multidocument_profile PROPERTIES AUTOMOC OFF AUTORCC OFF)
 add_library(toylisp_core
         src/evaluators/evaluator.cpp
         src/evaluators/arith/arithmeticevaluator.cpp)
@@ -74,7 +83,7 @@ add_library(toylisp_ui
         src/editor/brackets.cpp
         resources/icons.qrc)
 target_link_libraries(toylisp_ui PUBLIC toylisp_sanskrit_evaluators sanskrit_qt
-        MultiDocument::Sessions toylisp_multidocument_render
+        MultiDocument::Sessions toylisp_multidocument_profile
         toylisp_editor_blocks Qt5::Widgets)
 target_compile_definitions(toylisp_ui PRIVATE
         TOYLISP_PYTHON_MACRO_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/src/macro/python"
@@ -96,6 +105,13 @@ if (BUILD_TESTING)
                 COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/sanskritmacrotests.py)
     endif ()
     find_package(Qt5 5.15.13 REQUIRED COMPONENTS Test)
+    add_executable(toylisp_multidocument_profile_tests tests/multidocumentprofiletests.cpp
+            tests/multidocumentprofiletests.h)
+    target_link_libraries(toylisp_multidocument_profile_tests PRIVATE
+            toylisp_multidocument_profile MultiDocument::Sessions Qt5::Test)
+    add_test(NAME toylisp_multidocument_profile_tests COMMAND toylisp_multidocument_profile_tests)
+    set_tests_properties(toylisp_multidocument_profile_tests PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_multidocument_render_tests tests/multidocumentrendertests.cpp)
     target_link_libraries(toylisp_multidocument_render_tests PRIVATE
             toylisp_multidocument_render MultiDocument::Sessions Qt5::Test)
@@ -105,13 +121,13 @@ if (BUILD_TESTING)
     add_executable(toylisp_multidocument_resource_tests tests/multidocumentresourcetests.cpp
             libs/multidocument/tests/cmake/consumer/testsourceextension.cpp)
     target_link_libraries(toylisp_multidocument_resource_tests PRIVATE
-            toylisp_multidocument_render MultiDocument::Sessions Qt5::Test)
+            toylisp_multidocument_profile MultiDocument::Sessions Qt5::Test)
     add_test(NAME toylisp_multidocument_resource_tests COMMAND toylisp_multidocument_resource_tests)
     set_tests_properties(toylisp_multidocument_resource_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_multidocument_evaluation_tests tests/multidocumentevaluationtests.cpp)
     target_link_libraries(toylisp_multidocument_evaluation_tests PRIVATE
-            toylisp_multidocument_render MultiDocument::Sessions Qt5::Test)
+            toylisp_multidocument_profile MultiDocument::Sessions Qt5::Test)
     add_test(NAME toylisp_multidocument_evaluation_tests COMMAND toylisp_multidocument_evaluation_tests)
     set_tests_properties(toylisp_multidocument_evaluation_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <multidocument/renderprofile.h>
 #include <multidocument/sourceparser.h>
 
 enum class SourceFixtureMode {
@@ -68,4 +69,10 @@ public:
         multidocument::render::Diagnostic &error) const override;
 
     QString styleSheet() const override;
+};
+
+class FixtureParagraphClassifier final : public multidocument::render::ParagraphClassifier
+{
+public:
+    QStringList classes(const QString &visibleText) const override;
 };

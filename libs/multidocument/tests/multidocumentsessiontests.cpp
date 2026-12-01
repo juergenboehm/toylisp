@@ -94,6 +94,40 @@ ArchiveStore MultiDocumentSessionTests::failingStore()
         [](const QString &path) { return std::make_unique<CommitFailureOutput>(path); });
 }
 
+void MultiDocumentSessionTests::templateSession()
+{
+    auto initial = MultiDocument::plainTextTemplate();
+    initial.objects[0].data = "Existing seed text";
+    initial.objects[1].data = "p { color: purple; }";
+    MultiDocument document;
+    QString error;
+    QVERIFY(MultiDocument::create(initial, document, error));
+    MultiDocumentSession session(document);
+    QCOMPARE(session.manifest().documentId, document.id());
+    QCOMPARE(session.manifest().mainObjectId, document.mainObjectId());
+    QVERIFY(session.filePath().isEmpty());
+    QVERIFY(session.isModified());
+    QVERIFY(!session.canUndoFileAction());
+    QVERIFY(!session.canRedoFileAction());
+    auto *source = text(session, document.mainObjectId());
+    QCOMPARE(source->toPlainText(), QStringLiteral("Existing seed text"));
+    QVERIFY(!source->isUndoAvailable());
+    const auto revision = session.revision();
+    QTextCursor(source).insertText("Edit ");
+    source->undo();
+    QCOMPARE(source->toPlainText(), QStringLiteral("Existing seed text"));
+    QVERIFY(session.revision() > revision);
+    QVERIFY(session.isModified());
+    QTemporaryDir directory;
+    QVERIFY(session.save(directory.filePath("seed.zip"), ArchiveStore(), error));
+    QVERIFY(!session.isModified());
+    MultiDocument loaded;
+    QVERIFY(ArchiveStore().load(session.filePath(), loaded, error));
+    QCOMPARE(loaded.id(), document.id());
+    QCOMPARE(loaded.object(loaded.mainObjectId())->data, initial.objects[0].data);
+    QCOMPARE(loaded.object(loaded.styleSheetObjectId())->data, initial.objects[1].data);
+}
+
 void MultiDocumentSessionTests::initialAndNoops()
 {
     QTemporaryDir directory;
