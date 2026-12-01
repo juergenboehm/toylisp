@@ -1,6 +1,6 @@
 #pragma once
 
-#include "multidocument/render/composer.h"
+#include "render/composer_p.h"
 #include <QTest>
 
 namespace multidocument {

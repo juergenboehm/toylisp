@@ -49,6 +49,7 @@ RenderProfile SanskritProfile::rendering()
            std::make_shared<SanskritSourceExtension>()};
     profile.paragraphClassifier = std::make_shared<SanskritParagraphClassifier>();
     profile.baseStyleSheet = SanskritReportRenderer::styleSheet();
+    profile.defaultFont = QFont("DejaVu Sans", 12);
     return profile;
 }
 

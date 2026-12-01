@@ -1,5 +1,8 @@
 # MultiDocument: Bilder und übrige Ressourcen
 
+Seit [2.5](widgets.md) gehören der öffentliche ImageDecoder zur Render- und
+ImageView zur Widgets-Bibliothek. Die folgenden Grenzen gelten unverändert.
+
 Stand: 29. November 2026. M11 ist implementiert, ebenso die M12-Navigation und
 die M13-Wiederherstellung und die [M14-Gesamtabnahme](acceptance.md). Die einfachen
 Medienfunktionen aus M06 und die eingebetteten Bilder aus M08/M10 bilden die
@@ -36,7 +39,7 @@ unverändert übernommen, auch bei Nullbytes oder ungültigen UTF-8-Folgen.
 
 ## Gemeinsame Bildprüfung
 
-`ImageDecoder` unter `src/multidocument/render/` ist eine widgetfreie
+`ImageDecoder` unter `libs/multidocument/src/render/` ist eine widgetfreie
 QtGui-Komponente. Paketauflösung und Einzelbildansicht verwenden dieselbe
 Implementierung mit QImageReader auf einem Speicherpuffer. Unterstützung und
 Formatbestimmung kommen von den installierten Qt-Bildplugins, unabhängig von
@@ -61,7 +64,7 @@ Qt-Bildplugin, das im lokalen Kit vorhanden ist.
 
 ## Lebensdauer und Anzeigezustand
 
-`ImageView` unter `src/ui/multidocument/` enthält die Metadatenzeile und einen
+`ImageView` unter `libs/multidocument/src/widgets/` enthält die Metadatenzeile und einen
 QScrollArea-Bildbetrachter. Wie die Quelleditoren hängt er über ObjectView an
 einer Inhaltsversion. Ersetzen erzeugt eine neue Version; Datei-Undo stellt
 die vorherige Ansicht wieder her. Wird ein Datei-Redo-Zweig verworfen, werden

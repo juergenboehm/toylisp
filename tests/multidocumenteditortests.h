@@ -11,7 +11,8 @@
 class QAction;
 class Editor;
 class MainWindow;
-class MultiDocumentEditor;
+#include "multidocument/multidocumenteditor.h"
+using multidocument::MultiDocumentEditor;
 class QTabWidget;
 
 class ObjectDelayedEvaluator : public Evaluator

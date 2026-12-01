@@ -102,3 +102,15 @@ if(result STREQUAL "0"
     message(FATAL_ERROR "Invalid Widgets options were not rejected as expected:\n${output}\n${errors}")
 endif()
 message(STATUS "Invalid Widgets/Sessions combination rejected")
+
+execute_process(COMMAND "@CMAKE_COMMAND@" -S "${module_source}"
+        -B "${matrix_root}/invalid-widgets-render" -G "@CMAKE_GENERATOR@" ${generator_options}
+        -DMULTIDOCUMENT_BUILD_ARCHIVE=ON -DMULTIDOCUMENT_BUILD_SESSIONS=ON
+        -DMULTIDOCUMENT_BUILD_RENDER=OFF -DMULTIDOCUMENT_BUILD_WIDGETS=ON
+        -DMULTIDOCUMENT_BUILD_TESTS=OFF
+        RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+if(result STREQUAL "0"
+        OR NOT "${output}\n${errors}" MATCHES "MULTIDOCUMENT_BUILD_WIDGETS requires MULTIDOCUMENT_BUILD_RENDER")
+    message(FATAL_ERROR "Widgets without Render were not rejected:\n${output}\n${errors}")
+endif()
+message(STATUS "Invalid Widgets/Render combination rejected")

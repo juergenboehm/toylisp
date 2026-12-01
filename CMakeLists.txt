@@ -31,24 +31,13 @@ target_include_directories(toylisp_multidocument_syntax PUBLIC src)
 target_link_libraries(toylisp_multidocument_syntax PUBLIC MultiDocument::Render
         PRIVATE toylisp_editor_blocks)
 set_target_properties(toylisp_multidocument_syntax PROPERTIES AUTOMOC OFF AUTORCC OFF)
-add_library(toylisp_multidocument_render
-        src/multidocument/render/candidatedocument.cpp
-        src/multidocument/render/references.cpp
-        src/multidocument/render/packageresources.cpp
-        src/multidocument/render/imagedecoder.cpp
-        src/multidocument/render/packageresolver.cpp
-        src/multidocument/render/composer.cpp
-        src/multidocument/render/htmlrenderer.cpp)
-target_include_directories(toylisp_multidocument_render PUBLIC src)
-target_link_libraries(toylisp_multidocument_render PUBLIC MultiDocument::Render)
-set_target_properties(toylisp_multidocument_render PROPERTIES AUTOMOC OFF AUTORCC OFF)
 add_library(toylisp_multidocument_profile
         src/multidocument/render/toylisprenderer.cpp
         src/multidocument/sanskrit/profile.cpp
         src/multidocument/sanskrit/reportrenderer.cpp
         src/multidocument/sanskrit/sourceextension.cpp)
 target_include_directories(toylisp_multidocument_profile PUBLIC src)
-target_link_libraries(toylisp_multidocument_profile PUBLIC toylisp_multidocument_render
+target_link_libraries(toylisp_multidocument_profile PUBLIC MultiDocument::Render
         PRIVATE toylisp_multidocument_syntax)
 set_target_properties(toylisp_multidocument_profile PROPERTIES AUTOMOC OFF AUTORCC OFF)
 add_library(toylisp_core
@@ -67,16 +56,8 @@ add_library(toylisp_ui
         src/ui/editor.cpp
         src/ui/documenttab.cpp
         src/ui/textdocumenttab.cpp
-        src/ui/multidocument/multidocumenteditor.cpp
         src/ui/multidocument/multidocumenttab.cpp
-        src/ui/multidocument/objectview.cpp
         src/ui/multidocument/toylispeditorfactory.cpp
-        src/ui/multidocument/imageview.cpp
-        src/ui/multidocument/overallview.cpp
-        src/ui/multidocument/navigation.cpp
-        src/ui/multidocument/displaystate.cpp
-        src/ui/multidocument/displaypersistence.cpp
-        src/ui/multidocument/fileactions.cpp
         src/ui/mainwindow.cpp
         src/ui/macroselector.cpp
         src/macro/pythonmacrojob.cpp
@@ -116,7 +97,7 @@ if (BUILD_TESTING)
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_multidocument_render_tests tests/multidocumentrendertests.cpp)
     target_link_libraries(toylisp_multidocument_render_tests PRIVATE
-            toylisp_multidocument_render MultiDocument::Sessions Qt5::Test)
+            MultiDocument::Render MultiDocument::Sessions Qt5::Test)
     add_test(NAME toylisp_multidocument_render_tests COMMAND toylisp_multidocument_render_tests)
     set_tests_properties(toylisp_multidocument_render_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
@@ -192,6 +173,12 @@ if (BUILD_TESTING)
     add_test(NAME toylisp_multidocument_editor_tests COMMAND toylisp_multidocument_editor_tests)
     set_tests_properties(toylisp_multidocument_editor_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
+    # White-box regressions retain access to private parser/persistence contracts.
+    foreach(target toylisp_multidocument_render_tests toylisp_multidocument_resource_tests
+            toylisp_multidocument_evaluation_tests toylisp_lookup_tests
+            toylisp_multidocument_acceptance_tests toylisp_multidocument_display_tests)
+        target_include_directories(${target} PRIVATE libs/multidocument/src)
+    endforeach()
     add_executable(toylisp_bracket_benchmarks tests/bracketbenchmarks.cpp)
     target_link_libraries(toylisp_bracket_benchmarks PRIVATE toylisp_ui Qt5::Test)
     set_tests_properties(toylisp_tests toylisp_block_tests toylisp_bracket_tests toylisp_lookup_tests

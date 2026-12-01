@@ -1,5 +1,8 @@
 # MultiDocument: Links und Navigation
 
+Seit [2.5](widgets.md) gehört die Navigation zur Widgets-Bibliothek; nur
+DocumentTab-/MainWindow-Routing bleibt ToyLisp-Integration.
+
 Stand: 30. November 2026. M12 und die lokale Wiederherstellung aus M13 sind
 implementiert. M14 ergänzt die [zusammenhängende Abnahme](acceptance.md);
 der tatsächliche externe Browserstart wurde am 30. November vom Benutzer bestätigt.

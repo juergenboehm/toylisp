@@ -51,17 +51,19 @@ std::unique_ptr<multidocument::SourceEditorAdapter> ToyLispEditorFactory::build(
     return std::make_unique<ToyLispEditorAdapter>(*editor, request.content);
 }
 
-// Application compatibility entry point. The general constructor needs no registry.
-MultiDocumentEditor::MultiDocumentEditor(
+multidocument::MultiDocumentEditorOptions toylisp::multiDocumentEditorOptions(
     EvaluatorRegistry &registry,
-    QWidget *parent,
     const multidocument::ArchiveStore &store,
     std::shared_ptr<const multidocument::render::Renderer> renderer)
-    : MultiDocumentEditor(
-          parent,
-          store,
-          renderer ? std::move(renderer)
-                   : std::make_shared<multidocument::render::ToyLispRenderer>(),
-          std::make_shared<ToyLispEditorFactory>(registry),
-          toylisp::SanskritProfile::newDocument())
-{}
+{
+    multidocument::MultiDocumentEditorOptions options;
+    options.archiveStore = store;
+    options.editorFactory = std::make_shared<ToyLispEditorFactory>(registry);
+    options.renderer = renderer ? std::move(renderer)
+                                : std::make_shared<multidocument::render::ToyLispRenderer>();
+    options.initialDocument = SanskritProfile::newDocument();
+    options.localStateStorage
+        = std::make_shared<multidocument::SettingsStateStorage>("ToyLisp", "ToyLisp");
+    options.viewFont = QFont("DejaVu Sans", 12);
+    return options;
+}

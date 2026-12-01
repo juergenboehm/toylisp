@@ -8,8 +8,8 @@ endif()
 
 option(MULTIDOCUMENT_BUILD_ARCHIVE "Build ZIP archive support" ON)
 option(MULTIDOCUMENT_BUILD_SESSIONS "Build QtGui editing sessions (requires Archive)" ON)
-option(MULTIDOCUMENT_BUILD_RENDER "Build QtGui renderer contracts and extensible source parser" OFF)
-option(MULTIDOCUMENT_BUILD_WIDGETS "Build source editor factories/adapters (requires Sessions)" OFF)
+option(MULTIDOCUMENT_BUILD_RENDER "Build QtGui HTML renderer and extensible source parser" OFF)
+option(MULTIDOCUMENT_BUILD_WIDGETS "Build the complete MultiDocument editor (requires Sessions and Render)" OFF)
 option(MULTIDOCUMENT_BUILD_TESTS "Build MultiDocument tests" ${multidocument_standalone})
 
 if(MULTIDOCUMENT_BUILD_SESSIONS AND NOT MULTIDOCUMENT_BUILD_ARCHIVE)
@@ -18,6 +18,10 @@ endif()
 
 if(MULTIDOCUMENT_BUILD_WIDGETS AND NOT MULTIDOCUMENT_BUILD_SESSIONS)
     message(FATAL_ERROR "MULTIDOCUMENT_BUILD_WIDGETS requires MULTIDOCUMENT_BUILD_SESSIONS.")
+endif()
+
+if(MULTIDOCUMENT_BUILD_WIDGETS AND NOT MULTIDOCUMENT_BUILD_RENDER)
+    message(FATAL_ERROR "MULTIDOCUMENT_BUILD_WIDGETS requires MULTIDOCUMENT_BUILD_RENDER.")
 endif()
 
 find_package(Qt5 5.15.13 REQUIRED COMPONENTS Core)
@@ -126,12 +130,20 @@ if(MULTIDOCUMENT_BUILD_RENDER)
             include/multidocument/renderdata.h
             include/multidocument/renderer.h
             include/multidocument/renderprofile.h
+            include/multidocument/htmlrenderer.h
+            include/multidocument/imagedecoder.h
             include/multidocument/source.h
             include/multidocument/sourceextension.h
             include/multidocument/sourceparser.h)
     add_library(multidocument_render ${multidocument_render_headers}
             src/render/renderdata.cpp src/render/renderer.cpp src/render/renderprofile.cpp
-            src/render/sourceextension.cpp src/render/sourceparser.cpp src/render/sourceparser_p.h)
+            src/render/sourceextension.cpp src/render/sourceparser.cpp src/render/sourceparser_p.h
+            src/render/candidatedocument.cpp src/render/candidatedocument_p.h
+            src/render/composer.cpp src/render/composer_p.h src/render/htmlcomposer_p.h
+            src/render/packageresolver.cpp src/render/packageresolver_p.h
+            src/render/packageresources.cpp src/render/packageresources_p.h
+            src/render/references.cpp src/render/references_p.h
+            src/render/htmlrenderer.cpp src/render/htmlrenderer_p.h src/render/imagedecoder.cpp)
     add_library(MultiDocument::Render ALIAS multidocument_render)
     multidocument_component(multidocument_render Render ${multidocument_render_headers})
     target_link_libraries(multidocument_render PUBLIC MultiDocument::Core Qt5::Gui)
@@ -142,13 +154,25 @@ if(MULTIDOCUMENT_BUILD_WIDGETS)
     find_package(Qt5 5.15.13 REQUIRED COMPONENTS Widgets)
     set(multidocument_widgets_headers
             include/multidocument/sourceeditoradapter.h
-            include/multidocument/sourceeditorfactory.h)
+            include/multidocument/sourceeditorfactory.h
+            include/multidocument/multidocumenteditor.h
+            include/multidocument/editoroptions.h
+            include/multidocument/localstatestorage.h
+            include/multidocument/overallview.h
+            include/multidocument/imageview.h)
     add_library(multidocument_widgets ${multidocument_widgets_headers}
-            src/widgets/sourceeditoradapter.cpp src/widgets/sourceeditorfactory.cpp)
+            src/widgets/sourceeditoradapter.cpp src/widgets/sourceeditorfactory.cpp
+            src/widgets/localstatestorage.cpp
+            src/widgets/multidocumenteditor.cpp src/widgets/multidocumenteditor_p.h
+            src/widgets/fileactions.cpp src/widgets/navigation.cpp src/widgets/navigationdata.cpp
+            src/widgets/navigation_p.h src/widgets/displaystate.cpp src/widgets/displaystate_p.h
+            src/widgets/displaypersistence.cpp src/widgets/objectview.cpp src/widgets/objectview_p.h
+            src/widgets/overallview.cpp src/widgets/imageview.cpp
+            resources/multidocument_widgets.qrc)
     add_library(MultiDocument::Widgets ALIAS multidocument_widgets)
     multidocument_component(multidocument_widgets Widgets ${multidocument_widgets_headers})
-    target_link_libraries(multidocument_widgets PUBLIC MultiDocument::Sessions Qt5::Widgets)
-    set_target_properties(multidocument_widgets PROPERTIES AUTOMOC ON AUTORCC OFF)
+    target_link_libraries(multidocument_widgets PUBLIC MultiDocument::Sessions MultiDocument::Render Qt5::Widgets)
+    set_target_properties(multidocument_widgets PROPERTIES AUTOMOC ON AUTORCC ON)
 endif()
 
 configure_file(cmake/version.h.in "${multidocument_generated_include}/multidocument/version.h" @ONLY)

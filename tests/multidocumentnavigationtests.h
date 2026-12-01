@@ -6,8 +6,10 @@
 #include <QtTest>
 
 class MainWindow;
-class MultiDocumentEditor;
-class OverallView;
+#include "multidocument/multidocumenteditor.h"
+using multidocument::MultiDocumentEditor;
+#include "multidocument/overallview.h"
+using multidocument::OverallView;
 
 struct NavigationFixture
 {

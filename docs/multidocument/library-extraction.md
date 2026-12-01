@@ -7,7 +7,8 @@ abschließende Build-/Paketmatrix. Der [Abnahmenachweis für 1.4](library-accept
 ordnet alle K01–K11 zu. **Etappe 2.1 ist ebenfalls abgeschlossen:** der
 [allgemeine Renderer-Vertrag](renderer-contract.md) ist an die bestehenden Views
 angebunden. Quellerweiterungen und Sanskrit-Profil sind seit 2.2/2.3 getrennt;
-Editor-Factory/-Adapter sind seit 2.4 getrennt; die vollständige Widget-Auslagerung folgt in 2.5.
+Editor-Factory/-Adapter sind seit 2.4 getrennt; seit [2.5](widgets.md) sind
+Widget, Views und der allgemeine konkrete Renderer eigenständig installierbar.
 Dieses Dokument ergänzt die abgeschlossenen Produktetappen
 M01–M14; deren Nummerierung und Abnahmen bleiben erhalten.
 Abschlussnotizen beschreiben die Nachweise der jeweiligen Etappe zum damaligen Stand.
@@ -159,7 +160,8 @@ Diese Dateien entstehen im Build-Include-Verzeichnis und werden mit den
 zugehörigen Komponenten installiert. Statische Targets reichen ihre
 `MULTIDOCUMENT_<KOMPONENTE>_STATIC_DEFINE` automatisch weiter; Shared-Targets
 exportieren die markierten Symbole bei ansonsten verborgener interner Sichtbarkeit.
-Eine vollständige Installation enthält dreizehn öffentliche Header.
+Die vollständige Kernelinstallation (Core/Archive/Sessions) enthält dreizehn
+öffentliche Header. Seit 2.5 sind es mit Render und Widgets insgesamt dreißig.
 
 ## 4. Private Implementierung und Anwendungsgrenzen
 
@@ -168,18 +170,19 @@ Eine vollständige Installation enthält dreizehn öffentliche Header.
 | `atomicoutput_p.h` / `SaveFileOutput` | Private Archivimplementierung, wird nicht installiert. |
 | `archivestore_p.h` / `ArchiveEntry` mit `unz64_file_pos` | Privates QuaZip-/ZIP-Detail, wird nicht installiert. |
 | Anonyme Helfer, private Methoden sowie Session-`Entry`/`State`/`FileAction` | Implementierungsdetails; keine separate öffentliche API. Private Klassendaten können zunächst weiterhin im öffentlichen Klassenheader stehen. |
-| `src/multidocument/render/` | Konkrete Komposition bleibt zunächst im ToyLisp-Build. Seit 2.1 bindet ToyLispRenderer sie an den allgemeinen Vertrag in MultiDocument::Render an. Seit 2.2 sind der neutrale Parser und die ToyLisp-Quellerweiterung getrennt; Seit 2.3 verwendet HtmlRenderer ein neutrales RenderProfile; ToyLispRenderer wählt das separate Sanskrit-Profil. |
-| `src/ui/multidocument/` | Bleibt zunächst im ToyLisp-Build. Allgemeine Widgets und Anwendungsadapter werden in 2.4–2.5 getrennt. |
+| `libs/multidocument/src/render/` | Seit 2.5 allgemeine Komposition/Paketauflösung in MultiDocument::Render; öffentliche HtmlRenderer-/ImageDecoder-API. Anwendungsseitig bleiben nur ToyLisp-Quellerweiterungen und ToyLispRenderer mit Sanskrit-Profil. |
+| `src/ui/multidocument/` | Seit 2.5 nur ToyLisp-Factory/-Adapter, Tabadapter und Weiterleitungsheader. Allgemeine Widgets sind in libs/multidocument/src/widgets/. |
 | `Editor`, Evaluatoren, Makrodienste, Sanskrit-Dienste | Bleiben bei ToyLisp beziehungsweise ihren bestehenden Bibliotheken. |
 | `DocumentTab`, `MultiDocumentTab`, MainWindow und Haupttoolbar-Routing | ToyLisp-Integration; kein Bestandteil von Core/Archive/Sessions. |
 | `src/editor/blocks.*` | Bleibt zunächst bestehende gemeinsame ToyLisp-Infrastruktur. Seit 2.2 verwendet nur die Anwendungserweiterung toylisp_multidocument_syntax diesen Blockhelfer; MultiDocument::Render bleibt unabhängig. |
-| Lokale QSettings, Anzeigezustand, Icons, Schriftvorgaben | UI-/Anwendungspolitik; keine neue Abhängigkeit der unteren Komponenten. Entkopplung in 2.5. |
+| Lokale QSettings, Anzeigezustand, Icons, Schriftvorgaben | Seit 2.5 Host-Optionen und LocalStateStorage/SettingsStateStorage; Widgets-RCC mit eigenem Prefix. Keine neue Abhängigkeit der unteren Komponenten. |
 
 Öffentliche Header werden ausdrücklich einzeln installiert. Ein pauschaler
 Installationsglob über alle .h-Dateien und ein öffentliches Include-Verzeichnis
 für das gesamte ToyLisp-src würden diese Grenze aufheben und werden vermieden.
-Eine Pimpl-Umstellung allein aus Anlass der Auslagerung ist nicht vorgesehen;
-die Entwicklungsversion erhält zunächst die bestehenden Besitzverhältnisse.
+Die Kernelklassen behalten ihre bisherigen Besitzverhältnisse. Seit 2.5 hält das
+Meta-Widget seinen umfangreichen Anzeige-/Navigationszustand in einer privaten
+Implementierung, damit diese Typen keine öffentlichen Header werden.
 
 ## 5. Verzeichnis- und CMake-Vertrag
 
@@ -195,8 +198,8 @@ libs/multidocument/
 ```
 
 Die drei unteren Implementierungen sind dorthin verschoben, nicht kopiert und
-doppelt kompiliert. Renderer und UI bleiben bis Vorhaben 2 an ihren bisherigen
-Orten. Bestehende Includes wie `multidocument/multidocument.h` bleiben verwendbar.
+doppelt kompiliert. Seit 2.5 sind auch allgemeiner Renderer und Widgets
+verschoben; nur Anwendungsadapter bleiben bei ToyLisp. Bestehende Includes wie `multidocument/multidocument.h` bleiben verwendbar.
 Schema und Formatvertrag bleiben in `docs/multidocument/` referenzierbar; ein
 späteres eigenes Repository erhält seine zugehörigen Verträge mit.
 
@@ -209,6 +212,7 @@ kleingeschriebenen C++-Namespace. Die folgenden Build- und Install-Targets exist
 | Archive | `multidocument_archive` | `MultiDocument::Archive` | MultiDocument::Core |
 | Sessions | `multidocument_sessions` | `MultiDocument::Sessions` | MultiDocument::Archive, Qt5::Gui |
 | Render (ab 2.1 optional) | `multidocument_render` | `MultiDocument::Render` | MultiDocument::Core, Qt5::Gui |
+| Widgets (ab 2.4 optional) | `multidocument_widgets` | `MultiDocument::Widgets` | MultiDocument::Sessions, MultiDocument::Render, Qt5::Widgets |
 
 ```mermaid
 flowchart TD
@@ -217,8 +221,11 @@ flowchart TD
     A --> C["MultiDocument::Core"]
     C --> Q["Qt5::Core"]
     A -.->|Implementierungsabhängigkeit| Z["QuaZip::QuaZip / zlib"]
-    R["MultiDocument::Render (Vertrag)"] --> C
+    R["MultiDocument::Render"] --> C
     R --> G
+    W["MultiDocument::Widgets"] --> S
+    W --> R
+    W --> QW["Qt5::Widgets"]
 ```
 
 ToyLisp bindet das Unterprojekt über `add_subdirectory()` ein und verwendet
@@ -242,7 +249,8 @@ Für die getrennte Konfiguration gelten diese Optionen:
 | `MULTIDOCUMENT_BUILD_ARCHIVE` | ON | Archive und QuaZip-Abhängigkeit aktivieren. |
 | `MULTIDOCUMENT_BUILD_SESSIONS` | ON | Sessions und QtGui aktivieren; benötigt Archive. |
 | `MULTIDOCUMENT_BUILD_TESTS` | ON bei eigenständiger Konfiguration, sonst OFF | Untere Tests mit Qt Test bauen. ToyLisp schaltet sie passend zu seinem BUILD_TESTING ein. |
-| `MULTIDOCUMENT_BUILD_RENDER` | OFF (2.1) | Allgemeiner Renderer-Vertrag ohne konkrete Sprachimplementierung; QtGui, unabhängig von Archive/Sessions. ToyLisp aktiviert ihn. |
+| `MULTIDOCUMENT_BUILD_RENDER` | OFF | Allgemeiner HtmlRenderer, Parser, Ressourcen und Verträge; QtGui, unabhängig von Archive/Sessions. ToyLisp aktiviert ihn. |
+| `MULTIDOCUMENT_BUILD_WIDGETS` | OFF | Vollständiges Meta-Widget; benötigt Sessions und Render, ergänzt Qt Widgets. ToyLisp aktiviert es. |
 
 Sessions ON mit Archive OFF wird mit einer verständlichen Konfigurationsmeldung
 zurückgewiesen. Core-only ist Archive OFF und Sessions OFF; dafür sind weder
@@ -260,7 +268,8 @@ target_link_libraries(myapp PRIVATE MultiDocument::Sessions)
 ```
 
 Ohne COMPONENTS wird Core angefordert. Sessions lädt Archive und Core transitiv;
-Archive lädt Core. Angeforderte, aber nicht mitinstallierte Komponenten führen
+Archive lädt Core. Widgets lädt Sessions, Render und Qt Widgets; Render allein
+benötigt nur Core/QtGui. Angeforderte, aber nicht mitinstallierte Komponenten führen
 zu einer verständlichen Fehlermeldung. Komponentenexporte und Abhängigkeitssuche
 werden so getrennt, dass ein reiner Core-Verbraucher aus einer vollständigen
 Installation keine QtGui-/QuaZip-Entwicklungspakete finden muss.
@@ -297,7 +306,7 @@ MultiDocument-Geschwister über `$ORIGIN`.
 | **2.2** | Kontextbewusste Quellerweiterungen und ToyLisp-Blocksyntax vom allgemeinen Renderer trennen. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](source-extensions.md). |
 | **2.3** | Sanskrit-Versformatierung, Devanagari-Policy und zugehörige Initial-/CSS-Vorgaben als anwendungsseitiges Profil anbinden. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](profiles.md). |
 | **2.4** | Editor-Factory/-Adapter für QPlainTextEdit und ToyLisp-Editor einführen; gemeinsame Dokumente und Job-Lebensdauer erhalten. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](editor-factories.md). |
-| **2.5** | Widget-Komponente mit allgemeiner Ressourcen-/Settings-Anbindung verselbstständigen; ToyLisp-Tabadapter bleibt in der Anwendung. | Geplant. |
+| **2.5** | Widget-Komponente mit allgemeiner Ressourcen-/Settings-Anbindung verselbstständigen; ToyLisp-Tabadapter bleibt in der Anwendung. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](widgets.md). |
 | **2.6** | Allgemeine und ToyLisp-spezifische Betriebsart gemeinsam abnehmen. | Geplant. |
 
 Stufe 3 ist die spätere eigenständige Beispielanwendung; Stufe 4 die Festigung
@@ -528,5 +537,34 @@ Besitz, Abbruch und Wiederherstellung. Beide Anwendungs-Builds und alle 28 Root-
 Suiten bestehen. Der unabhängige Widgets-Baustein besteht statisch und Shared je
 6/6 Suiten einschließlich installierter Factory-Ableitung; Core-only bleibt 3/3,
 Core+Render Shared 5/5 ohne Widgets. Die vollständige Meta-Widget-Komponente wird
-hier noch nicht installiert. **Nächster Schritt ist 2.5:** Widget-Komponente mit
-allgemeiner Ressourcen-/Settings-Anbindung verselbstständigen.
+hier noch nicht installiert. **Zum Abschluss von 2.4 war der nächste Schritt 2.5:**
+Widget-Komponente mit allgemeiner Ressourcen-/Settings-Anbindung verselbstständigen.
+
+
+## 16. Abschluss von 2.5
+
+MultiDocument::Widgets enthält jetzt den vollständigen MultiDocumentEditor,
+OverallView/ImageView, Dateiaktionen, Navigation und lokale Wiederherstellung im
+Namespace multidocument. MultiDocumentEditorOptions bündelt die Host-Vorgaben;
+ohne Speicher gibt es keine lokalen Settings-Zugriffe. LocalStateStorage und
+SettingsStateStorage entkoppeln Metadaten von ToyLisps Settings-Zuordnung.
+Datei-Undo-/Redo-Icons haben einen eigenen Bibliotheks-RCC. Schriftvorgaben kommen
+aus Qt oder dem ausdrücklich gewählten Host-/Renderprofil.
+
+Die allgemeine Komposition, Paketressourcen und ImageDecoder gehören jetzt zur
+installierbaren QtGui-Komponente Render. HtmlRenderer und ImageDecoder sind
+öffentlich, Composer/CandidateDocument und interne Zustandsformate bleiben privat.
+Widgets benötigt daher Sessions und Render; die unteren Komponenten bleiben
+unabhängig. ToyLisp verwendet seine eigene Options-Funktion mit bisherigem Editor,
+Sanskrit-Profil, Schrift und Settings-Zuordnung. Kein Bibliotheksteil bindet
+ToyLisp-Services ein, bestehende ZIPs und lokale Profile bleiben lesbar.
+
+Der [Widget-Vertrag](widgets.md) beschreibt Optionen, Besitz und Einbettung.
+Beide Anwendungs-Builds sind erfolgreich. Alle 29 Root-CTest-Suiten bestehen;
+eigenständige vollständige Widgets-Builds statisch und Shared je 9/9 einschließlich
+installierter Fremdprogramme, aller 30 öffentlichen Header und verschobener
+Prefixe. Die neue Widgets-Suite hat 8 Qt-Prüfungen; die Render-Vertragssuite 13.
+Core+Render besteht statisch und Shared je 5/5 ohne Archive/Sessions/Widgets/QuaZip;
+Core-only weiterhin 3/3 ohne QtGui/QuaZip. Die 1.4-Matrix wurde nicht vollständig
+wiederholt. **Nächster Schritt ist 2.6:** gemeinsame Abschlussabnahme beider
+Betriebsarten. Qt 6 und Windows/macOS bleiben unbestätigt.

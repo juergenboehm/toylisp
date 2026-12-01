@@ -1,5 +1,10 @@
 # MultiDocument: Lokalen Darstellungsstand wiederherstellen
 
+Seit [2.5](widgets.md) liegt die Implementierung in der Widgets-Bibliothek.
+LocalStateStorage/SettingsStateStorage werden ausdrücklich vom Host gewählt;
+ToyLisp behält seine bisherige Zuordnung. Ohne Speicher findet keine lokale
+Persistenz statt. Format und Wiederherstellungsvertrag bleiben erhalten.
+
 Stand: 29. November 2026. M13 ist implementiert; M14 ergänzt die
 [Gesamtabnahme](acceptance.md). Diese Erweiterung ändert weder ZIP noch Manifestformat.
 
@@ -94,8 +99,9 @@ Quellrevision werden berücksichtigt. Sie verschiebt auch keinen Fokus zurück.
 
 ## Lokales Datenformat und Code
 
-`src/ui/multidocument/displaystate.h/.cpp` definiert `DisplayStateStore` und die
-Metadaten. Die Speicherung liegt in `QSettings("ToyLisp", "ToyLisp")` unter
+`libs/multidocument/src/widgets/displaystate_p.h` und `displaystate.cpp` definieren
+DisplayStateStore und die Metadaten. ToyLisp wählt dafür
+`SettingsStateStorage("ToyLisp", "ToyLisp")`; der Schlüssel bleibt
 `multidocument/displayStateV1/<hash>`. Der Wert ist kompaktes JSON mit Version 1,
 Archivpfad, Dokument-ID, aktivem Seitenindex und Seiteneinträgen. Er enthält keine
 Quellbytes, Dateipayloads, HTML-Kandidaten, Historien oder ausführbare Zustände.

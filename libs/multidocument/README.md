@@ -1,9 +1,10 @@
-# MultiDocument Core, Archive, Sessions and Render
+# MultiDocument library and editor
 
 MultiDocument is a C++17 / Qt5 library for a collection of named text and binary
 objects, stored as an ordinary ZIP with a version-1 manifest. It provides value
 snapshots, atomic archive I/O and widget-independent editing sessions with separate
-text and file-action histories. The C++ namespace is `multidocument`.
+text and file-action histories. The optional editor provides source subeditors,
+composed text/HTML views, image viewing, file management and navigation. The C++ namespace is `multidocument`.
 
 The library builds independently of ToyLisp. Core/Archive/Sessions/Render need no
 Widgets; only the opt-in Widgets component adds that Qt module. No component needs
@@ -15,15 +16,16 @@ one independent ZIP-reader test. Qt 6 support comes later.
 | `MultiDocument::Core` | Qt 5.15.13+ Core | Objects, manifest, paths, limits and complete value snapshots. |
 | `MultiDocument::Archive` | Core, QuaZip 1.4+ for Qt5 and zlib | Transactional loading, atomic saves and individual export. |
 | `MultiDocument::Sessions` | Archive, QtGui | Editable sources, retained content incarnations, file undo/redo and saved-state comparison. |
-| `MultiDocument::Render` (optional) | Core, QtGui | Renderer/result contract, context-aware source parser, opt-in source extensions and render profiles; no concrete language renderer yet. |
-| `MultiDocument::Widgets` (optional) | Sessions, Qt Widgets | Source editor factories/adapters for QPlainTextEdit and application subclasses; no complete meta-widget yet. |
+| `MultiDocument::Render` (optional) | Core, QtGui | Text/HTML composer, package resources, image decoding, renderer contracts and opt-in source extensions/profiles. |
+| `MultiDocument::Widgets` (optional) | Sessions, Render, Qt Widgets | Complete MultiDocumentEditor, views, file actions/navigation, editor factories and optional local display storage. |
 
-Concrete composition, widgets and the ToyLisp adapters remain in the application
-for now. Stages 2.1/2.2 supply the optional renderer contract and neutral parser; see
-the [API and ownership rules](../../docs/multidocument/renderer-contract.md),
-[source extension contract](../../docs/multidocument/source-extensions.md) and
-[neutral/application profiles](../../docs/multidocument/profiles.md) and
-[editor factory/adapter contract](../../docs/multidocument/editor-factories.md).
+The complete widget and concrete renderer are reusable since stage 2.5. ToyLisp's
+tab adapter, evaluator/macro editor and Sanskrit profile stay in the application.
+See the [widget/options/storage contract](../../docs/multidocument/widgets.md),
+[renderer contract](../../docs/multidocument/renderer-contract.md),
+[source extensions](../../docs/multidocument/source-extensions.md),
+[profiles](../../docs/multidocument/profiles.md) and
+[editor factories](../../docs/multidocument/editor-factories.md).
 Build-tree and installed targets are available, including component-aware
 `find_package(MultiDocument)` support from extraction step 1.3. The current development
 version is 0.1.0. The archive format remains version 1, including its historical
@@ -65,7 +67,8 @@ embedded. Set it to OFF explicitly to omit tests and the Qt Test requirement.
 ToyLisp sets it from its own `BUILD_TESTING` option. Test switches and C++17/MOC
 requirements are applied without changing the embedding project's compiler defaults.
 
-`MULTIDOCUMENT_BUILD_RENDER` defaults to OFF. Enable it for the abstract
+`MULTIDOCUMENT_BUILD_RENDER` defaults to OFF. Enable it for the concrete
+`multidocument::render::HtmlRenderer`, public in-memory `ImageDecoder`, abstract
 `multidocument::render::Renderer` contract, owning `RenderResult` and
 `SourceParser` with `SourceExtension`/`SourceExtensionReader`/`SourceExtensionContent`.
 It is independent of Archive/Sessions and QuaZip. For Core plus Render only:
@@ -83,13 +86,18 @@ contexts and opt-in extensions, without ToyLisp block syntax or editor helpers.
 ToyLisp enables Render and supplies its own source extension through its renderer
 adapter. Since 2.3, the Sanskrit rules belong to an explicit application profile.
 `RenderProfile` and `ParagraphClassifier` are general library contracts; concrete
-HtmlRenderer/Composer implementations still build in the application for now.
+HtmlRenderer is public; Composer and package implementation headers remain private.
 
-`MULTIDOCUMENT_BUILD_WIDGETS` defaults to OFF. Enable it for SourceEditorFactory,
-SourceEditorAdapter and PlainTextEditorFactory. It requires Sessions and Qt Widgets,
-but not Render, Network or ToyLisp. The complete MultiDocumentEditor and views are
-still built in the application until step 2.5. Consumers request
+`MULTIDOCUMENT_BUILD_WIDGETS` defaults to OFF. It requires Sessions, Render and
+Qt Widgets, with no Network or ToyLisp dependency. Consumers request
 `find_package(MultiDocument 0.1 CONFIG REQUIRED COMPONENTS Widgets)`.
+`MultiDocumentEditor` defaults to PlainTextEditorFactory, HtmlRenderer and a neutral
+initial document. `MultiDocumentEditorOptions` selects alternative factories,
+renderers, initial data, archive I/O, an optional view font and local storage.
+Without `localStateStorage`, no display settings are read or written. An explicit
+`SettingsStateStorage(organization, application)` or `(fileName, format)` enables
+persistence; hosts decide when to call `saveDisplayState()` on accepted close.
+Successful archive saves capture metadata automatically when storage is enabled.
 
 The factory binds the content incarnation's existing QTextDocument directly,
 without loading/copying/reinitializing text. The adapter owns the editor widget,
@@ -99,7 +107,7 @@ and custom-factory examples are exercised by the independent tests and installed
 consumer. Enable Widgets with the normal Archive/Sessions defaults:
 
 ```bash
-cmake -S . -B build-widgets -DCMAKE_PREFIX_PATH="/path/to/qt;/path/to/quazip" -DMULTIDOCUMENT_BUILD_WIDGETS=ON
+cmake -S . -B build-widgets -DCMAKE_PREFIX_PATH="/path/to/qt;/path/to/quazip" -DMULTIDOCUMENT_BUILD_RENDER=ON -DMULTIDOCUMENT_BUILD_WIDGETS=ON
 cmake --build build-widgets
 ctest --test-dir build-widgets --output-on-failure
 ```
@@ -115,7 +123,7 @@ target_link_libraries(myapp PRIVATE MultiDocument::Sessions)
 Include public headers through `multidocument/`, for example
 `#include <multidocument/multidocumentsession.h>`. The public include directory
 contains nine kernel source headers plus generated version/export headers, thirteen
-in total; optional Render adds seven more and Widgets three, making twenty-three
+in total; optional Render adds nine more and Widgets eight, making thirty
 with all five components.
 Implementation headers and QuaZip include directories are
 private. An embedding project can provide a compatible pre-existing
@@ -166,8 +174,8 @@ cmake --build /path/to/myapp-build
 ```
 
 Without `COMPONENTS`, lookup imports only Core. Archive imports Core; Sessions
-imports both. Widgets imports Sessions/Archive and Qt Widgets; Render remains
-independent. Core lookup never searches QtGui or QuaZip, even from a full
+imports both. Widgets imports Sessions/Archive, Render and Qt Widgets. Render can also be used
+independently without Archive/Sessions. Core lookup never searches QtGui or QuaZip, even from a full
 installation. Static Archive finds QuaZip/zlib for the final link without exposing
 their headers. Shared Archive needs no QuaZip development package at consumption
 time; its runtime dependencies must still be available. Missing required or unknown
@@ -229,11 +237,13 @@ defaults and shared policy lifetime.
 
 With Widgets enabled, `multidocument_editor_factory_tests` covers direct document
 binding, existing undo, literal HTML/CSS sources, invalid bindings, cancellation,
-reactivation and widget ownership. Core/Archive/Sessions/Widgets without Render
-passes six CTest suites statically and shared on Linux, including an independently
-compiled external factory after installation and prefix relocation. Disabled
-Widgets/Render components are not imported, and invalid Widgets-without-Sessions
-options and missing Qt Widgets are checked.
+reactivation and widget ownership. `multidocument_widget_tests` covers a complete
+neutral editor, resources/icons, views and navigation, last-good output, injected
+local storage and nonfatal storage failure. Static and shared full-component
+builds each pass nine CTest suites, including installed editor consumers and
+external factory subclasses. Missing dependencies and invalid Widgets-without-
+Sessions/Render options are checked. Core+Render remains independently tested
+without Archive/Sessions/Widgets/QuaZip.
 
 ## Final acceptance matrix
 

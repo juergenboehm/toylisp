@@ -251,7 +251,8 @@ void MultiDocumentEditorTests::init()
 void MultiDocumentEditorTests::attachmentPreservesDocument()
 {
     EvaluatorRegistry registry;
-    auto widget = std::make_unique<MultiDocumentEditor>(registry);
+    auto widget = std::make_unique<MultiDocumentEditor>(
+        nullptr, toylisp::multiDocumentEditorOptions(registry));
     auto source = widget->documentSession().objectSession(
         widget->documentSession().manifest().mainObjectId);
     QString error;
@@ -653,7 +654,7 @@ void MultiDocumentEditorTests::evaluationLifecycle()
     auto *provider = delayed.get();
     registry.addEvaluator("delayed", std::move(delayed));
     MainWindow window;
-    auto *md = new MultiDocumentEditor(registry);
+    auto *md = new MultiDocumentEditor(nullptr, toylisp::multiDocumentEditorOptions(registry));
     window.addDocumentTab(new MultiDocumentTab(*md, "Test"));
     const auto id = md->documentSession().manifest().mainObjectId;
     auto source = md->documentSession().objectSession(id);
@@ -1000,10 +1001,13 @@ void MultiDocumentEditorTests::plainDisplayRestore()
 {
     QTemporaryDir directory;
     const auto path = directory.filePath("plain.zip");
+    multidocument::MultiDocumentEditorOptions options;
+    options.localStateStorage = std::make_shared<multidocument::SettingsStateStorage>(
+        directory.filePath("display.ini"), QSettings::IniFormat);
     QString error;
     QString id;
     {
-        MultiDocumentEditor editor;
+        MultiDocumentEditor editor(nullptr, options);
         editor.resize(720, 480);
         editor.show();
         id = editor.documentSession().manifest().mainObjectId;
@@ -1018,7 +1022,7 @@ void MultiDocumentEditorTests::plainDisplayRestore()
         source->setTextCursor(cursor);
         QVERIFY(editor.save(path, error));
     }
-    MultiDocumentEditor restored;
+    MultiDocumentEditor restored(nullptr, options);
     restored.resize(720, 480);
     QVERIFY(restored.load(path, error));
     restored.show();

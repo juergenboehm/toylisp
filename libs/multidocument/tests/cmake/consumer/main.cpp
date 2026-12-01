@@ -14,7 +14,21 @@
 #include <QApplication>
 #endif
 
-#if __has_include("ui/editor.h") || __has_include("atomicoutput_p.h")
+#if defined(CHECK_Render) || defined(CHECK_Widgets)
+#include <multidocument/htmlrenderer.h>
+#endif
+#if defined(CHECK_Widgets)
+#include <multidocument/multidocumenteditor.h>
+#include <multidocument/overallview.h>
+#include <QAction>
+#include <QTextBrowser>
+#endif
+
+#if __has_include( \
+    "ui/editor.h") \
+    || __has_include( \
+        "atomicoutput_p.h") \
+        || __has_include("widgets/multidocumenteditor_p.h") || __has_include("render/composer_p.h")
 #error The consumer can see application or private headers.
 #endif
 
@@ -205,6 +219,45 @@ int main(int argc, char **argv)
     editor->setTextPointSize(19.5);
     if (editor->editor()->font().pointSizeF() != 19.5)
         return 14;
+#endif
+#if defined(CHECK_Render) || defined(CHECK_Widgets)
+    multidocument::render::HtmlRenderer htmlRenderer;
+    std::unique_ptr<multidocument::render::RenderResult> htmlResult;
+    multidocument::render::Diagnostic htmlError;
+    if (!htmlRenderer.render({created, {}}, htmlResult, htmlError)
+        || !htmlResult->document()->toPlainText().contains("template consumer")) {
+        qCritical() << "Concrete renderer failed:" << htmlError.toString();
+        return 15;
+    }
+#endif
+#if defined(CHECK_Widgets)
+    multidocument::MultiDocumentEditorOptions options;
+    options.initialDocument = created;
+    options.localStateStorage = std::make_shared<multidocument::SettingsStateStorage>(
+        directory.filePath("consumer.ini"), QSettings::IniFormat);
+    const auto workbook = directory.filePath("widget.zip");
+    {
+        multidocument::MultiDocumentEditor widget(nullptr, options);
+        if (!widget.openObject(created.mainObjectId(), error) || !widget.activeEditor()
+            || widget.activeEditor()->toPlainText() != "template consumer")
+            return 16;
+        widget.activeEditor()->moveCursor(QTextCursor::End);
+        widget.activeEditor()->insertPlainText(" edited");
+        widget.activeEditorAdapter()->setTextPointSize(19.25);
+        if (!widget.save(workbook, error))
+            return 17;
+        widget.showOverallView();
+        auto *view = widget.findChild<multidocument::OverallView *>("multiDocumentOverallView");
+        auto *undo = widget.findChild<QAction *>("multiDocumentUndoFileAction");
+        if (!view || !view->prepare() || !view->browser()->toPlainText().contains("edited") || !undo
+            || undo->icon().pixmap(16, 16).isNull())
+            return 18;
+    }
+    multidocument::MultiDocumentEditor reopened(nullptr, options);
+    if (!reopened.load(workbook, error) || reopened.documentSession().isModified()
+        || !reopened.openObject(reopened.documentSession().manifest().mainObjectId, error)
+        || reopened.activeEditor()->toPlainText() != "template consumer edited")
+        return 19;
 #endif
     return 0;
 }

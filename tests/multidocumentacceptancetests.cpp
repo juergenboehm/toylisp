@@ -4,10 +4,10 @@
 #include "ui/documenttab.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
-#include "ui/multidocument/displaystate.h"
-#include "ui/multidocument/imageview.h"
+#include "widgets/displaystate_p.h"
+#include "multidocument/imageview.h"
 #include "ui/multidocument/multidocumenteditor.h"
-#include "ui/multidocument/overallview.h"
+#include "multidocument/overallview.h"
 #include <QAbstractButton>
 #include <QAction>
 #include <QComboBox>
@@ -31,6 +31,7 @@
 #include <QTreeWidget>
 
 using namespace multidocument;
+using namespace multidocument::detail;
 
 QAction *MultiDocumentAcceptanceTests::action(QObject &owner, const char *name)
 {

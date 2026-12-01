@@ -8,18 +8,17 @@ Auswertungen. Beide binden dasselbe QTextDocument der Inhaltsfassung direkt an.
 ## Öffentliche Komponente
 
 `MULTIDOCUMENT_BUILD_WIDGETS=ON` aktiviert `MultiDocument::Widgets`. Die Option
-ist standardmäßig OFF; ToyLisp aktiviert sie. Widgets benötigt Sessions und
-Qt5::Widgets, damit mittelbar Archive/Core/QtGui. Ohne Sessions wird die Kombination
-vor der Abhängigkeitssuche zurückgewiesen. Render, Network, Sanskrit, Evaluatoren
-und Makrodienste gehören nicht zu diesem Baustein.
+ist standardmäßig OFF; ToyLisp aktiviert sie. Seit [2.5](widgets.md) enthält die
+Komponente das vollständige Meta-Widget samt Ansichten und benötigt Sessions,
+Render und Qt5::Widgets. Ohne Sessions oder Render wird sie vor der
+Abhängigkeitssuche zurückgewiesen. Network, Sanskrit, Evaluatoren und Makrodienste
+gehören nicht dazu. Die ursprüngliche 2.4-Abnahme unten dokumentiert noch den
+kleineren, damals von Render unabhängigen Factory-Baustein.
 
-Die Komponente enthält in dieser Etappe ausschließlich die Editor-Anbindung.
-Der vollständige MultiDocumentEditor und seine Ansichten bleiben bis 2.5 im
-Anwendungs-Build. Öffentliche Header sind `sourceeditoradapter.h`,
-`sourceeditorfactory.h` und der generierte `widgets_export.h`, jeweils unter
-`multidocument/`, im Namespace `multidocument`. Alle fünf Komponenten zusammen
-installieren 23 Header; Core/Archive/Sessions/Widgets ohne Render installieren 16.
-Core, Archive, Sessions und Render erhalten dadurch keine Widgets-Abhängigkeit.
+Die Factory-Header sind `sourceeditoradapter.h`, `sourceeditorfactory.h` und der
+generierte `widgets_export.h` unter `multidocument/`, im Namespace `multidocument`.
+Die vollständige Installation enthält seit 2.5 insgesamt 30 Header. Core, Archive,
+Sessions und Render erhalten dadurch keine Widgets-Abhängigkeit.
 
 ```cmake
 find_package(MultiDocument 0.1 CONFIG REQUIRED COMPONENTS Widgets)
@@ -29,7 +28,7 @@ target_link_libraries(myapp PRIVATE MultiDocument::Widgets)
 Für einen eigenständigen Build im Bibliotheksordner:
 
 ```bash
-cmake -S . -B build-widgets -DCMAKE_PREFIX_PATH="/path/to/qt;/path/to/quazip" -DMULTIDOCUMENT_BUILD_WIDGETS=ON
+cmake -S . -B build-widgets -DCMAKE_PREFIX_PATH="/path/to/qt;/path/to/quazip" -DMULTIDOCUMENT_BUILD_RENDER=ON -DMULTIDOCUMENT_BUILD_WIDGETS=ON
 cmake --build build-widgets
 ctest --test-dir build-widgets --output-on-failure
 ```
@@ -37,7 +36,7 @@ ctest --test-dir build-widgets --output-on-failure
 Statisch/Shared, Komponenteninstallation, verschobene Prefixe und einzelne
 öffentliche Header werden ebenso geprüft wie für die bisherigen Komponenten.
 Das Paket importiert Widgets nur auf Anfrage und findet dabei Sessions/Archive
-und Qt Widgets; Core-only sucht weiterhin weder QtGui noch QuaZip oder Widgets.
+sowie Render und Qt Widgets; Core-only sucht weiterhin weder QtGui noch QuaZip oder Widgets.
 Die Entwicklungsversion bleibt 0.1.0, die Mindestversion Qt 5.15.13.
 
 ## Factory-Vertrag
@@ -107,13 +106,13 @@ direkten Destruktorpfad absichern.
 
 ## Allgemeine und ToyLisp-Oberfläche
 
-Der noch anwendungsseitige MultiDocumentEditor hat einen neutralen Konstruktor
-mit optionalem Renderer, Editor-Factory und Anfangsdokument. Ohne diese Angaben
+Der seit 2.5 öffentliche multidocument::MultiDocumentEditor hat einen neutralen
+Konstruktor mit MultiDocumentEditorOptions für Renderer, Factory und Anfangsbestand. Ohne diese Angaben
 verwendet er HtmlRenderer, PlainTextEditorFactory und das neutrale MultiDocument.
 Dieser Einstieg benötigt weder EvaluatorRegistry noch ToyLisp-Services:
 
 ```cpp
-MultiDocumentEditor plain;
+multidocument::MultiDocumentEditor plain;
 ```
 
 `activeEditor()` und `textEditors()` liefern jetzt den gemeinsamen QPlainTextEdit-
@@ -123,9 +122,10 @@ neu erzeugten Adapter. Inhalt, Navigation, lokale Wiederherstellung und Datei-
 Abbruch verwenden die allgemeinen Schnittstellen. Die generischen Implementierungen
 von Meta-Widget, ObjectView, Navigation und Display-Persistenz kennen keinen Editor.
 
-Die bisherige Konstruktorform mit EvaluatorRegistry bleibt als ToyLisp-Einstieg
-bestehen und delegiert in `toylispeditorfactory.cpp` an die allgemeine Form.
-Sie wählt ToyLispEditorFactory, ToyLispRenderer und den Sanskrit-Anfangsbestand.
+Seit 2.5 stellt `toylisp::multiDocumentEditorOptions()` in
+`toylispeditorfactory.cpp` den ToyLisp-Einstieg bereit. Sie wählt
+ToyLispEditorFactory, ToyLispRenderer, Sanskrit-Anfangsbestand sowie lokale
+Speicherung und Ansichtsschrift. Die frühere Registry-Konstruktorform entfällt.
 ToyLispEditorFactory erzeugt exakt den bisherigen Editor auf dem angeforderten
 Dokument. ToyLispEditorAdapter delegiert Abbruch und Zoom an ihn. Die bestehenden
 Generation-/Bereichsprüfungen, Highlighter, Makros und Auswertungslogik des Editor
@@ -136,7 +136,8 @@ MultiDocumentTab bleibt ein ToyLisp-Adapter. Er erschließt konkrete Editor nur
 an den bestehenden DocumentTab-/MainWindow-Vertrag. Damit gelten globale Makro- und
 Evaluatorauswahl, Werkzeugleisten, Diagnosepfade und Aktivitätszählung weiter für
 sichtbare und verborgene ToyLisp-Editoren. Der allgemeine Einstieg benötigt diesen
-Anwendungsadapter nicht. Die endgültige Namespace-/Widget-Auslagerung folgt in 2.5.
+Anwendungsadapter nicht. Die vollständige Namespace-/Widget-Auslagerung ist
+seit [2.5](widgets.md) implementiert.
 
 ## Nachweis für 2.4
 
@@ -159,5 +160,5 @@ Unter Linux, Qt 5.15.13, CMake 3.28.3 und GCC 13.3 geprüft:
   Archive/Sessions/Widgets 5/5. Die frühere 1.4-Matrix bleibt ihr historischer Nachweis.
 
 Windows/macOS und Qt 6 bleiben unbestätigt. Eine neue manuelle Desktop-Abnahme
-gehört nicht zu diesem Nachweis. **Nächster Schritt ist 2.5:** die vollständige
+gehört nicht zu diesem Nachweis. **Zum Abschluss von 2.4 war der nächste Schritt 2.5:** die vollständige
 Widget-Komponente mit allgemeiner Ressourcen-/Settings-Anbindung verselbstständigen.

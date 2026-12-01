@@ -1,5 +1,6 @@
 #pragma once
 
+#include "multidocument/editoroptions.h"
 #include "multidocument/sourceeditorfactory.h"
 
 class Editor;
@@ -36,3 +37,12 @@ protected:
 private:
     EvaluatorRegistry &registry;
 };
+
+namespace toylisp {
+
+multidocument::MultiDocumentEditorOptions multiDocumentEditorOptions(
+    EvaluatorRegistry &registry,
+    const multidocument::ArchiveStore &store = multidocument::ArchiveStore(),
+    std::shared_ptr<const multidocument::render::Renderer> renderer = {});
+
+} // namespace toylisp

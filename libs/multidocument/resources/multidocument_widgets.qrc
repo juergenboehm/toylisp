@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/multidocument/icons">
+        <file>file-undo.svg</file>
+        <file>file-redo.svg</file>
+    </qresource>
+</RCC>

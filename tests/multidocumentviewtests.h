@@ -9,8 +9,10 @@
 
 class Editor;
 class MainWindow;
-class MultiDocumentEditor;
-class OverallView;
+#include "multidocument/multidocumenteditor.h"
+using multidocument::MultiDocumentEditor;
+#include "multidocument/overallview.h"
+using multidocument::OverallView;
 class QTextBrowser;
 
 class ViewDelayedEvaluator : public Evaluator

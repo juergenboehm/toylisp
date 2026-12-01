@@ -3,15 +3,15 @@
 Stand: 1. Dezember 2026. **Etappe 2.1 ist implementiert.** Die wiederverwendbare
 QtGui-Komponente `MultiDocument::Render` enthält den Renderer-Vertrag und
 allgemeine Ergebnis-/Diagnosetypen. Die bestehenden Gesamt- und Inhaltsviews
-verwenden ihn bereits. Die Text-/HTML-Komposition bleibt zunächst im
-ToyLisp-Adapter. Seit [2.2](source-extensions.md) gehören der neutrale Parser und
+verwenden ihn bereits. Seit [2.5](widgets.md) ist auch der allgemeine
+Text-/HTML-Renderer Teil der Bibliothek. Seit [2.2](source-extensions.md) gehören der neutrale Parser und
 Quellerweiterungen ebenfalls zu Render. Seit [2.3](profiles.md) sind RenderProfile
 und ParagraphClassifier ergänzt; Sanskrit-Regeln und Initialisierung sind getrennt.
 
 ## Komponente und Typen
 
-`MULTIDOCUMENT_BUILD_RENDER=ON` aktiviert den Vertrag. Der Default ist in dieser
-Etappe OFF, da noch kein allgemeiner konkreter Renderer mitgeliefert wird.
+`MULTIDOCUMENT_BUILD_RENDER=ON` aktiviert die Komponente, einschließlich
+HtmlRenderer und ImageDecoder seit 2.5. Der Default bleibt OFF.
 ToyLisp aktiviert die Komponente ausdrücklich. Render benötigt nur Core und
 QtGui: kein Archive, Sessions, Widgets, Network, Sanskrit oder Editor-Blockhelfer.
 Core bleibt QtCore-only. Die bestehenden Komponentenoptionen behalten ihre
@@ -28,7 +28,7 @@ target_link_libraries(myapp PRIVATE MultiDocument::Render)
 Die öffentlichen Header sind `multidocument/renderer.h`,
 `multidocument/renderdata.h` und der generierte `multidocument/render_export.h`;
 seit 2.2 zusätzlich `source.h`, `sourceparser.h` und `sourceextension.h`,
-seit 2.3 `renderprofile.h`.
+seit 2.3 `renderprofile.h`, seit 2.5 `htmlrenderer.h` und `imagedecoder.h`.
 Alle Typen liegen im C++-Namespace `multidocument::render`.
 
 | Typ | Vertrag |
@@ -43,8 +43,9 @@ Die Quell-/Referenztypen sind aus der bisherigen Render-Implementierung
 übernommen. Ihr Layout und die Diagnoseformatierung bleiben erhalten.
 Gespeicherte Auswertungen und Sanskrit-Daten sind keine Typen dieser öffentlichen
 Schnittstelle. 2.2 ergänzt allgemeine Parserknoten und Erweiterungstypen. Eine
-vollständige Installation mit den vier Komponenten enthält seit 2.3 zwanzig
-öffentliche Header (2.1: 16, 2.2: 19); ohne Render bleiben es 13.
+Installation mit Core/Archive/Sessions/Render enthält seit 2.5 insgesamt 22
+öffentliche Header (2.1: 16, 2.2: 19, 2.3: 20); ohne Render bleiben es 13.
+Widgets ergänzt acht weitere Header.
 
 ## Aufruf und Fehler
 
@@ -104,7 +105,7 @@ bezeichnet den gewählten Einstieg im Paketnamensraum.
 
 ## ToyLisp-Adapter und Views
 
-`HtmlRenderer` liegt vorerst in `src/multidocument/render/` und implementiert den
+`HtmlRenderer` liegt seit 2.5 in `libs/multidocument/src/render/` und implementiert den
 Vertrag durch Delegation an die Snapshot-Überladung von Composer. Ein privates
 HtmlRenderResult hält den RenderCandidate mit dessen Ressourcenkatalog. Seit 2.3
 verwendet er ein explizites neutrales RenderProfile; ToyLispRenderer ist eine
@@ -121,8 +122,9 @@ flowchart LR
     E --> W["OverallView / QTextBrowser"]
 ```
 
-MultiDocumentEditor nimmt optional einen `shared_ptr<const Renderer>` als
-letzten Konstruktorparameter an. Ohne Angabe erzeugt er einen ToyLispRenderer.
+MultiDocumentEditor nimmt seit 2.5 den Renderer über MultiDocumentEditorOptions
+an. Ohne Angabe erzeugt die Bibliothek einen neutralen HtmlRenderer; ToyLisps
+Host-Optionen wählen den ToyLispRenderer.
 Er teilt denselben Renderer mit seiner Gesamtansicht und allen später erzeugten
 Inhaltsviews. Die Views halten ihn ebenfalls über shared_ptr; Rückverweise auf
 Widgets oder Sitzung sind im Vertrag nicht vorgesehen.
@@ -131,7 +133,7 @@ OverallView kennt keinen Composer oder RenderCandidate mehr. Sichtbarkeits-
 Debounce, Fehler/Reparatur, letzter guter Stand, Leseposition und Revisionstest
 bleiben dort. Überholte Ergebnisse und Fehler werden weiterhin nicht
 veröffentlicht. Historien, Makrojobs, Navigation und lokale Wiederherstellung
-bleiben Anwendungsaufgaben und werden nicht in den Renderer verschoben.
+bleiben Aufgaben der Widget-/Hostschicht und werden nicht in den Renderer verschoben.
 
 ## Nachweis für 2.1
 

@@ -1,5 +1,10 @@
 # MultiDocument: Sprachkern und Qt-Kandidat
 
+Seit [2.5](widgets.md) gehört die allgemeine Implementierung zu
+MultiDocument::Render in libs/multidocument/src/render/. Der unten dokumentierte
+Sprachvertrag bleibt erhalten; ToyLisp-Ausgaben werden über das Anwendungsprofil
+eingeschaltet.
+
 Stand: 29. November 2026. Sprachkern, Paketauflösung und M09-Auswertungsdarstellung
 sind implementiert. M10 ergänzt die [Gesamtansicht in der Oberfläche](views.md).
 Seit 2.1 delegiert ToyLispRenderer diesen Bestand über den
@@ -74,8 +79,8 @@ scheinbaren eigenen Elementen durchsucht.
 
 ## Schnittstellen und Quellenbezug
 
-Die separate Bibliothek toylisp_multidocument_render unter
-src/multidocument/render/ hängt von QtGui und dem QtCore-Modell ab, nicht von
+Die separate Bibliothek MultiDocument::Render unter
+libs/multidocument/src/render/ hängt von QtGui und dem QtCore-Modell ab, nicht von
 Widgets, Archiv-I/O, Editor-Widgets, Evaluatoren oder Makrodiensten. Der neutrale
 Parser stammt seit 2.2 aus MultiDocument::Render. Nur die Anwendungserweiterung
 toylisp_multidocument_syntax verwendet die gemeinsame widgetfreie

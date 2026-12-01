@@ -2,8 +2,6 @@
     <qresource prefix="/icons">
         <file>new.svg</file>
         <file>new-multidocument.svg</file>
-        <file>file-undo.svg</file>
-        <file>file-redo.svg</file>
         <file>open.svg</file>
         <file>save.svg</file>
         <file>line-wrap.svg</file>

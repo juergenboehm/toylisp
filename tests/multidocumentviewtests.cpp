@@ -6,7 +6,7 @@
 #include "ui/mainwindow.h"
 #include "ui/multidocument/multidocumenteditor.h"
 #include "ui/multidocument/multidocumenttab.h"
-#include "ui/multidocument/overallview.h"
+#include "multidocument/overallview.h"
 #include <QAction>
 #include <QBuffer>
 #include <QDataStream>
@@ -138,7 +138,7 @@ void MultiDocumentViewTests::injectedRenderer()
     std::weak_ptr<FixtureRenderer> lifetime = renderer;
     QPointer<QTextDocument> finalDocument;
     {
-        MultiDocumentEditor md(registry, nullptr, ArchiveStore(), renderer);
+        MultiDocumentEditor md(nullptr, toylisp::multiDocumentEditorOptions(registry, ArchiveStore(), renderer));
         md.show();
         const auto main = md.documentSession().manifest().mainObjectId;
         auto *document = source(md, main);
@@ -502,7 +502,7 @@ void MultiDocumentViewTests::lateEditorResult()
     auto *provider = evaluator.get();
     registry.addEvaluator(name, std::move(evaluator));
     MainWindow window;
-    auto *md = new MultiDocumentEditor(registry);
+    auto *md = new MultiDocumentEditor(nullptr, toylisp::multiDocumentEditorOptions(registry));
     window.addDocumentTab(new MultiDocumentTab(*md, "Delayed result"));
     window.show();
     QString error;

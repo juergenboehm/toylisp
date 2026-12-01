@@ -6,7 +6,7 @@
 #include "processes/jsonprocess.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
-#include "multidocument/render/composer.h"
+#include "render/composer_p.h"
 #include "multidocument/sanskrit/profile.h"
 #include <functional>
 #include <QAction>

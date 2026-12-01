@@ -7,7 +7,8 @@
 #include <QtTest>
 
 class MainWindow;
-class MultiDocumentEditor;
+#include "multidocument/multidocumenteditor.h"
+using multidocument::MultiDocumentEditor;
 class QTabWidget;
 
 class ShellAtomicOutput : public multidocument::AtomicOutput

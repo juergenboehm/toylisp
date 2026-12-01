@@ -1,7 +1,7 @@
 #pragma once
 
 #include "multidocument/render/evaluationoutputrenderer.h"
-#include "multidocument/render/htmlrenderer.h"
+#include "multidocument/htmlrenderer.h"
 #include <QTest>
 
 class ProfileTestClassifier final : public multidocument::render::ParagraphClassifier

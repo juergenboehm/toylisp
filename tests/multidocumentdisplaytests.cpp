@@ -4,11 +4,11 @@
 #include "ui/documenttab.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
-#include "ui/multidocument/displaystate.h"
-#include "ui/multidocument/imageview.h"
+#include "widgets/displaystate_p.h"
+#include "multidocument/imageview.h"
 #include "ui/multidocument/multidocumenteditor.h"
 #include "ui/multidocument/multidocumenttab.h"
-#include "ui/multidocument/overallview.h"
+#include "multidocument/overallview.h"
 #include <QAbstractButton>
 #include <QAction>
 #include <QBuffer>
@@ -31,6 +31,7 @@
 #include <QUuid>
 
 using namespace multidocument;
+using namespace multidocument::detail;
 
 Evaluation DisplayCountingEvaluator::evaluate(const QString &)
 {
@@ -751,7 +752,7 @@ void MultiDocumentDisplayTests::restorationDoesNotRunJobs()
     QTemporaryDir directory;
     MainWindow window;
     window.show();
-    auto *md = new MultiDocumentEditor(registry);
+    auto *md = new MultiDocumentEditor(nullptr, toylisp::multiDocumentEditorOptions(registry));
     window.addDocumentTab(new MultiDocumentTab(*md, "Restore jobs fixture"));
     const auto main = md->documentSession().manifest().mainObjectId;
     setText(
@@ -765,7 +766,7 @@ void MultiDocumentDisplayTests::restorationDoesNotRunJobs()
     QVERIFY(md->save(path, error));
     md->showOverallView();
     window.findChild<QAction *>("closeAction")->trigger();
-    auto *restored = new MultiDocumentEditor(registry);
+    auto *restored = new MultiDocumentEditor(nullptr, toylisp::multiDocumentEditorOptions(registry));
     int externalCalls = 0;
     restored->setExternalUrlOpener([&externalCalls](const QUrl &) {
         ++externalCalls;

@@ -2,7 +2,8 @@
 
 #include "ui/documenttab.h"
 
-class MultiDocumentEditor;
+#include "multidocument/multidocumenteditor.h"
+using multidocument::MultiDocumentEditor;
 
 class MultiDocumentTab : public DocumentTab
 {

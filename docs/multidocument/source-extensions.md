@@ -24,8 +24,8 @@ Ohne Erweiterungen bleiben `>>`, `==`, `##` und unmarkierte Berichte normaler
 Quelltext. Erweiterungen verändern weder die allgemeine Sprache noch das
 Archivformat.
 
-Die konkrete Komposition, Paketauflösung und Widgets bleiben vorerst im
-Anwendungs-Build. `MultiDocument::Render` benötigt weiterhin ausschließlich Core
+Seit [2.5](widgets.md) gehören konkrete Komposition und Paketauflösung ebenfalls
+zu Render, das vollständige Meta-Widget zur optionalen Widgets-Komponente. `MultiDocument::Render` benötigt weiterhin ausschließlich Core
 und QtGui, weder Archive/Sessions/QuaZip noch Editor, Sanskrit, Widgets oder
 Network. `MULTIDOCUMENT_BUILD_RENDER` bleibt standardmäßig OFF; ToyLisp aktiviert
 es. Zum Abschluss von 2.2 umfasste die Installation mit allen Komponenten
@@ -144,7 +144,7 @@ Sanskrit-Profil. Main- und Include-Quellen verwenden dieselbe Konfiguration.
 Die folgenden Nachweise halten den Abschlussstand von 2.2 fest. Die anschließende
 Profiltrennung und deren eigene Prüfungen sind in [profiles.md](profiles.md)
 dokumentiert. Auch die [Editor-Factory/-Adapter 2.4](editor-factories.md) sind
-umgesetzt; die vollständige Widget-Auslagerung folgt in 2.5.
+umgesetzt; die vollständige [Widget-Auslagerung 2.5](widgets.md) ist abgeschlossen.
 
 ## Nachweis für 2.2
 

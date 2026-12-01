@@ -1,6 +1,6 @@
 #pragma once
 
-#include "htmlrenderer.h"
+#include "multidocument/htmlrenderer.h"
 
 namespace multidocument::render {
 

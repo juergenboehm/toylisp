@@ -1,6 +1,8 @@
 #pragma once
 
 #include "sourceextension.h"
+#include <optional>
+#include <QFont>
 #include <QStringList>
 
 namespace multidocument::render {
@@ -20,6 +22,7 @@ struct MULTIDOCUMENT_RENDER_EXPORT RenderProfile
     SourceExtensions sourceExtensions;
     std::shared_ptr<const ParagraphClassifier> paragraphClassifier;
     QString baseStyleSheet;
+    std::optional<QFont> defaultFont;
 };
 
 } // namespace multidocument::render

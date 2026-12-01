@@ -43,10 +43,11 @@ if(@MULTIDOCUMENT_BUILD_SESSIONS@)
 endif()
 if(@MULTIDOCUMENT_BUILD_RENDER@)
     list(APPEND expected_headers render_export.h renderdata.h renderer.h
-            source.h sourceextension.h sourceparser.h renderprofile.h)
+            source.h sourceextension.h sourceparser.h renderprofile.h htmlrenderer.h imagedecoder.h)
 endif()
 if(@MULTIDOCUMENT_BUILD_WIDGETS@)
-    list(APPEND expected_headers widgets_export.h sourceeditoradapter.h sourceeditorfactory.h)
+    list(APPEND expected_headers widgets_export.h sourceeditoradapter.h sourceeditorfactory.h
+            multidocumenteditor.h editoroptions.h localstatestorage.h overallview.h imageview.h)
 endif()
 file(GLOB installed_headers RELATIVE "${relocated_prefix}/@CMAKE_INSTALL_INCLUDEDIR@/multidocument"
         "${relocated_prefix}/@CMAKE_INSTALL_INCLUDEDIR@/multidocument/*")
@@ -154,6 +155,33 @@ foreach(component Archive Sessions Render Widgets Unknown)
     endforeach()
 endforeach()
 message(STATUS "Missing required/optional and unknown components handled correctly")
+
+if(@MULTIDOCUMENT_BUILD_WIDGETS@)
+    set(incomplete_prefix "${case_root}/widgets-without-render")
+    file(COPY "${relocated_prefix}/" DESTINATION "${incomplete_prefix}")
+    file(REMOVE "${incomplete_prefix}/${package_directory}/MultiDocumentRenderTargets.cmake")
+    foreach(optional OFF ON)
+        execute_process(COMMAND "@CMAKE_COMMAND@" -S "@CMAKE_CURRENT_SOURCE_DIR@/cmake/package-probe"
+                -B "${case_root}/widgets-without-render-${optional}"
+                -G "@CMAKE_GENERATOR@" ${generator_options}
+                "-DCMAKE_MAKE_PROGRAM=@CMAKE_MAKE_PROGRAM@"
+                "-DCMAKE_TOOLCHAIN_FILE=@CMAKE_TOOLCHAIN_FILE@"
+                "-DCMAKE_CXX_COMPILER=@CMAKE_CXX_COMPILER@"
+                "-DCMAKE_PREFIX_PATH=${incomplete_prefix};@CMAKE_PREFIX_PATH@"
+                "-DMultiDocument_DIR=${incomplete_prefix}/${package_directory}" "-DQt5_DIR=@Qt5_DIR@"
+                -DCHECK_COMPONENT=Widgets "-DCHECK_OPTIONAL=${optional}"
+                -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Gui=ON -DCMAKE_DISABLE_FIND_PACKAGE_QuaZip-Qt5=ON
+                RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+        if(optional)
+            check_result("Optional Widgets without installed Render")
+        elseif(result STREQUAL "0"
+                OR NOT "${output}\n${errors}" MATCHES "component 'Widgets' is unavailable")
+            message(FATAL_ERROR "Widgets without installed Render was not rejected clearly:\n${output}\n${errors}")
+        endif()
+    endforeach()
+    message(STATUS "Widgets requires installed Render; optional lookup retains Core")
+endif()
+
 
 math(EXPR next_patch "@PROJECT_VERSION_PATCH@ + 1")
 math(EXPR next_minor "@PROJECT_VERSION_MINOR@ + 1")

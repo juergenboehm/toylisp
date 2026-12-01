@@ -1,7 +1,7 @@
 #pragma once
 
 #include "multidocument/multidocumentsession.h"
-#include "multidocument/render/composer.h"
+#include "render/composer_p.h"
 #include <QColor>
 #include <QTest>
 #include <QTextImageFormat>

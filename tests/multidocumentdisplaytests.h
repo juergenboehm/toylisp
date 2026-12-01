@@ -8,7 +8,8 @@
 #include <QtTest>
 
 class MainWindow;
-class MultiDocumentEditor;
+#include "multidocument/multidocumenteditor.h"
+using multidocument::MultiDocumentEditor;
 class Editor;
 
 struct DisplayFixture

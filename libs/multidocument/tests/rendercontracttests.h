@@ -9,6 +9,12 @@ class RenderContractTests : public QObject
 private slots:
     void successAndOwnership();
 
+    void htmlPipelineAndLifetime();
+
+    void htmlErrorsPreserveResult();
+
+    void publicImageDecoder();
+
     void explicitProfile();
 
     void failuresPreserveOutput_data();

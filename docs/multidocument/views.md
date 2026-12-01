@@ -1,5 +1,9 @@
 # MultiDocument: Gesamtansicht und Aktualisierung
 
+Seit [2.5](widgets.md) liegt OverallView im Namespace multidocument in der
+Widgets-Bibliothek unter libs/multidocument/src/widgets/. Der folgende
+Veröffentlichungs-/Aktualisierungsvertrag bleibt erhalten.
+
 Stand: 1. Dezember 2026. M10 ist implementiert; 2.1 bindet die Views über den
 [allgemeinen Renderer-Vertrag](renderer-contract.md) an.
 
@@ -43,7 +47,7 @@ QTextBrowser-Zoom; Anzeigeänderungen erzeugen keinen Kompositionsauftrag.
 
 ## Zustand und Veröffentlichungsvertrag
 
-`OverallView` unter `src/ui/multidocument/` besitzt einen wiederverwendeten
+`OverallView` unter `libs/multidocument/src/widgets/` besitzt einen wiederverwendeten
 QTextBrowser und das letzte erfolgreiche RenderResult. Der Standardadapter hält
 darin den bisherigen RenderCandidate samt Ressourcen. Es gehört zum
 lokalen QStackedWidget, nicht zu den Quelldokumenten oder der Dateihistorie.

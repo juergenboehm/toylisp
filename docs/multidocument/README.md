@@ -24,6 +24,7 @@ nicht verifiziert.
 - [Implementierte Quellerweiterungen und ToyLisp-Syntaxtrennung 2.2](source-extensions.md)
 - [Neutrale Vorlagen und Sanskrit-Anwendungsprofil 2.3](profiles.md)
 - [Editor-Factory/-Adapter und Plaintext-/ToyLisp-Betrieb 2.4](editor-factories.md)
+- [Eigenständiges Widget, Ansichten und lokale Speicherung 2.5](widgets.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
 
@@ -43,7 +44,9 @@ bestehenden Gesamt-/Inhaltsviews angebunden. Seit [2.2](source-extensions.md) si
 der neutrale Parser und die ToyLisp-Quellerweiterung getrennt. Seit
 [2.3](profiles.md) sind Sanskrit-Darstellung, Absatzklassifikation und Startvorgaben
 ein eigenes Anwendungsprofil. Seit [2.4](editor-factories.md) erzeugen allgemeine
-Factories/Adapter die Subeditoren. Die vollständige Widget-Auslagerung folgt in 2.5.
+Factories/Adapter die Subeditoren. Seit [2.5](widgets.md) gehören der vollständige
+MultiDocumentEditor, seine Ansichten und der konkrete HtmlRenderer zur Bibliothek;
+ToyLisp-Services und das Sanskrit-Profil bleiben in der Anwendung.
 Die abgeschlossenen Produktetappen M01–M14 bleiben davon unberührt.
 
 Technische Grundlage der Erweiterung ist **Qt 5.15.13**. Dieser Kit

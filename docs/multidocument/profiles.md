@@ -16,6 +16,7 @@ hineingeschrieben.
 | `RenderProfile::sourceExtensions` | Geordnete Erweiterungen nach dem [2.2-Vertrag](source-extensions.md). |
 | `RenderProfile::paragraphClassifier` | Optionaler besitzender Zeiger auf einen unveränderlichen `ParagraphClassifier`. |
 | `RenderProfile::baseStyleSheet` | CSS-Vorgaben vor den eingebetteten und ausgewählten Benutzerstilen. |
+| `RenderProfile::defaultFont` (seit 2.5) | Optionale Dokumentenschrift; ohne Vorgabe Qt-Default. |
 | `ParagraphClassifier::classes(visibleText)` | CSS-Klassen für einen automatisch erzeugten Absatz liefern. |
 
 Ein leeres Profil aktiviert weder Anwendungssyntax noch Schriftklassifikation
@@ -80,12 +81,12 @@ Der bisherige Konstruktor ohne Anfangsbestand verwendet das neutrale Dokument.
 
 ## Allgemeine Komposition und ToyLisp
 
-Die allgemeine Implementierung liegt vorerst noch unter
-`src/multidocument/render/` im Target `toylisp_multidocument_render`. Composer
-nimmt ein optionales RenderProfile entgegen, HtmlRenderer besitzt eine Profilkopie
-und bindet die Komposition an den allgemeinen Renderer-/RenderResult-Vertrag an.
-Ohne Profil sind beide neutral. Dieses Target hängt nur von MultiDocument::Render
-ab, nicht vom Editor-Blockhelfer oder vom Anwendungsprofil.
+Die allgemeine Implementierung liegt seit [2.5](widgets.md) in
+`libs/multidocument/src/render/`, Target MultiDocument::Render. Composer nimmt ein
+optionales RenderProfile entgegen, HtmlRenderer besitzt eine Profilkopie und
+bindet die Komposition an den allgemeinen Renderer-/RenderResult-Vertrag an.
+Ohne Profil sind beide neutral. Kein Editor-Blockhelfer oder Anwendungsprofil
+gehört zur Bibliothek.
 
 ```cpp
 multidocument::render::HtmlRenderer general;
@@ -93,9 +94,9 @@ multidocument::render::HtmlRenderer configured(toylisp::SanskritProfile::renderi
 multidocument::render::ToyLispRenderer applicationDefault;
 ```
 
-HtmlRenderer/Composer werden in dieser Etappe noch nicht als Bibliotheksheader
-installiert. Die spätere Komponenten-/Widget-Auslagerung folgt im bestehenden
-Plan. Der gemeinsame Parser und die Profiltypen sind schon unabhängig benutzbar.
+HtmlRenderer wird seit 2.5 öffentlich installiert; Composer bleibt privat.
+Der gemeinsame Parser und die Profiltypen sind unabhängig benutzbar. ToyLisps
+Profil wählt seine bisherige Dokumentenschrift ausdrücklich über defaultFont.
 
 `toylisp_multidocument_syntax` enthält nur ToyLisp-Blocksyntax, StoredEvaluation-
 Daten, den Quellenindex mit `locateBlock` und die literale Standarddarstellung.
@@ -129,11 +130,10 @@ zuerst erkannt; ihre Eingabe/Ausgabe bleibt opak. Berichtstext erzeugt keine
 Dokumentbefehle oder Ressourcenanforderungen. Quellenpositionen werden auch bei
 CRLF und Unicode-Zeilentrennern auf die ursprüngliche Quelle bezogen.
 
-ToyLispRenderer ist ein schlanker HtmlRenderer mit Sanskrit-Profil. Der noch
-anwendungsseitige ToyLisp-Konstruktor des MultiDocumentEditor verwendet ihn als Default und startet
-seine Session mit SanskritProfile::newDocument(). Seit [2.4](editor-factories.md)
-verwendet dessen allgemeiner Konstruktor dagegen neutrale Vorgaben. Gesamt- und Inhaltsviews teilen ihn
-wie bisher. Es wird kein Profil in Manifest oder QSettings gespeichert. Das Profil
+ToyLispRenderer ist ein schlanker HtmlRenderer mit Sanskrit-Profil. Seit 2.5
+wählen ToyLisps Host-Optionen diesen Renderer und SanskritProfile::newDocument().
+Der allgemeine Konstruktor verwendet seit [2.4](editor-factories.md) neutrale
+Vorgaben. Gesamt- und Inhaltsviews teilen ihren Renderer wie bisher. Es wird kein Profil in Manifest oder QSettings gespeichert. Das Profil
 ist eine Auswahl der Anwendung; es startet keine Analyse oder Providerabfrage und
 hängt nicht von der Sanskrit-Servicebibliothek ab.
 
@@ -167,4 +167,4 @@ Die 1.4-Matrix bleibt ihr historischer Nachweis und wurde für 2.3 nicht vollst�
 wiederholt. Windows/macOS und Qt 6 bleiben unbestätigt; eine neue manuelle
 Desktop-Abnahme ist damit nicht verbunden. Der anschließende Schritt
 [2.4: Editor-Factory/-Adapter](editor-factories.md) ist ebenfalls umgesetzt;
-die vollständige Widget-Auslagerung folgt in 2.5.
+die vollständige [Widget-Auslagerung 2.5](widgets.md) ist ebenfalls umgesetzt.

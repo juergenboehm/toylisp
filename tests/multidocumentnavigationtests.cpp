@@ -3,10 +3,10 @@
 #include "ui/documenttab.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
-#include "ui/multidocument/imageview.h"
+#include "multidocument/imageview.h"
 #include "ui/multidocument/multidocumenteditor.h"
 #include "ui/multidocument/multidocumenttab.h"
-#include "ui/multidocument/overallview.h"
+#include "multidocument/overallview.h"
 #include <QAction>
 #include <QBuffer>
 #include <QDataStream>
@@ -620,7 +620,7 @@ void MultiDocumentNavigationTests::navigationDoesNotRunJobs()
         registry.addEvaluator(name, std::move(evaluator));
     }
     MainWindow window;
-    auto *md = new MultiDocumentEditor(registry);
+    auto *md = new MultiDocumentEditor(nullptr, toylisp::multiDocumentEditorOptions(registry));
     window.addDocumentTab(new MultiDocumentTab(*md, "Navigation fixture"));
     window.show();
     const auto ids = populate(*md);

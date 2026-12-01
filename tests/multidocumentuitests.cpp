@@ -454,7 +454,7 @@ void MultiDocumentUiTests::saveAs()
         [&fail](const QString &path) { return std::make_unique<ShellAtomicOutput>(path, fail); });
     EvaluatorRegistry registry;
     MainWindow window;
-    auto *editor = new MultiDocumentEditor(registry, nullptr, store);
+    auto *editor = new MultiDocumentEditor(nullptr, toylisp::multiDocumentEditorOptions(registry, store));
     auto *tab = new MultiDocumentTab(*editor, "Test MultiDocument");
     window.addDocumentTab(tab);
     const auto original = directory.filePath("original.zip");
@@ -518,7 +518,7 @@ void MultiDocumentUiTests::closeDocument()
     MainWindow window;
     ArchiveStore store(
         [&fail](const QString &path) { return std::make_unique<ShellAtomicOutput>(path, fail); });
-    auto *editor = new MultiDocumentEditor(registry, nullptr, store);
+    auto *editor = new MultiDocumentEditor(nullptr, toylisp::multiDocumentEditorOptions(registry, store));
     auto *tab = new MultiDocumentTab(*editor, "Test MultiDocument");
     window.addDocumentTab(tab);
     const auto path = directory.filePath("close.zip");

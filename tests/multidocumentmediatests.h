@@ -6,9 +6,11 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-class ImageView;
+#include "multidocument/imageview.h"
+using multidocument::ImageView;
 class MainWindow;
-class MultiDocumentEditor;
+#include "multidocument/multidocumenteditor.h"
+using multidocument::MultiDocumentEditor;
 class QTextBrowser;
 
 class MultiDocumentMediaTests : public QObject

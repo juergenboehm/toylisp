@@ -1,12 +1,12 @@
 #include "multidocumentmediatests.h"
 
-#include "multidocument/render/imagedecoder.h"
+#include "multidocument/imagedecoder.h"
 #include "ui/documenttab.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
-#include "ui/multidocument/imageview.h"
+#include "multidocument/imageview.h"
 #include "ui/multidocument/multidocumenteditor.h"
-#include "ui/multidocument/overallview.h"
+#include "multidocument/overallview.h"
 #include <QAction>
 #include <QBuffer>
 #include <QFile>
