@@ -3,6 +3,10 @@ cmake_minimum_required(VERSION 3.16)
 set(module_source "@PROJECT_SOURCE_DIR@")
 set(consumer_source "@CMAKE_CURRENT_SOURCE_DIR@/cmake/consumer")
 set(matrix_root "@CMAKE_CURRENT_BINARY_DIR@/configuration-cases")
+set(library_type STATIC_LIBRARY)
+if("@BUILD_SHARED_LIBS@")
+    set(library_type SHARED_LIBRARY)
+endif()
 set(components Core)
 if(@MULTIDOCUMENT_BUILD_ARCHIVE@)
     list(APPEND components Archive)
@@ -34,12 +38,14 @@ foreach(component IN LISTS components)
             "-DCMAKE_TOOLCHAIN_FILE=@CMAKE_TOOLCHAIN_FILE@"
             "-DCMAKE_CXX_COMPILER=@CMAKE_CXX_COMPILER@"
             "-DCMAKE_BUILD_TYPE=${CONFIGURATION}"
+            "-DBUILD_SHARED_LIBS=@BUILD_SHARED_LIBS@" "-DCHECK_LIBRARY_TYPE=${library_type}"
             "-DCMAKE_PREFIX_PATH=@CMAKE_PREFIX_PATH@"
             "-DQt5_DIR=@Qt5_DIR@" "-DZLIB_ROOT=@ZLIB_ROOT@"
             "-DQuaZip-Qt5_DIR=@QuaZip-Qt5_DIR@"
             "-DMULTIDOCUMENT_SOURCE_DIR=${module_source}" "-DCHECK_COMPONENT=${component}"
             -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Widgets=ON
             -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Network=ON
+            -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Test=ON
             "-DCMAKE_DISABLE_FIND_PACKAGE_Qt5Gui=${disable_gui}"
             "-DCMAKE_DISABLE_FIND_PACKAGE_QuaZip-Qt5=${disable_archive}"
             RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)

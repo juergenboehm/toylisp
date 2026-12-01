@@ -94,7 +94,7 @@ graphics remain outside this first stage.
 
 ## Reusable MultiDocument library
 
-Stages 1.1–1.3 of the [extraction contract](multidocument/library-extraction.md)
+Stages 1.1–1.4 of the [extraction contract](multidocument/library-extraction.md)
 are complete as of December 1, 2026. The independent project in
 [libs/multidocument](../libs/multidocument/README.md) provides `MultiDocument::Core`,
 `MultiDocument::Archive` and `MultiDocument::Sessions` build-tree and installed
@@ -131,6 +131,24 @@ snapshots/undo. Both full application builds (`build`, `cmake-build-debug`) succ
 all 24 root CTest suites pass, and the separate Qt-free Sanskrit suite passes.
 Atomic saves and local TCP tests were run outside the restricted sandbox where needed.
 
+Stage 1.4 completes the [K01–K11 acceptance](multidocument/library-acceptance.md).
+The explicit runner below covers Debug/Release, Core/Archive/Sessions,
+static/shared and tests ON/OFF: 24 builds, with 48 passing CTest suites across
+the twelve builds with tests. The other twelve build with Qt Test discovery
+disabled. Matrix files and per-phase logs stay under
+`build/multidocument/tests/acceptance matrix/`, including a space in the path.
+
+```bash
+cmake -P build/multidocument/tests/acceptance-matrix.cmake
+```
+
+The runner is generated when library tests are enabled and is intentionally not
+a CTest entry, avoiding recursive matrices. Build-tree consumers now inherit the
+tested static/shared mode and verify actual target types and static export defines.
+Installed consumers also repeat lookup from sibling directories, reject incompatible
+versions, and check diagnostics for missing QuaZip/QtGui. Public headers and library
+implementations remain unchanged from stage 1.3.
+
 For a local installation, without writing to system directories:
 
 ```bash
@@ -157,8 +175,8 @@ They install only under the test build directory.
 
 C++17, Qt 5.15.13 and the version-1 ZIP format, including the historical
 `toylisp-multidocument` identifier and initial main.txt/style.css bytes, are retained.
-Linux static/shared installation and consumer checks are complete; the final 1.4
-matrix acceptance remains pending. Windows and macOS are unverified. Qt 6 comes
+Linux static/shared installation, consumer checks and the final 1.4 matrix are
+complete. Windows and macOS are unverified. Qt 6 comes
 later. Rendering, widgets and ToyLisp integration remain in their current targets
 until 2.x. Domain syntax, initial Devanagari CSS and editor/job hooks are explicit
 follow-up boundaries.

@@ -20,6 +20,9 @@ Build-tree and installed targets are available, including component-aware
 `find_package(MultiDocument)` support from extraction step 1.3. The current development
 version is 0.1.0. The archive format remains version 1, including its historical
 `toylisp-multidocument` identifier and the existing initial main.txt/style.css data.
+Extraction stages 1.1–1.4 are complete; the
+[Linux acceptance record](../../docs/multidocument/library-acceptance.md) documents
+the full build/package matrix and unchanged public API.
 
 ## Independent build
 
@@ -143,6 +146,32 @@ optional or unknown components. Installed metadata is checked for source/build
 paths; the installed header list is checked for private or application files.
 The same test runs for static and shared builds. Test installations stay under the
 build directory; no system installation is performed.
+
+## Final acceptance matrix
+
+Extraction stage 1.4 provides an explicit matrix runner, generated when tests are
+enabled. After configuring the independent project, run from this directory:
+
+```bash
+cmake -P build/tests/acceptance-matrix.cmake
+```
+
+It configures and builds Core, Core plus Archive, and all three components, each
+static/shared, Debug/Release and tests ON/OFF: 24 builds. The twelve builds with
+tests run 48 CTest suites in total, including the archive/session regressions,
+source-tree consumers and installed-package consumers. The other twelve disable
+Qt Test discovery. Widgets and Network discovery are disabled throughout; Core
+also disables QtGui/QuaZip, and Archive disables QtGui.
+
+Source-tree consumers inherit the actual static/shared mode and check target
+types and propagated static export definitions. Installed consumers additionally
+check repeated lookup from sibling subdirectories, exact package versions,
+rejection of a newer patch or different minor, and missing required dependencies.
+Each public header is compiled individually. All matrix files, including prefixes
+and per-phase logs, stay below `build/tests/acceptance matrix/`; the space in that
+path also exercises path handling. The runner is deliberately separate from CTest
+to avoid recursive execution. To run one build configuration, pass
+`-DMATRIX_CONFIGURATIONS=Release` before `-P`.
 
 See the [extraction contract](../../docs/multidocument/library-extraction.md),
 [format contract](../../docs/multidocument/format-v1.md) and

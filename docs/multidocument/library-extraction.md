@@ -1,9 +1,10 @@
 # MultiDocument als eigenständige Bibliothek
 
-Stand: 1. Dezember 2026. **Etappen 1.1–1.3 sind abgeschlossen:**
+Stand: 1. Dezember 2026. **Etappen 1.1–1.4 sind abgeschlossen:**
 Architektur/Inventar, eigenständig baubare Core-/Archive-/Sessions-Komponenten
-und Installation mit CMake-Paket und öffentlichen Export-/Versionsheadern.
-Die abschließende Matrixabnahme 1.4 und Erweiterungsschnittstellen ab 2.1 sind geplant.
+und Installation mit CMake-Paket und öffentlichen Export-/Versionsheadern sowie
+abschließende Build-/Paketmatrix. Der [Abnahmenachweis für 1.4](library-acceptance.md)
+ordnet alle K01–K11 zu. Erweiterungsschnittstellen ab 2.1 sind geplant.
 Dieses Dokument ergänzt die abgeschlossenen Produktetappen
 M01–M14; deren Nummerierung und Abnahmen bleiben erhalten.
 Abschlussnotizen beschreiben die Nachweise der jeweiligen Etappe zum damaligen Stand.
@@ -223,7 +224,8 @@ unabhängige Python-ZIP-Helfer sind in das Unterprojekt verschoben.
 
 Die Bibliotheken übernehmen das übliche `BUILD_SHARED_LIBS`; ohne gesetzte Option
 bleibt der CMake-Default statisch. Symbol- und Shared-Paketprüfungen unter Linux
-bestehen seit 1.3; die abschließende Matrix gehört zu 1.4. Mindeststandard und AUTOMOC-Einstellungen
+bestehen seit 1.3; die vollständige Debug-/Release-Matrix ist mit 1.4 abgenommen.
+Mindeststandard und AUTOMOC-Einstellungen
 werden targetbezogen gesetzt. Core/Archive benötigen kein MOC, Sessions schon.
 Das Unterprojekt verändert weder globale Compileroptionen noch den Qt-Kit-Pfad
 der einbettenden Anwendung.
@@ -284,7 +286,7 @@ MultiDocument-Geschwister über `$ORIGIN`.
 | **1.1** | Dieses Inventar, öffentliche/private Grenzen, Besitz-/Kompatibilitätsvertrag, Zielnamen und Prüfplan festlegen. | Abgeschlossen, 1. Dezember 2026. |
 | **1.2** | Eigenständigen Projekteinstieg und Verzeichnisaufteilung schaffen; drei Komponenten und ToyLisp-Integration bauen; unteren Tests eigenständigen Einstieg geben. | Abgeschlossen, 1. Dezember 2026; Nachweis unten. |
 | **1.3** | Exportmakros, öffentliche Installation, Komponentenpaket und externen Installations-Verbraucher hinzufügen. | Abgeschlossen, 1. Dezember 2026; Nachweis unten. |
-| **1.4** | Build-Matrix, öffentliche Header, Archiv-/Session-Regressionen und vollständige ToyLisp-Abnahme einschließlich Qt-freier Suite abschließen. | Geplant. |
+| **1.4** | Build-Matrix, öffentliche Header, Archiv-/Session-Regressionen und vollständige ToyLisp-Abnahme einschließlich Qt-freier Suite abschließen. | Abgeschlossen, 1. Dezember 2026; [Abnahme](library-acceptance.md). |
 | **2.1** | Renderer-Vertrag einführen und die bestehende View-Komposition darüber anbinden. | Geplant. |
 | **2.2** | Kontextbewusste Quellerweiterungen und ToyLisp-Blocksyntax vom allgemeinen Renderer trennen. | Geplant. |
 | **2.3** | Sanskrit-Versformatierung, Devanagari-Policy und zugehörige Initial-/CSS-Vorgaben als anwendungsseitiges Profil anbinden. | Geplant. |
@@ -304,7 +306,7 @@ gelangen. Auch ObjectView wird dadurch nicht vorzeitig öffentliche Kernel-API.
 ## 7. Prüffälle für die Folgeetappen
 
 Diese Liste definiert die Abnahme über mehrere Etappen. Der tatsächlich
-ausgeführte Teil steht im Abschlussnachweis; Installationsprüfungen sind noch offen.
+ausgeführte Teil steht im Abschlussnachweis; K01–K11 sind mit 1.4 unter Linux abgenommen.
 
 | ID | Prüfung | Etappe |
 | --- | --- | --- |
@@ -433,8 +435,24 @@ ausgeführt. Testinstallationen verbleiben unter den Build-Verzeichnissen;
 Systemverzeichnisse werden nicht verändert. Dokumentationslinks und
 `git diff --check` sind geprüft.
 
-**Nächster Schritt ist 1.4:** abschließende Build-/Paketmatrix, Konsolidierung der
+**Zum Abschluss von 1.3 war der nächste Schritt 1.4:** abschließende Build-/Paketmatrix, Konsolidierung der
 öffentlichen Schnittstelle und ToyLisp-Abnahme auf dem fertigen Paketstand.
 Die hier dokumentierten Prüfungen sind deren vorhandene Grundlage. Windows,
 macOS und Qt 6 bleiben unbestätigt beziehungsweise vertagt. Renderer- und
 Editor-Schnittstellen folgen erst in 2.x.
+
+## 11. Abschluss von 1.4
+
+Der [Abnahmenachweis](library-acceptance.md) dokumentiert die vollständige
+Matrix und K01–K11: 24 Builds für Debug/Release, Core/Archive/Sessions,
+statisch/Shared und Tests ON/OFF; darin 48 bestandene CTest-Suiten. Hinzu kommen
+beide vollständigen ToyLisp-Builds, alle 24 Root-Suiten und die separate
+Qt-freie Sanskrit-Suite. Öffentliche Header und Bibliotheksimplementierungen
+bleiben gegenüber dem committed Stand 1.3 unverändert.
+
+Die Build-Verbraucher übernehmen nun tatsächlich den geprüften Bibliothekstyp;
+neue Prüfungen decken statische Exportdefinitionen, Versionsgrenzen, fehlende
+Abhängigkeiten und wiederholte Paketsuche aus Unterverzeichnissen ab. Ein explizit
+aufrufbares, nicht rekursives Matrixskript macht die gesamte Abnahme wiederholbar.
+Windows/macOS bleiben unbestätigt, Qt 6 vertagt. **Vorhaben 1 ist abgeschlossen;
+der nächste Schritt ist 2.1, der allgemeine Renderer-Vertrag.**

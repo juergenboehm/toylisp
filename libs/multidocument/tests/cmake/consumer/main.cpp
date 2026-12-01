@@ -20,6 +20,20 @@
 #include <QTextCursor>
 #endif
 
+#if defined(CHECK_SHARED_LIBRARY) == defined(MULTIDOCUMENT_CORE_STATIC_DEFINE)
+#error Incorrect Core static export definition.
+#endif
+#if defined(CHECK_Archive) || defined(CHECK_Sessions)
+#if defined(CHECK_SHARED_LIBRARY) == defined(MULTIDOCUMENT_ARCHIVE_STATIC_DEFINE)
+#error Incorrect Archive static export definition.
+#endif
+#endif
+#if defined(CHECK_Sessions)
+#if defined(CHECK_SHARED_LIBRARY) == defined(MULTIDOCUMENT_SESSIONS_STATIC_DEFINE)
+#error Incorrect Sessions static export definition.
+#endif
+#endif
+
 static_assert(
     MULTIDOCUMENT_VERSION
     == ((MULTIDOCUMENT_VERSION_MAJOR << 16) | (MULTIDOCUMENT_VERSION_MINOR << 8)

@@ -19,6 +19,7 @@ nicht verifiziert.
 - [Gesamtabnahme, Beispielarchive und Desktop-Nachweise](acceptance.md)
 - [Build-Abhängigkeiten und lokale Einrichtung](dependencies.md)
 - [Auslagerung als Bibliothek: Grenzen, öffentliche API und nächste Etappen](library-extraction.md)
+- [Bibliotheksabnahme 1.4: vollständige Build-/Paketmatrix](library-acceptance.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
 
@@ -27,11 +28,12 @@ fest. Die Architektur und Etappen im Umsetzungsplan sind technische Vorschläge
 zu ihrer Realisierung. Spätere Änderungen werden hier nachvollziehbar ergänzt.
 
 Die anschließende [Bibliotheksauslagerung](library-extraction.md) wird separat
-geführt: Etappen 1.1–1.3 sind seit dem 1. Dezember 2026 abgeschlossen.
+geführt: Etappen 1.1–1.4 sind seit dem 1. Dezember 2026 abgeschlossen.
 Core, Archive und Sessions bauen unter `libs/multidocument/` eigenständig und
 innerhalb von ToyLisp über die öffentlichen `MultiDocument::`-Targets. Installation,
 Export-/Versionsheader und `find_package(MultiDocument)` sind vorhanden und mit
-getrennten Verbrauchern geprüft. Die abschließende Matrixabnahme 1.4 und
+getrennten Verbrauchern geprüft. Die [vollständige Matrixabnahme](library-acceptance.md)
+umfasst Debug/Release, statische und Shared-Bibliotheken sowie optionale Tests.
 Editor-/Renderer-Schnittstellen ab 2.1 sind geplant.
 Die abgeschlossenen Produktetappen M01–M14 bleiben davon unberührt.
 

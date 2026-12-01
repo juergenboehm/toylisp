@@ -53,6 +53,8 @@ editor remains planned.
   M06 binds source editors and file-management controls. Those widgets and the
   M10 composed view remain in the application. The library's `tests/` owns the
   three lower regression suites, build-tree consumers and installed-package tests.
+  Stage 1.4 adds an explicit acceptance-matrix.cmake runner for 24 independent
+  Debug/Release, static/shared, component and tests ON/OFF builds.
 - `src/multidocument/render/` contains the M07 QtGui-only language parser/composer,
   source spans/diagnostics, CSS ordering and detached CandidateDocument. M08 adds
   PackageResolver, per-candidate PackageResources and reference/CSS lexing.
@@ -83,10 +85,10 @@ editor remains planned.
   M01–M14 are implemented. Acceptance evidence and remaining desktop limits are
   in `docs/multidocument/acceptance.md`. The common tab contract
   is documented in `docs/multidocument/tabs.md`; the visible shell in `shell.md`.
-  `library-extraction.md` records the subsequent reuse plan: stages 1.1–1.3
+  `library-extraction.md` records the subsequent reuse plan: stages 1.1–1.4
   are complete, including independent Core/Archive/Sessions builds, public exports
-  and installation. Final matrix acceptance follows in 1.4; editor/renderer
-  interfaces follow from 2.1.
+  and installation. `library-acceptance.md` records the passed K01–K11 matrix
+  acceptance; editor/renderer interfaces follow from 2.1.
 
 Keep README.md concise and reader-facing. Update it, docs/development.md and this
 file with relevant changes in project progress, layout, commands or capabilities;
@@ -177,7 +179,7 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 ## Architecture and behavior
 
 Reusable MultiDocument extraction is specified in
-`docs/multidocument/library-extraction.md`. Stages 1.1–1.3 define, extract and
+`docs/multidocument/library-extraction.md`. Stages 1.1–1.4 define, extract and
 package Core, Archive and Sessions with nine source public headers and four
 generated headers, excluding the two `_p.h` headers.
 The independent subproject is `libs/multidocument`, C++ namespace `multidocument`,
@@ -208,7 +210,17 @@ Use separate component exports so Core can import without Archive/Sessions.
 GNUInstallDirs defaults are relative; shared sibling libraries use a relative loader
 path. Version 0.1.0 uses SameMinorVersion matching and SOVERSION major.minor while
 the API is in development. Linux static/shared installations pass; Windows/macOS
-remain unverified. Do not equate this with the final 1.4 acceptance.
+remain unverified. The final 1.4 Linux acceptance is in library-acceptance.md.
+The explicit acceptance-matrix.cmake runner is generated with tests enabled but
+is not a CTest entry: registering it would recurse through its child builds.
+It covers Core/Archive/Sessions, Debug/Release, static/shared and tests ON/OFF
+(24 builds, 48 CTest suites). Test-free builds disable Qt Test discovery;
+Core disables QtGui/QuaZip, Archive disables QtGui, all disable Widgets/Network.
+Build-tree consumers must inherit BUILD_SHARED_LIBS, check actual target types
+and static export defines, and keep Qt Test disabled. Installed consumers also
+check lookup from sibling directories, version boundaries and missing dependencies.
+Keep phase logs and test prefixes in build directories; the matrix path contains
+a space deliberately. The public headers and implementation remain as in 1.3.
 Avoid global compiler/MOC settings in the library and duplicate copies of its sources.
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential

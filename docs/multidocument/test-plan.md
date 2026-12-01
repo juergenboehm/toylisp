@@ -13,7 +13,8 @@ M12 ergänzt Linknavigation, Verlaufszustände und globale Back-/Forward-Actions
 M13 ergänzt lokale Wiederherstellung einschließlich Schließ-/Abbruchregeln.
 M14 ergänzt die zusammenhängende Gesamtabnahme X01/X02. Bibliotheksauslagerung
 1.2 ergänzt eine Build-/Verbrauchermatrix, 1.3 Installation und getrennte
-Paketverbraucher; alle jetzt 24 Root-CTest-Suiten und
+Paketverbraucher, 1.4 die vollständige Debug-/Release-Matrix mit Tests ON/OFF.
+Alle 24 Root-CTest-Suiten und
 die separate Qt-freie Sanskrit-Suite bestehen. Die drei unteren Testsuiten
 liegen seit 1.2 unter `libs/multidocument/tests/`; ihre CTest-Namen bleiben gleich.
 Der aktuelle Desktopstand
@@ -23,6 +24,7 @@ einschließlich bestätigter nativer Dateidialoge und Browserprobe steht im
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
 - Bibliotheksauslagerung und K01–K11: [Plan und aktueller Nachweis](library-extraction.md)
+- Vollständige Bibliotheksmatrix 1.4: [Abnahme K01–K11](library-acceptance.md)
 
 ## 1. Testaufteilung
 
@@ -77,8 +79,20 @@ QObject-Signalen. Core-Verbraucher deaktivieren die QtGui-/QuaZip-Suche auch bei
 vollständiger Installation; Shared-Archive-Verbraucher deaktivieren QuaZip.
 Eine zusätzliche Installation nur der Core-Komponente dient den Pflicht-/Optional-
 Fehlerfällen. Der [Bibliotheksplan](library-extraction.md) beschreibt K05–K08/K11
-und die noch ausstehende abschließende Etappe 1.4. Linux ist geprüft; Windows
+und die damals noch ausstehende abschließende Etappe 1.4. Linux ist geprüft; Windows
 und macOS sind nicht verifiziert.
+
+**Nachweis 1.4:** [K01–K11 sind unter Linux abgenommen](library-acceptance.md).
+Das explizite Skript `acceptance-matrix.cmake` baut 24 unabhängige Konfigurationen
+aus Core/Archive/Sessions, Debug/Release, statisch/Shared und Tests ON/OFF. Die
+zwölf Konfigurationen mit Tests bestehen insgesamt 48 CTest-Suiten; die zwölf
+ohne Tests bauen mit deaktivierter Qt-Test-Suche. Der Bibliothekstyp wird jetzt
+auch an Quellbaum-Verbraucher weitergereicht und samt statischen Exportdefinitionen
+geprüft. Pakettests ergänzen Versionsgrenzen, fehlende Abhängigkeiten und erneute
+Suche aus Unterverzeichnissen. Öffentliche Header und Bibliotheksimplementierungen
+bleiben gegenüber 1.3 unverändert. Beide ToyLisp-Builds, alle 24 Root-Suiten und
+die separate Qt-freie Suite bestehen ebenfalls. Das Matrixskript ist bewusst kein
+CTest-Eintrag, damit es keine weitere Matrix rekursiv startet.
 
 ## 2. Prüffälle
 

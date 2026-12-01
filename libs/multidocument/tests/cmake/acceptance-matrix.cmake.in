@@ -1,0 +1,91 @@
+cmake_minimum_required(VERSION 3.16)
+
+if(NOT DEFINED MATRIX_CONFIGURATIONS)
+    set(MATRIX_CONFIGURATIONS Debug Release)
+endif()
+set(matrix_root "@CMAKE_CURRENT_BINARY_DIR@/acceptance matrix")
+file(MAKE_DIRECTORY "${matrix_root}")
+set(generator_options)
+if(NOT "@CMAKE_GENERATOR_PLATFORM@" STREQUAL "")
+    list(APPEND generator_options -A "@CMAKE_GENERATOR_PLATFORM@")
+endif()
+if(NOT "@CMAKE_GENERATOR_TOOLSET@" STREQUAL "")
+    list(APPEND generator_options -T "@CMAKE_GENERATOR_TOOLSET@")
+endif()
+
+function(check_matrix_result phase)
+    set(log "${case_directory}/${phase}.log")
+    file(WRITE "${log}" "${output}\n${errors}")
+    if(NOT result STREQUAL "0")
+        message(FATAL_ERROR "${case_name}: ${phase} failed; see ${log}\n${output}\n${errors}")
+    endif()
+endfunction()
+
+set(build_count 0)
+set(suite_count 0)
+foreach(configuration IN LISTS MATRIX_CONFIGURATIONS)
+    foreach(component Core Archive Sessions)
+        set(archive ON)
+        set(sessions OFF)
+        set(disable_gui ON)
+        set(disable_quazip OFF)
+        set(expected_suites 4)
+        if(component STREQUAL "Core")
+            set(archive OFF)
+            set(disable_quazip ON)
+            set(expected_suites 3)
+        elseif(component STREQUAL "Sessions")
+            set(sessions ON)
+            set(disable_gui OFF)
+            set(expected_suites 5)
+        endif()
+        foreach(shared OFF ON)
+            foreach(tests OFF ON)
+                set(disable_test ON)
+                if(tests)
+                    set(disable_test OFF)
+                endif()
+                set(case_name "${configuration}-${component}-shared-${shared}-tests-${tests}")
+                set(case_directory "${matrix_root}/${case_name}")
+                file(MAKE_DIRECTORY "${case_directory}")
+                execute_process(COMMAND "@CMAKE_COMMAND@" -S "@PROJECT_SOURCE_DIR@" -B "${case_directory}"
+                        -G "@CMAKE_GENERATOR@" ${generator_options}
+                        "-DCMAKE_MAKE_PROGRAM=@CMAKE_MAKE_PROGRAM@"
+                        "-DCMAKE_TOOLCHAIN_FILE=@CMAKE_TOOLCHAIN_FILE@"
+                        "-DCMAKE_CXX_COMPILER=@CMAKE_CXX_COMPILER@"
+                        "-DCMAKE_BUILD_TYPE=${configuration}" "-DBUILD_SHARED_LIBS=${shared}"
+                        "-DCMAKE_PREFIX_PATH=@CMAKE_PREFIX_PATH@" "-DQt5_DIR=@Qt5_DIR@"
+                        "-DQuaZip-Qt5_DIR=@QuaZip-Qt5_DIR@" "-DZLIB_ROOT=@ZLIB_ROOT@"
+                        "-DMULTIDOCUMENT_BUILD_ARCHIVE=${archive}"
+                        "-DMULTIDOCUMENT_BUILD_SESSIONS=${sessions}"
+                        "-DMULTIDOCUMENT_BUILD_TESTS=${tests}"
+                        -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Widgets=ON
+                        -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Network=ON
+                        "-DCMAKE_DISABLE_FIND_PACKAGE_Qt5Gui=${disable_gui}"
+                        "-DCMAKE_DISABLE_FIND_PACKAGE_QuaZip-Qt5=${disable_quazip}"
+                        "-DCMAKE_DISABLE_FIND_PACKAGE_Qt5Test=${disable_test}"
+                        RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+                check_matrix_result(configure)
+                execute_process(COMMAND "@CMAKE_COMMAND@" --build "${case_directory}"
+                        --config "${configuration}" --parallel 2
+                        RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+                check_matrix_result(build)
+                math(EXPR build_count "${build_count} + 1")
+                if(tests)
+                    execute_process(COMMAND "@CMAKE_CTEST_COMMAND@" --test-dir "${case_directory}"
+                            --build-config "${configuration}" --output-on-failure
+                            RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+                    check_matrix_result(test)
+                    if(NOT output MATCHES "100% tests passed, 0 tests failed out of ${expected_suites}")
+                        message(FATAL_ERROR "${case_name}: unexpected test count; see ${case_directory}/test.log")
+                    endif()
+                    math(EXPR suite_count "${suite_count} + ${expected_suites}")
+                elseif(EXISTS "${case_directory}/CTestTestfile.cmake")
+                    message(FATAL_ERROR "${case_name}: disabled tests left a CTest entry point; use a fresh matrix directory.")
+                endif()
+                message(STATUS "${case_name} passed")
+            endforeach()
+        endforeach()
+    endforeach()
+endforeach()
+message(STATUS "MultiDocument acceptance: ${build_count} builds and ${suite_count} CTest suites passed")

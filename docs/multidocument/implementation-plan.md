@@ -5,11 +5,12 @@ ist abgeschlossen. Native Dateidialoge und Browserstart sind vom Benutzer bestä
 Details und Plattformgrenzen stehen im [Abnahmeprotokoll](acceptance.md).
 
 Die spätere Abtrennung aus ToyLisp hat einen eigenen
-[Bibliotheksplan](library-extraction.md): 1.1–1.3 sind abgeschlossen.
+[Bibliotheksplan](library-extraction.md): 1.1–1.4 sind abgeschlossen.
 Core, Archive und Sessions liegen jetzt im eigenständig baubaren Unterprojekt
 `libs/multidocument/` mit Installation, öffentlichen Export-/Versionsheadern und
-komponentenweiser CMake-Paketsuche. Die abschließende Abnahme folgt in 1.4,
-neue Editor-/Renderer-Schnittstellen ab 2.1.
+komponentenweiser CMake-Paketsuche. Die abschließende
+[Matrixabnahme 1.4](library-acceptance.md) ist bestanden; neue Editor-/Renderer-
+Schnittstellen folgen ab 2.1.
 
 Abschlussnotizen älterer Etappen beschreiben den damaligen Stand. Ihre Hinweise
 auf spätere Etappen sind historische Abgrenzungen, keine aktuellen offenen Arbeiten.
