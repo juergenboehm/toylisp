@@ -1,4 +1,4 @@
-#include "objectsession.h"
+#include "multidocument/objectsession.h"
 
 #include <QTextCodec>
 

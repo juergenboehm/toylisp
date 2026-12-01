@@ -40,21 +40,26 @@ editor remains planned.
   adapters, transliteration, and bundled Python dispatcher.
 - `src/evaluators/sanskrit/` contains ToyLisp's word and verse evaluator adapters.
 - `src/processes/` contains the reusable QtCore JSON-line child process channel.
-- `src/multidocument/` contains the implemented M01 QtCore-only value model,
-  version-1 manifest validation, canonical internal paths and limits, plus the
-  separate M02 archive library for transactional ZIP loading, atomic saving and
-  single-object export. M03 adds the separate widget-independent QtGui session
+- `libs/multidocument/` is the independently buildable C++17/Qt5 library extracted
+  in stage 1.2. Its `include/multidocument/` contains nine public headers;
+  `src/` contains implementations and two private headers. Core provides the M01
+  QtCore-only value model, version-1 manifest validation, canonical internal paths
+  and limits. Archive provides M02 transactional ZIP loading, atomic saving and
+  single-object export. Sessions provides the M03 widget-independent QtGui session
   library with reversible file actions, retained text histories and shared
   saved-state comparison. M05 connects the session to the archive UI shell;
-  M06 binds source editors and file-management controls. M10 adds the composed GUI view.
+  M06 binds source editors and file-management controls. Those widgets and the
+  M10 composed view remain in the application. The library's `tests/` owns the
+  three lower regression suites and build-tree consumer/configuration tests.
 - `src/multidocument/render/` contains the M07 QtGui-only language parser/composer,
   source spans/diagnostics, CSS ordering and detached CandidateDocument. M08 adds
   PackageResolver, per-candidate PackageResources and reference/CSS lexing.
   M09 adds a stored-evaluation index and verse renderer, reusing locateBlock.
   M10 publishes candidates in the visible overall view.
   M11 shares ImageDecoder between package resources and standalone image pages.
-- `cmake/QuaZip.cmake` discovers QuaZip for Qt5 and exposes the
-  `toylisp_zip` dependency target without network fallback.
+- `libs/multidocument/cmake/QuaZip.cmake` discovers QuaZip for Qt5 only when
+  Archive is enabled, without network fallback. Archive links `QuaZip::QuaZip`
+  privately; root UI archive fixtures have their own direct test dependency.
 - `src/evaluators/test/` contains the development evaluator for local transliteration.
 - `src/lookups/` contains the reusable HTTP client.
 - `tests/` contains Qt Test and Qt-free Sanskrit coverage, Lisp500 C regressions
@@ -76,6 +81,9 @@ editor remains planned.
   M01–M14 are implemented. Acceptance evidence and remaining desktop limits are
   in `docs/multidocument/acceptance.md`. The common tab contract
   is documented in `docs/multidocument/tabs.md`; the visible shell in `shell.md`.
+  `library-extraction.md` records the subsequent reuse plan: stages 1.1 and 1.2
+  are complete, including independent Core/Archive/Sessions builds. Installation
+  and exports follow in 1.3; editor/renderer interfaces follow from 2.1.
 
 Keep README.md concise and reader-facing. Update it, docs/development.md and this
 file with relevant changes in project progress, layout, commands or capabilities;
@@ -165,6 +173,26 @@ QT_QPA_PLATFORM=offscreen ./build/toylisp_bracket_benchmarks
 
 ## Architecture and behavior
 
+Reusable MultiDocument extraction is specified in
+`docs/multidocument/library-extraction.md`. Stages 1.1/1.2 define and extract Core,
+Archive and Sessions with nine public headers, excluding the two `_p.h` headers.
+The independent subproject is `libs/multidocument`, C++ namespace `multidocument`,
+CMake package/targets `MultiDocument` / `MultiDocument::Core`, `::Archive` and
+`::Sessions`. Build-tree targets exist; install/find_package support and export
+macros are deferred to 1.3. Keep C++17 and Qt 5.15.13; Qt 6 is deferred.
+Preserve version-1 ZIP semantics and its historical
+`toylisp-multidocument` format identifier. The initial Devanagari CSS is retained
+during stage 1 and assigned to an application profile in 2.3. The QuaZip probe
+now belongs to Archive tests; Core-only tests discover neither QuaZip nor QtGui.
+Keep rendering, widgets, editor blocks and host adapters outside the first
+package boundary; their extraction follows in 2.x. See the library README for
+standalone builds and component options. ToyLisp sets MULTIDOCUMENT_BUILD_TESTS
+from BUILD_TESTING; tests retain their existing CTest names.
+`multidocument_build_configuration_tests` builds separate consumers of the public
+aliases for each enabled component, checks C++17 propagation and dependency
+boundaries, and rejects Sessions ON with Archive OFF. It does not test installation.
+Avoid global compiler/MOC settings in the library and duplicate copies of its sources.
+
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
 implementation and test plans beside it. M01–M14 are implemented and tested in
 `toylisp_multidocument_tests`, `toylisp_multidocument_archive_tests` and
@@ -186,7 +214,7 @@ The extension assumes the available Qt 5.15.13 kit and native Qt Markdown;
 no Qt 5.12 compatibility layer or additional Markdown parser is required.
 The root CMake requirements now enforce that Qt minimum. Keep the model and
 manifest QtCore-only, with no dependency on widgets or on the existing
-`toylisp_core`. The separate `toylisp_multidocument_archive` uses `toylisp_zip`
+`toylisp_core`. The separate `MultiDocument::Archive` uses `QuaZip::QuaZip`
 privately. Never let QuaZip auto-close/commit its QSaveFile device: set
 `setAutoClose(false)`, check ZIP finalization and only then commit the atomic
 output. Keep direct-write fallback disabled. Archive loads validate a complete
@@ -198,7 +226,7 @@ Use the injectable `AtomicOutput` contract for failure tests, not chmod assumpti
 ArchiveStore is synchronous and stateless: save/export use value snapshots;
 MultiDocumentSession now manages the archive path and saved comparison snapshot,
 updating them only after successful saves. UI dialogs belong to later layers.
-The separate `toylisp_multidocument_sessions` links QtGui, not QtWidgets; retain
+The separate `MultiDocument::Sessions` links QtGui, not QtWidgets; retain
 the QtCore-only model/archive layers. Read `docs/multidocument/sessions.md`
 before integrating editors. Each content incarnation owns one lazily created
 source QTextDocument; preserve it and its undo stack across object changes.

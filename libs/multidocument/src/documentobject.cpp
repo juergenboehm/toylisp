@@ -1,4 +1,4 @@
-#include "documentobject.h"
+#include "multidocument/documentobject.h"
 
 namespace multidocument {
 

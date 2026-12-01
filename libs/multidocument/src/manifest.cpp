@@ -1,7 +1,7 @@
-#include "manifest.h"
+#include "multidocument/manifest.h"
 
-#include "documentlimits.h"
-#include "internalpath.h"
+#include "multidocument/documentlimits.h"
+#include "multidocument/internalpath.h"
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>

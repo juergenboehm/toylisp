@@ -175,6 +175,7 @@ and build again. Local Qt paths, CLion setup and troubleshooting are in the
 - [Deutsche Einführung für das Sanskrit-Studium](toylisp.md)
 - [Detailed behavior, Python macros, architecture, tests and Lisp500](docs/development.md)
 - [MultiDocument format, rendering and navigation](docs/multidocument/README.md)
+- [Reusable MultiDocument Core, Archive and Sessions](libs/multidocument/README.md) (renderer/editor extraction follows)
 - [Contributor guidelines](AGENTS.md)
 
 Sanskrit lookup uses the [Cologne Sanskrit Lexicon services](https://www.sanskrit-lexicon.uni-koeln.de/)

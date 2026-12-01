@@ -1,6 +1,6 @@
 #pragma once
 
-#include "atomicoutput.h"
+#include "multidocument/atomicoutput.h"
 #include <QSaveFile>
 
 namespace multidocument {

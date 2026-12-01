@@ -6,31 +6,20 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 find_package(Qt5 5.15.13 REQUIRED COMPONENTS Widgets Network)
-include(cmake/QuaZip.cmake)
+include(CTest)
+if(BUILD_TESTING)
+    # UI archive fixtures use QuaZip directly; keep that test dependency in the host.
+    find_package(QuaZip-Qt5 1.4 CONFIG REQUIRED)
+endif()
+set(MULTIDOCUMENT_BUILD_TESTS ${BUILD_TESTING})
+add_subdirectory(libs/multidocument)
+if(NOT TARGET MultiDocument::Sessions)
+    message(FATAL_ERROR "ToyLisp requires MultiDocument Archive and Sessions. For Core-only builds, configure libs/multidocument directly.")
+endif()
 add_library(toylisp_editor_blocks src/editor/blocks.cpp)
 target_include_directories(toylisp_editor_blocks PUBLIC src)
 target_link_libraries(toylisp_editor_blocks PUBLIC Qt5::Gui)
 set_target_properties(toylisp_editor_blocks PROPERTIES AUTOMOC OFF AUTORCC OFF)
-add_library(toylisp_multidocument
-        src/multidocument/documentobject.cpp
-        src/multidocument/internalpath.cpp
-        src/multidocument/manifest.cpp
-        src/multidocument/multidocument.cpp)
-target_include_directories(toylisp_multidocument PUBLIC src)
-target_link_libraries(toylisp_multidocument PUBLIC Qt5::Core)
-set_target_properties(toylisp_multidocument PROPERTIES AUTOMOC OFF AUTORCC OFF)
-add_library(toylisp_multidocument_archive
-        src/multidocument/atomicoutput.cpp
-        src/multidocument/archivestore.cpp)
-target_link_libraries(toylisp_multidocument_archive
-        PUBLIC toylisp_multidocument PRIVATE toylisp_zip)
-set_target_properties(toylisp_multidocument_archive PROPERTIES AUTOMOC OFF AUTORCC OFF)
-add_library(toylisp_multidocument_sessions
-        src/multidocument/objectsession.cpp
-        src/multidocument/multidocumentsession.cpp)
-target_link_libraries(toylisp_multidocument_sessions
-        PUBLIC toylisp_multidocument_archive Qt5::Gui)
-set_target_properties(toylisp_multidocument_sessions PROPERTIES AUTORCC OFF)
 add_library(toylisp_multidocument_render
         src/multidocument/render/source.cpp
         src/multidocument/render/sourceparser.cpp
@@ -42,7 +31,8 @@ add_library(toylisp_multidocument_render
         src/multidocument/render/imagedecoder.cpp
         src/multidocument/render/packageresolver.cpp
         src/multidocument/render/composer.cpp)
-target_link_libraries(toylisp_multidocument_render PUBLIC toylisp_multidocument Qt5::Gui
+target_include_directories(toylisp_multidocument_render PUBLIC src)
+target_link_libraries(toylisp_multidocument_render PUBLIC MultiDocument::Core Qt5::Gui
         PRIVATE toylisp_editor_blocks)
 set_target_properties(toylisp_multidocument_render PROPERTIES AUTOMOC OFF AUTORCC OFF)
 add_library(toylisp_core
@@ -50,7 +40,6 @@ add_library(toylisp_core
         src/evaluators/arith/arithmeticevaluator.cpp)
 target_include_directories(toylisp_core PUBLIC src)
 target_link_libraries(toylisp_core PUBLIC Qt5::Core)
-include(CTest)
 set(SANSKRIT_BUILD_QT_SERVICE ON)
 add_subdirectory(src/sanskrit)
 add_library(toylisp_sanskrit_evaluators
@@ -79,7 +68,7 @@ add_library(toylisp_ui
         src/editor/brackets.cpp
         resources/icons.qrc)
 target_link_libraries(toylisp_ui PUBLIC toylisp_sanskrit_evaluators sanskrit_qt
-        toylisp_multidocument_sessions toylisp_multidocument_render
+        MultiDocument::Sessions toylisp_multidocument_render
         toylisp_editor_blocks Qt5::Widgets)
 target_compile_definitions(toylisp_ui PRIVATE
         TOYLISP_PYTHON_MACRO_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/src/macro/python"
@@ -94,7 +83,6 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
             AUTOMOC OFF AUTORCC OFF ENABLE_EXPORTS ON)
     target_link_libraries(lisp500 PRIVATE m ${CMAKE_DL_LIBS})
 endif ()
-include(CTest)
 if (BUILD_TESTING)
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if (Python3_Interpreter_FOUND)
@@ -102,39 +90,21 @@ if (BUILD_TESTING)
                 COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/sanskritmacrotests.py)
     endif ()
     find_package(Qt5 5.15.13 REQUIRED COMPONENTS Test)
-    add_executable(toylisp_multidocument_tests tests/multidocumenttests.cpp)
-    target_link_libraries(toylisp_multidocument_tests PRIVATE
-            toylisp_multidocument toylisp_zip Qt5::Test)
-    add_test(NAME toylisp_multidocument_tests COMMAND toylisp_multidocument_tests)
-    add_executable(toylisp_multidocument_archive_tests tests/multidocumentarchivetests.cpp)
-    target_link_libraries(toylisp_multidocument_archive_tests PRIVATE
-            toylisp_multidocument_archive toylisp_zip Qt5::Test)
-    if (Python3_Interpreter_FOUND)
-        target_compile_definitions(toylisp_multidocument_archive_tests PRIVATE
-                TOYLISP_ARCHIVE_TEST_PYTHON="${Python3_EXECUTABLE}")
-    endif ()
-    add_test(NAME toylisp_multidocument_archive_tests COMMAND toylisp_multidocument_archive_tests)
-    add_executable(toylisp_multidocument_session_tests tests/multidocumentsessiontests.cpp)
-    target_link_libraries(toylisp_multidocument_session_tests PRIVATE
-            toylisp_multidocument_sessions Qt5::Test)
-    add_test(NAME toylisp_multidocument_session_tests COMMAND toylisp_multidocument_session_tests)
-    set_tests_properties(toylisp_multidocument_session_tests
-            PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_executable(toylisp_multidocument_render_tests tests/multidocumentrendertests.cpp)
     target_link_libraries(toylisp_multidocument_render_tests PRIVATE
-            toylisp_multidocument_render toylisp_multidocument_sessions Qt5::Test)
+            toylisp_multidocument_render MultiDocument::Sessions Qt5::Test)
     add_test(NAME toylisp_multidocument_render_tests COMMAND toylisp_multidocument_render_tests)
     set_tests_properties(toylisp_multidocument_render_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_multidocument_resource_tests tests/multidocumentresourcetests.cpp)
     target_link_libraries(toylisp_multidocument_resource_tests PRIVATE
-            toylisp_multidocument_render toylisp_multidocument_sessions Qt5::Test)
+            toylisp_multidocument_render MultiDocument::Sessions Qt5::Test)
     add_test(NAME toylisp_multidocument_resource_tests COMMAND toylisp_multidocument_resource_tests)
     set_tests_properties(toylisp_multidocument_resource_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_multidocument_evaluation_tests tests/multidocumentevaluationtests.cpp)
     target_link_libraries(toylisp_multidocument_evaluation_tests PRIVATE
-            toylisp_multidocument_render toylisp_multidocument_sessions Qt5::Test)
+            toylisp_multidocument_render MultiDocument::Sessions Qt5::Test)
     add_test(NAME toylisp_multidocument_evaluation_tests COMMAND toylisp_multidocument_evaluation_tests)
     set_tests_properties(toylisp_multidocument_evaluation_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
@@ -144,7 +114,7 @@ if (BUILD_TESTING)
     set_tests_properties(toylisp_document_tab_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_multidocument_ui_tests tests/multidocumentuitests.cpp)
-    target_link_libraries(toylisp_multidocument_ui_tests PRIVATE toylisp_ui toylisp_zip Qt5::Test)
+    target_link_libraries(toylisp_multidocument_ui_tests PRIVATE toylisp_ui QuaZip::QuaZip Qt5::Test)
     add_test(NAME toylisp_multidocument_ui_tests COMMAND toylisp_multidocument_ui_tests)
     set_tests_properties(toylisp_multidocument_ui_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)

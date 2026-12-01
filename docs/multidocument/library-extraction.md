@@ -1,0 +1,355 @@
+# MultiDocument als eigenständige Bibliothek
+
+Stand: 1. Dezember 2026. **Etappen 1.1 und 1.2 sind abgeschlossen:**
+Architektur/Inventar und eigenständig baubare Core-/Archive-/Sessions-Komponenten.
+Installation/Exporte ab 1.3 und Erweiterungsschnittstellen ab 2.1 sind geplant.
+Dieses Dokument ergänzt die abgeschlossenen Produktetappen
+M01–M14; deren Nummerierung und Abnahmen bleiben erhalten.
+
+## 1. Ziel und vereinbarte Grundlage
+
+MultiDocument liegt innerhalb dieses Repositorys als unabhängig baubare
+C++-/Qt-Bibliothek vor. ToyLisp bleibt ihr erster Anwender. Ein späteres
+eigenes Repository und eine ausführliche Beispielanwendung folgen gesondert.
+
+Verbindliche Grundlage dieser Auslagerung:
+
+- C++17, CMake 3.16+, Qt 5.15.13; Qt-6-Unterstützung kommt später.
+- C++-Namespace `multidocument`, Klassen/Strukturen in PascalCase und Methoden
+  in camelCase. Die bestehenden Klassennamen bleiben erhalten.
+- Datenmodell, Archiv und Sessions bilden drei getrennte Komponenten.
+- Vorhandene ZIPs, Manifestversion, IDs, Pfade, Objektfolge und Payloadbytes
+  behalten ihre Bedeutung. Die Grenzen aus [format-v1.md](format-v1.md) gelten weiter.
+- Die Bibliothek führt keine Evaluatoren, Makros oder Provideranfragen aus.
+  Editor- und Renderer-Erweiterungen gehören zum zweiten Vorhaben.
+- Die öffentlichen Header und Build-Targets sind mit 1.2 vorhanden.
+  Exportmakros und Installationskommandos folgen in 1.3.
+
+Die Projektversion beginnt als Entwicklungsversion 0.1.0. Das ist von
+Manifestversion 1 unabhängig. Vor Abschluss der Editor-/Renderer-Auslagerung
+wird keine langfristige ABI-Stabilität der neuen Bibliothek zugesagt.
+
+## 2. Ergebnis der Bestandsaufnahme in 1.1
+
+Die drei unteren Komponenten waren bereits getrennte CMake-Libraries im
+ToyLisp-Build. Ihre Quelltexte hängen nicht von Widgets, MainWindow, Editor,
+EvaluatorRegistry, Makrodiensten, Sanskrit-Diensten oder Netzwerktransporten ab.
+Das Inventar umfasst neun öffentliche Header, zwei private Header und acht .cpp-Dateien.
+
+| Target vor 1.2 | Inhalt | Direkte Abhängigkeiten vor 1.2 |
+| --- | --- | --- |
+| `toylisp_multidocument` | Objekttypen, Manifest, Pfade, Grenzen und Wertmodell | öffentlich Qt5::Core |
+| `toylisp_multidocument_archive` | ZIP-I/O und atomare Ausgaben | öffentlich Modell, privat `toylisp_zip` → QuaZip::QuaZip |
+| `toylisp_multidocument_sessions` | Bearbeitbarer Bestand und Inhaltsfassungen | öffentlich Archiv und Qt5::Gui |
+
+Der bisherige globale Konfigurationsablauf verlangte dennoch Widgets, Network,
+utf8proc und weitere ToyLisp-Komponenten. Der eigene Projekteinstieg in 1.2
+beseitigt diese Konfigurationskopplung. Die folgenden Abschnitte beschreiben
+die jetzigen Pfade/Targets; die Tabelle hält die ursprüngliche Inventur fest.
+
+Zwei weitere Befunde aus 1.1:
+
+1. `tests/multidocumenttests.cpp` enthielt trotz des QtCore-Modells eine direkte
+   QuaZip-Abhängigkeitsprobe. Seit 1.2 gehört diese Probe zur Archivprüfung;
+   eine reine Core-Konfiguration baut ihre Modelltests ohne QuaZip.
+2. `MultiDocument::MultiDocument()` erzeugt derzeit main.txt/style.css und enthält
+   in der initialen CSS-Datei auch `.devanagari { font-size: 18pt; }`. Das ist eine
+   vorhandene Profilvorgabe, keine benötigte Sanskrit-Codeabhängigkeit. Vorhaben 1
+   erhält diesen Anfangsbestand bytegleich. In 2.3 wird die Vorgabe über eine
+   anwendungsneutrale Initialisierungsmöglichkeit dem ToyLisp-/Sanskrit-Profil
+   zugeordnet. Die konkrete Initialisierungs-API wird dort zusammen mit dem
+   Erweiterungsprofil festgelegt; damit ist diese Policy noch kein dauerhaft
+   festgeschriebener Bibliotheksdefault.
+
+Auch die historische Formatkennung `toylisp-multidocument` bleibt in Version 1
+unverändert. Ihre Schreibweise erzeugt keine Abhängigkeit von der Anwendung.
+Eine Umbenennung wäre eine gesonderte Format-/Migrationsentscheidung und gehört
+nicht zur Auslagerung.
+
+## 3. Öffentliche Komponenten und Header
+
+Die folgende Liste ist die vollständige öffentliche Oberfläche von Vorhaben 1.
+Die Header liegen seit 1.2 unter `libs/multidocument/include/multidocument/`;
+ihre öffentlichen Include-Pfade behalten das Präfix `multidocument/`.
+
+### Core
+
+| Öffentlicher Header | Öffentliche Typen/Funktionen | Verantwortung |
+| --- | --- | --- |
+| `multidocument/documentobject.h` | `ObjectType`, `ObjectMetadata`, `DocumentObject`, `objectTypeName`, `objectTypeFromName` | Typ, stabile Identität, interner Pfad und Bytes eines Objekts. |
+| `multidocument/documentlimits.h` | `DocumentLimits` | Dokumentierte Grenzen des bestehenden Formats und I/O. |
+| `multidocument/internalpath.h` | `InternalPath` | Einheitliche Validierung und Auflösung interner Pfade, auch für spätere Renderer. |
+| `multidocument/manifest.h` | `Manifest` | Metadaten, Validierung und JSON-Serialisierung. |
+| `multidocument/multidocument.h` | `MultiDocument` | Kopierbarer vollständiger Datenstand einschließlich Objekt- und Rollenauswahl. |
+
+Core benötigt nur QtCore. Das Wertmodell besitzt weder Widgets noch
+Bearbeitungshistorien, Jobs oder lokalen Anzeigezustand. Seine Objektreferenzen
+gelten bis zur nächsten Mutation; längerlebige Verbindungen verwenden IDs.
+
+### Archive
+
+| Öffentlicher Header | Öffentliche Typen/Funktionen | Verantwortung |
+| --- | --- | --- |
+| `multidocument/atomicoutput.h` | `AtomicOutput`, `AtomicOutputFactory`, `createAtomicOutput` | Injizierbare atomare Ausgabe mit Commit-/Abbruchvertrag. |
+| `multidocument/archivestore.h` | `ArchiveStore`, `CancellationCheck` | Transaktionales ZIP-Laden, atomare Gesamtsicherung und Einzelobjektexport. |
+
+`AtomicOutput` bleibt bewusst ein öffentlicher, fortgeschrittener Erweiterungspunkt.
+Damit lassen sich Schreib-/Commitfehler zuverlässig testen und eigene atomare
+Ausgaben anbinden. Der gewöhnliche Anwender verwendet den vorhandenen Default.
+Die konkrete QSaveFile-Implementierung bleibt privat.
+
+Kein öffentlicher Header enthält QuaZip- oder zlib-Typen. QuaZip 1.4+ für Qt5
+und dessen zlib-Abhängigkeit bleiben Implementierungsabhängigkeiten. Die
+Abbruchprüfung bleibt synchron und wird zwischen Arbeitsschritten ausgewertet;
+sie führt weder einen eigenen Eventloop noch neue Worker ein.
+
+### Sessions
+
+| Öffentlicher Header | Öffentliche Typen/Funktionen | Verantwortung |
+| --- | --- | --- |
+| `multidocument/objectsession.h` | `ObjectSession`, `isTextObject` | Konkrete Inhaltsfassung, bei Text mit einem lazily erzeugten Quell-QTextDocument und dessen Text-Undo. |
+| `multidocument/multidocumentsession.h` | `MultiDocumentSession`, `ObjectInput`, `FileImport`, `ConflictAction`, `ConflictResolution`, `ConflictResolver` | Laufender Bestand, Dateiaktionen/-historie, Archivpfad, Saved-Vergleich, Revisionen und Konfliktentscheidungen. |
+
+Sessions benötigen QtGui und Archive. Die Archivabhängigkeit bleibt öffentlich,
+weil die vorhandenen Load-/Save-/Exportmethoden `ArchiveStore` in ihrem Vertrag
+verwenden. Eine zusätzliche abstrakte Speicherschicht ist für diese Auslagerung
+nicht erforderlich.
+
+Die folgenden bestehenden Regeln sind Teil der öffentlichen Semantik:
+
+- Metadaten und Zuordnung der Objekt-ID liegen in MultiDocumentSession;
+  ObjectSession beschreibt die jeweilige Inhaltsfassung.
+- Jede Inhaltsfassung besitzt höchstens ein Quell-QTextDocument. Dessen Zeiger
+  ist geliehen; ein Editor übernimmt nicht dessen Eigentum und initialisiert
+  den bestehenden Text beim Anbinden nicht erneut.
+- Session und Dateiaktionshistorie halten Inhaltsfassungen über shared_ptr;
+  entfernte/ersetzte Fassungen dürfen bis zum Verwerfen des entsprechenden
+  Historienzweigs weiterleben. UI-Anbindungen verwenden schwache Rückverweise.
+- Umbenennen erhält die Inhaltsfassung; Ersetzen erzeugt eine neue Fassung bei
+  gleicher Objekt-ID. Datei-Undo erhält die Text-Historie der vorherigen Fassung.
+- Ungültigwerden und Generation sichern die Bindung verspäteter Ergebnisse.
+  Reaktivierung durch Datei-Undo macht alte Aufträge nicht wieder gültig.
+- Dirty-Status entsteht aus dem Vergleich tatsächlicher Daten/Metadaten mit
+  dem gespeicherten Wertbestand. Der Datei-Undo-Index allein bestimmt ihn nicht.
+- Die Qt-Objekte und ihre Aufrufe bleiben im jeweiligen besitzenden Thread.
+  Die Auslagerung fügt keine threadübergreifende Bearbeitungssemantik hinzu.
+- Inhalts-, Speicher- und Historienänderungen werden über die bestehenden
+  Signale gemeldet. Die Session erstellt keine Widgets und startet keine Jobs.
+
+In 1.3 kommen generierte öffentliche Export-/Versionsheader hinzu. Für die drei
+Komponenten werden getrennte Exportmakros vorgesehen:
+`MULTIDOCUMENT_CORE_EXPORT`, `MULTIDOCUMENT_ARCHIVE_EXPORT` und
+`MULTIDOCUMENT_SESSIONS_EXPORT`. Exportiert werden die öffentlichen Klassen und
+nicht-inline Funktionen; private Hilfstypen erhalten dadurch keine öffentliche API.
+
+## 4. Private Implementierung und Anwendungsgrenzen
+
+| Bereich | Entscheidung |
+| --- | --- |
+| `atomicoutput_p.h` / `SaveFileOutput` | Private Archivimplementierung, wird nicht installiert. |
+| `archivestore_p.h` / `ArchiveEntry` mit `unz64_file_pos` | Privates QuaZip-/ZIP-Detail, wird nicht installiert. |
+| Anonyme Helfer, private Methoden sowie Session-`Entry`/`State`/`FileAction` | Implementierungsdetails; keine separate öffentliche API. Private Klassendaten können zunächst weiterhin im öffentlichen Klassenheader stehen. |
+| `src/multidocument/render/` | Bleibt zunächst im ToyLisp-Build. Die allgemeine Render-Komponente und ihr öffentlicher Vertrag entstehen erst in 2.1–2.3. |
+| `src/ui/multidocument/` | Bleibt zunächst im ToyLisp-Build. Allgemeine Widgets und Anwendungsadapter werden in 2.4–2.5 getrennt. |
+| `Editor`, Evaluatoren, Makrodienste, Sanskrit-Dienste | Bleiben bei ToyLisp beziehungsweise ihren bestehenden Bibliotheken. |
+| `DocumentTab`, `MultiDocumentTab`, MainWindow und Haupttoolbar-Routing | ToyLisp-Integration; kein Bestandteil von Core/Archive/Sessions. |
+| `src/editor/blocks.*` | Bleibt zunächst bestehende gemeinsame ToyLisp-Infrastruktur. Die Abhängigkeit des Renderers wird in 2.2 über die ToyLisp-Erweiterung aufgelöst. |
+| Lokale QSettings, Anzeigezustand, Icons, Schriftvorgaben | UI-/Anwendungspolitik; keine neue Abhängigkeit der unteren Komponenten. Entkopplung in 2.5. |
+
+Ein Header wird künftig ausdrücklich als öffentlich installiert. Ein pauschaler
+Installationsglob über alle .h-Dateien und ein öffentliches Include-Verzeichnis
+für das gesamte ToyLisp-src würden diese Grenze aufheben und werden vermieden.
+Eine Pimpl-Umstellung allein aus Anlass der Auslagerung ist nicht vorgesehen;
+die Entwicklungsversion erhält zunächst die bestehenden Besitzverhältnisse.
+
+## 5. Verzeichnis- und CMake-Vertrag
+
+Seit 1.2 gibt es dieses eigenständige Unterprojekt:
+
+```text
+libs/multidocument/
+  CMakeLists.txt
+  include/multidocument/     # ausschließlich öffentliche Header
+  src/                      # Implementierung und private Header
+  cmake/                    # QuaZip-Suche; Paketkonfiguration/Exporte folgen in 1.3
+  tests/                    # untere Regressionen und Build-Konfigurationsprüfungen
+```
+
+Die drei unteren Implementierungen sind dorthin verschoben, nicht kopiert und
+doppelt kompiliert. Renderer und UI bleiben bis Vorhaben 2 an ihren bisherigen
+Orten. Bestehende Includes wie `multidocument/multidocument.h` bleiben verwendbar.
+Schema und Formatvertrag bleiben in `docs/multidocument/` referenzierbar; ein
+späteres eigenes Repository erhält seine zugehörigen Verträge mit.
+
+Der geplante CMake-Paketname ist **MultiDocument**. Das ist unabhängig vom
+vereinbarten kleingeschriebenen C++-Namespace. Die folgenden Build-Targets
+existieren; ihre Installation folgt in 1.3:
+
+| Komponente | Internes Build-Target | Öffentliches Build-/Install-Target | Öffentliche Abhängigkeiten |
+| --- | --- | --- | --- |
+| Core | `multidocument_core` | `MultiDocument::Core` | Qt5::Core |
+| Archive | `multidocument_archive` | `MultiDocument::Archive` | MultiDocument::Core |
+| Sessions | `multidocument_sessions` | `MultiDocument::Sessions` | MultiDocument::Archive, Qt5::Gui |
+
+```mermaid
+flowchart TD
+    S["MultiDocument::Sessions"] --> A["MultiDocument::Archive"]
+    S --> G["Qt5::Gui"]
+    A --> C["MultiDocument::Core"]
+    C --> Q["Qt5::Core"]
+    A -.->|Implementierungsabhängigkeit| Z["QuaZip::QuaZip / zlib"]
+```
+
+ToyLisp bindet das Unterprojekt über `add_subdirectory()` ein und verwendet
+die neuen öffentlichen Targets direkt. Die bisherigen drei Bibliotheks-Targetnamen
+und der `toylisp_zip`-Wrapper entfallen. Die drei bestehenden CTest-Namen bleiben
+erhalten, damit Abnahmen weiterhin gezielt aufrufbar sind. Ihre Klassen und der
+unabhängige Python-ZIP-Helfer sind in das Unterprojekt verschoben.
+
+Die Bibliotheken übernehmen das übliche `BUILD_SHARED_LIBS`; ohne gesetzte Option
+bleibt der CMake-Default statisch. Symbol- und Shared-Paketprüfung folgen in
+1.3/1.4. Mindeststandard und AUTOMOC-Einstellungen
+werden targetbezogen gesetzt. Core/Archive benötigen kein MOC, Sessions schon.
+Das Unterprojekt verändert weder globale Compileroptionen noch den Qt-Kit-Pfad
+der einbettenden Anwendung.
+
+Für die getrennte Konfiguration gelten diese Optionen:
+
+| Option | Default | Bedeutung |
+| --- | --- | --- |
+| `MULTIDOCUMENT_BUILD_ARCHIVE` | ON | Archive und QuaZip-Abhängigkeit aktivieren. |
+| `MULTIDOCUMENT_BUILD_SESSIONS` | ON | Sessions und QtGui aktivieren; benötigt Archive. |
+| `MULTIDOCUMENT_BUILD_TESTS` | ON bei eigenständiger Konfiguration, sonst OFF | Untere Tests mit Qt Test bauen. ToyLisp schaltet sie passend zu seinem BUILD_TESTING ein. |
+
+Sessions ON mit Archive OFF wird mit einer verständlichen Konfigurationsmeldung
+zurückgewiesen. Core-only ist Archive OFF und Sessions OFF; dafür sind weder
+QtGui noch QuaZip nötig. Ohne Tests ist auch Qt Test keine Voraussetzung. Die
+Unterscheidung eigenständig/eingebettet muss mit CMake 3.16 funktionieren.
+
+Ein Quellbaum-Verbraucher kann bereits über `add_subdirectory()` und die
+öffentlichen Targets linken; unabhängige Testprojekte prüfen das mit 1.2.
+Portable Build-Kommandos stehen im [Bibliotheks-README](../../libs/multidocument/README.md).
+Ab 1.3 soll ein externer Installations-Verbraucher beispielsweise so linken:
+
+```cmake
+find_package(MultiDocument 0.1 CONFIG REQUIRED COMPONENTS Sessions)
+target_link_libraries(myapp PRIVATE MultiDocument::Sessions)
+```
+
+Ohne COMPONENTS wird Core angefordert. Sessions lädt Archive und Core transitiv;
+Archive lädt Core. Angeforderte, aber nicht mitinstallierte Komponenten führen
+zu einer verständlichen Fehlermeldung. Komponentenexporte und Abhängigkeitssuche
+werden so getrennt, dass ein reiner Core-Verbraucher aus einer vollständigen
+Installation keine QtGui-/QuaZip-Entwicklungspakete finden muss.
+
+QuaZip bleibt privat im C++-Vertrag. Bei statischen Bibliotheken muss die
+Paketkonfiguration dessen Link-Abhängigkeit trotzdem korrekt weiterreichen und
+auffinden. Es werden keine absoluten ToyLisp-, Workstation- oder Build-Pfade in
+die installierte Schnittstelle exportiert und keine Pakete automatisch heruntergeladen.
+
+## 6. Reihenfolge der Umsetzung
+
+| Etappe | Gegenstand und Abschluss | Status |
+| --- | --- | --- |
+| **1.1** | Dieses Inventar, öffentliche/private Grenzen, Besitz-/Kompatibilitätsvertrag, Zielnamen und Prüfplan festlegen. | Abgeschlossen, 1. Dezember 2026. |
+| **1.2** | Eigenständigen Projekteinstieg und Verzeichnisaufteilung schaffen; drei Komponenten und ToyLisp-Integration bauen; unteren Tests eigenständigen Einstieg geben. | Abgeschlossen, 1. Dezember 2026; Nachweis unten. |
+| **1.3** | Exportmakros, öffentliche Installation, Komponentenpaket und externen Installations-Verbraucher hinzufügen. | Geplant. |
+| **1.4** | Build-Matrix, öffentliche Header, Archiv-/Session-Regressionen und vollständige ToyLisp-Abnahme einschließlich Qt-freier Suite abschließen. | Geplant. |
+| **2.1** | Renderer-Vertrag einführen und die bestehende View-Komposition darüber anbinden. | Geplant. |
+| **2.2** | Kontextbewusste Quellerweiterungen und ToyLisp-Blocksyntax vom allgemeinen Renderer trennen. | Geplant. |
+| **2.3** | Sanskrit-Versformatierung, Devanagari-Policy und zugehörige Initial-/CSS-Vorgaben als anwendungsseitiges Profil anbinden. | Geplant. |
+| **2.4** | Editor-Factory/-Adapter für QPlainTextEdit und ToyLisp-Editor einführen; gemeinsame Dokumente und Job-Lebensdauer erhalten. | Geplant. |
+| **2.5** | Widget-Komponente mit allgemeiner Ressourcen-/Settings-Anbindung verselbstständigen; ToyLisp-Tabadapter bleibt in der Anwendung. | Geplant. |
+| **2.6** | Allgemeine und ToyLisp-spezifische Betriebsart gemeinsam abnehmen. | Geplant. |
+
+Stufe 3 ist die spätere eigenständige Beispielanwendung; Stufe 4 die Festigung
+und Veröffentlichung der Bibliothek in einem eigenen Repository. In 1.3 entsteht
+lediglich ein kleiner externer Installations-/Link-/I/O-Test ohne Editoroberfläche.
+
+Die konkrete Factory-/Adapter-API, Renderer-Ergebnisform und Syntaxerweiterungen
+werden in den jeweiligen 2.x-Etappen spezifiziert. Schon jetzt steht fest, dass
+deren Typen und die ToyLisp-Registry nicht in die neun unteren öffentlichen Header
+gelangen. Auch ObjectView wird dadurch nicht vorzeitig öffentliche Kernel-API.
+
+## 7. Prüffälle für die Folgeetappen
+
+Diese Liste definiert die Abnahme über mehrere Etappen. Der tatsächlich
+ausgeführte Teil steht im Abschlussnachweis; Installationsprüfungen sind noch offen.
+
+| ID | Prüfung | Etappe |
+| --- | --- | --- |
+| K01 | Eigenständiger Default-Build nur aus dem Unterprojekt mit QtCore/QtGui/QuaZip, ohne ToyLisp-Konfiguration, Widgets, Network, utf8proc oder Sanskrit. | 1.2 |
+| K02 | Core-only mit deaktiviertem Archive/Sessions benötigt weder QuaZip noch QtGui; Tests sind optional und die verbleibende Modellsuite bleibt unabhängig. | 1.2/1.4 |
+| K03 | Nur Archive ohne Sessions benötigt QtCore/QuaZip, kein QtGui; ungültige Optionskombination meldet einen Fehler. | 1.2/1.4 |
+| K04 | Dieselben drei Bibliotheken werden im Host genau einmal gebaut und über die öffentlichen Targets benutzt; bestehende Tests laufen mit ihren bisherigen Namen. | 1.2 |
+| K05 | Installation in temporären Prefix, anschließend unabhängiger Verbraucher mit find_package und ausschließlich installierten Includes/Targets; Load/Save/Snapshot sind benutzbar. | 1.3 |
+| K06 | Installierte Header sind vollständig und jeweils selbständig includierbar; `_p.h`, QuaZip-Typen und ToyLisp-Include-Pfade sind keine öffentliche Schnittstelle. | 1.3/1.4 |
+| K07 | Core-, Archive- und Sessions-Komponentensuche lädt nur notwendige Abhängigkeiten; fehlende Pflichtkomponente wird erklärt zurückgewiesen. | 1.3/1.4 |
+| K08 | Statische und Shared-Konfigurationen bauen und linken den Verbraucher mit korrekten Symbol-/Linkexporten. Erfolgreicher Linux-Lauf ist keine Windows-Verifikation. | 1.3/1.4 |
+| K09 | Bestehende F/A/U-Abnahmen: Manifest/ZIP-Roundtrip, atomare Fehler/Abbrüche, bytegenaue Ressourcen, IDs/Pfade, beide Historien und Saved-Vergleich unverändert. | 1.2–1.4 |
+| K10 | Renderer/UI/Makros und Wiederherstellung bleiben mit den vorhandenen M01–M14-Suiten funktionsfähig; vollständiger ToyLisp-Build und separate Qt-freie Sanskrit-Suite. | 1.4 |
+| K11 | Paket bleibt nach Prefix-Verschiebung benutzbar, soweit die extern installierten Abhängigkeiten auffindbar sind; keine Quell-/Build-Pfadabhängigkeit. | 1.3/1.4 |
+
+## 8. Nachweis für 1.1 und offene Punkte
+
+Die Quell-/Header-Inventur und die vorhandenen CMake-Linkbeziehungen wurden am
+1. Dezember 2026 gelesen und gegen die oben festgelegten Komponenten abgeglichen.
+Die beiden privaten Header bleiben von der öffentlichen Liste ausgeschlossen.
+Die QuaZip-Probe der Modellsuite, die Devanagari-Anfangs-CSS und die historische
+Formatkennung sind ausdrücklich erfasst. Lokale Dokumentationslinks und
+Whitespace werden für diesen Änderungssatz geprüft.
+
+In 1.1 wurden ausschließlich Verträge und Fortschrittsdokumentation ergänzt.
+Bibliotheks-Targets, Installationspakete und K01–K11 waren in diesem Schritt noch
+nicht implementiert oder ausgeführt. Die bisherigen M01–M14-Ergebnisse bleiben ihre
+historischen Nachweise; sie werden nicht als neue Tests dieses Schritts ausgegeben.
+
+**Es bestehen keine blockierenden Rückfragen für 1.2.** Die wichtigen Vorgaben
+(Namespace, Qt5/C++17, Abtrennung zuerst, externes Repository später) sind geklärt.
+Die verbleibenden Schnittstellendetails gehören zu den genannten Folgeetappen
+und können dort anhand des Codes entschieden werden.
+
+## 9. Abschluss von 1.2
+
+Die drei Komponenten und ihre neun öffentlichen Header, acht Implementierungen
+und zwei privaten Header liegen jetzt unter `libs/multidocument/`. Die öffentlichen
+Header sind gegenüber dem bisherigen Stand bytegleich; in den Implementierungen
+wurden ausschließlich öffentliche Include-Pfade angepasst. Formatversion,
+Anfangsbestand, IDs, Payloadbytes und Session-/Undo-Semantik bleiben erhalten.
+
+Der eigenständige CMake-Einstieg benötigt keine ToyLisp-Konfiguration. QtGui
+wird erst für Sessions gesucht, QuaZip erst für Archive, Qt Test nur bei
+aktivierten Tests. Die QuaZip-Abhängigkeitsprobe ist von der Modell- in die
+Archivtests verschoben. Die drei Testsuiten behalten ihre CTest-Namen; die
+Prüfungszahlen lauten dadurch jetzt 91 für Core, 50 für Archive und weiterhin
+48 für Sessions, jeweils ohne Skip. Der Python-ZIP-Test nutzt nur die Standardbibliothek.
+
+`multidocument_build_configuration_tests` konfiguriert für jede aktivierte
+Komponente einen getrennten Verbraucher, der nur deren öffentliches Target
+verlinkt. Die Verbraucher prüfen C++17-Weitergabe bei einem Hostdefault von C++11,
+fehlende Widget-/Network-/Anwendungsabhängigkeiten, deaktivierte Komponenten
+und abgeschaltete Untertests. Die Laufzeitprüfungen umfassen Wertvalidierung,
+ZIP-Roundtrip und aktuelle Quell-Snapshots mit Text-Undo/Saved-Vergleich.
+Eine gesonderte Konfiguration muss Sessions ON mit Archive OFF zurückweisen.
+Die Verbraucher deaktivieren die Bibliothekstests; es gibt keine Testrekursion.
+
+Ausgeführt am 1. Dezember 2026 unter Linux mit Qt 5.15.13 und QuaZip 1.7.2:
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| K01: eigenständiger Default-Build in `build/multidocument` | 4/4 CTest-Suiten bestanden, einschließlich Verbraucher für alle drei Komponenten. |
+| K02: Core-only in `build/multidocument-core`, QtGui-/QuaZip-Suche deaktiviert | 2/2 CTest-Suiten bestanden. |
+| K03: Core plus Archive in `build/multidocument-archive`, QtGui-Suche deaktiviert | 3/3 CTest-Suiten bestanden; ungültige Optionskombination ebenfalls erklärt abgewiesen. |
+| K04/K09: ToyLisp mit denselben Bibliotheken | Vollständige Builds in `build` und `cmake-build-debug` erfolgreich; alle 23 Root-CTest-Suiten bestanden. |
+| Zusätzliche Regression aus K10 | Separate Qt-freie Sanskrit-Suite: 1/1 bestanden. |
+
+Archiv-/Session-Tests und der vollständige Lauf wurden wegen atomarer
+Dateioperationen beziehungsweise lokaler TCP-Tests bei Bedarf außerhalb der
+eingeschränkten Sandbox ausgeführt. Die gesonderten Verbraucher mit deaktivierten
+Untertests bauen und laufen ebenfalls erfolgreich. Dokumentationslinks und
+`git diff --check` sind geprüft.
+
+**Nächster Schritt ist 1.3:** öffentliche Export-/Versionsheader, Installation,
+Komponentenpaket und Verbraucher mit `find_package(MultiDocument)`. Diese
+Installation, Shared-Symbole, Relokation und Windows sind durch 1.2 nicht geprüft.
+Renderer-/Editor-Schnittstellen bleiben den 2.x-Etappen vorbehalten.

@@ -83,6 +83,8 @@ private:
     static int centralEntry(const QByteArray &zip, const QString &name);
 
 private slots:
+    void quaZipDependency();
+
     void roundTrip_data();
 
     void roundTrip();

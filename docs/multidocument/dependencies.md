@@ -1,17 +1,25 @@
 # MultiDocument: Build-Abhängigkeiten
 
-Stand: 29. November 2026; M01.
+Stand: 1. Dezember 2026; M01–M14 und Bibliotheksauslagerung 1.2.
 
 ToyLisp verlangt jetzt Qt **5.15.13 oder neuer innerhalb von Qt5** und
-**QuaZip 1.4 oder neuer aus der 1.x-Reihe für Qt5**. Markdown wird später mit Qt
+**QuaZip 1.4 oder neuer aus der 1.x-Reihe für Qt5**. Markdown wird mit Qt
 verarbeitet. Die eigenständige Qt-freie Sanskrit-Bibliothek braucht weder Qt
 noch QuaZip.
 
-`cmake/QuaZip.cmake` sucht das Config-Paket `QuaZip-Qt5` und kapselt dessen
-Target `QuaZip::QuaZip` als `toylisp_zip`. Es gibt keinen FetchContent- oder
-Download-Fallback. Ein fehlendes Paket wird mit einem Hinweis auf diese Datei
-gemeldet. Modell und Manifest liegen separat im QtCore-only-Target
-`toylisp_multidocument`.
+`libs/multidocument/cmake/QuaZip.cmake` sucht für Archive das Config-Paket
+`QuaZip-Qt5`, sofern kein kompatibles `QuaZip::QuaZip`-Target vorhanden ist.
+`MultiDocument::Archive` verwendet dieses Target privat; die UI-Archivfixtures
+deklarieren ihre direkte Testabhängigkeit zusätzlich im ToyLisp-Build.
+Es gibt keinen FetchContent- oder Download-Fallback. Modell und Manifest liegen
+separat im QtCore-only-Target `MultiDocument::Core`.
+
+Die [eigenständige Bibliothek](../../libs/multidocument/README.md) lässt sich
+ohne die ToyLisp-Abhängigkeiten konfigurieren. Mit
+`MULTIDOCUMENT_BUILD_ARCHIVE=OFF` und `MULTIDOCUMENT_BUILD_SESSIONS=OFF` benötigt
+sie nur QtCore, weder QuaZip noch QtGui. Nur Sessions abzuschalten erlaubt
+Core plus Archive ohne QtGui. Tests lassen sich mit
+`MULTIDOCUMENT_BUILD_TESTS=OFF` auch ohne Qt Test auslassen.
 
 ## Vorhandenes Entwicklungspaket verwenden
 

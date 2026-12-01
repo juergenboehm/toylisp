@@ -154,7 +154,7 @@ Prüfungen liegen im Archivadapter beziehungsweise Composer.
 
 ## Grenzen
 
-Die Grenzen stehen zentral in `src/multidocument/documentlimits.h`.
+Die Grenzen stehen zentral in `libs/multidocument/include/multidocument/documentlimits.h`.
 Es gibt keine stille Kürzung.
 
 | Größe | Obergrenze einschließlich Grenzwert |

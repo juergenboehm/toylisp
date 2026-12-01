@@ -11,8 +11,6 @@ private:
     static QJsonObject validManifestJson();
 
 private slots:
-    void quaZipDependency();
-
     void newDocument();
 
     void objectsAndSelections();

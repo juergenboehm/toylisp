@@ -4,8 +4,17 @@ Stand: 30. November 2026. M01–M14 sind umgesetzt; die automatisierte Gesamtabn
 ist abgeschlossen. Native Dateidialoge und Browserstart sind vom Benutzer bestätigt;
 Details und Plattformgrenzen stehen im [Abnahmeprotokoll](acceptance.md).
 
+Die spätere Abtrennung aus ToyLisp hat einen eigenen
+[Bibliotheksplan](library-extraction.md): 1.1 und 1.2 sind abgeschlossen.
+Core, Archive und Sessions liegen jetzt im eigenständig baubaren Unterprojekt
+`libs/multidocument/`. Installation/Exporte folgen in 1.3, neue Editor-/Renderer-
+Schnittstellen ab 2.1.
+
 Abschlussnotizen älterer Etappen beschreiben den damaligen Stand. Ihre Hinweise
 auf spätere Etappen sind historische Abgrenzungen, keine aktuellen offenen Arbeiten.
+Die dortigen unteren Quell-/Testpfade und Targetnamen stammen aus der Zeit vor
+1.2; aktuelle Pfade und Build-Namen stehen in der folgenden Aufteilung und im
+Bibliotheksplan.
 
 - Verbindlicher Funktionsumfang: [Spezifikation](README.md)
 - Zugehörige Testfälle: [Testplan](test-plan.md)
@@ -25,9 +34,9 @@ Nachweise stehen ausdrücklich bei den abgeschlossenen Etappen.
 
 ## Technische Aufteilung
 
-Die Aufteilung beschreibt den technischen Zielzustand. Modell, Manifest und
-Pfade unter `src/multidocument/` sind mit M01 vorhanden, der Archivadapter mit
-M02, die QtGui-Objektsitzungen und Dateiaktionshistorie mit M03.
+Modell, Manifest und Pfade sind mit M01 vorhanden, der Archivadapter mit M02,
+die QtGui-Objektsitzungen und Dateiaktionshistorie mit M03. Seit Auslagerung 1.2
+liegen diese drei Komponenten unter `libs/multidocument/`.
 M04 ergänzt den gemeinsamen Tabvertrag und seine Anbindung im Hauptfenster.
 M05 ergänzt die MultiDocument-Shell mit Dateiansicht und Archiv-I/O;
 M06 ergänzt Subeditoren, vollständige Dateiverwaltung und Bildbetrachter.
@@ -39,15 +48,15 @@ verbleibenden Etappen ist unverändert. M12 ergänzt Linknavigation und Verlauf.
 M13 ergänzt lokale Anzeigemetadaten und Wiederherstellung ohne Archivänderung.
 Die folgende Aufteilung beschreibt den realisierten technischen Zustand:
 
-| Bereich | Vorgeschlagener Ort | Verantwortung |
+| Bereich | Aktueller Ort | Verantwortung |
 | --- | --- | --- |
-| Bestand und Manifest | `src/multidocument/` | Objektidentitäten, Pfade, Bytes, Versionierung, Referenzen, Speicherstatus |
-| Archivadapter | `src/multidocument/` | QuaZip lesen/schreiben, Fehler und atomarer Abschluss |
-| Text-/Objektsitzungen | `src/multidocument/` mit bei Bedarf eigener QtGui-Schicht | Autoritativer Textstand, Dokumentlebensdauer und Undo-Erhaltung |
+| Bestand und Manifest | `libs/multidocument/`, Core | Objektidentitäten, Pfade, Bytes, Versionierung, Referenzen, Speicherstatus |
+| Archivadapter | `libs/multidocument/`, Archive | QuaZip lesen/schreiben, Fehler und atomarer Abschluss |
+| Text-/Objektsitzungen | `libs/multidocument/`, Sessions (QtGui) | Autoritativer Textstand, Dokumentlebensdauer und Undo-Erhaltung |
 | Komposition | `src/multidocument/render/` | Eingabemodi, eigene Tags, Includes, Quellenzuordnung, Sanskrit-Formatierung |
 | Meta-Widget und Verwaltungsansicht | `src/ui/multidocument/` | Subeditoren, Dateiansicht, Bildansicht, lokale Actions |
 | Äußere Tabs | `src/ui/` | Gemeinsamer Vertrag für einfache Editor- und MultiDocument-Tabs |
-| Neue Regressionen | `tests/`, `tests/fixtures/multidocument/` | Kleine versionierte Offline-Fälle |
+| Regressionen | `libs/multidocument/tests/` sowie `tests/` und `tests/fixtures/multidocument/` | Untere Bibliothekstests und Anwendungsregressionen mit kleinen Offline-Fällen |
 
 Der bestehende `toylisp_core` bleibt QtCore-only. MultiDocument-Modell und
 Archivadapter benötigen keine Widgets. QTextDocument-bezogene Funktionen werden

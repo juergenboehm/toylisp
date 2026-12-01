@@ -3,12 +3,10 @@
 #include "multidocument/documentlimits.h"
 #include "multidocument/internalpath.h"
 #include "multidocument/multidocument.h"
-#include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QUuid>
 #include <QtTest>
-#include <quazip/quazip.h>
 
 using namespace multidocument;
 
@@ -21,15 +19,6 @@ QJsonObject MultiDocumentTests::validManifestJson()
         qFatal("Cannot create manifest fixture: %s", qPrintable(error));
 
     return QJsonDocument::fromJson(json).object();
-}
-
-void MultiDocumentTests::quaZipDependency()
-{
-    QuaZip archive;
-    QCOMPARE(archive.getMode(), QuaZip::mdNotOpen);
-    QCOMPARE(
-        QByteArray(QCoreApplication::instance()->metaObject()->className()),
-        QByteArray("QCoreApplication"));
 }
 
 void MultiDocumentTests::newDocument()

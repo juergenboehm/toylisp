@@ -7,6 +7,7 @@ unless stated otherwise. Workstation paths describe the existing development
 machine; they are not requirements for other installations.
 
 - [Implementation status and capabilities](#implementation-status)
+- [Reusable MultiDocument library: extraction plan](#reusable-multidocument-library-extraction-plan)
 - [Evaluation blocks](#evaluation-blocks)
 - [Python text macros](#python-text-macros)
 - [Sanskrit lookup](#sanskrit-lookup)
@@ -90,6 +91,50 @@ example projects and screenshots, including an additional X11 run. The native
 file dialogs and an actual external browser launch have been confirmed by the
 user. Windows remains unverified. Later features such as audio playback and generated
 graphics remain outside this first stage.
+
+## Reusable MultiDocument library
+
+Stages 1.1/1.2 of the [extraction contract](multidocument/library-extraction.md)
+are complete as of December 1, 2026. The independent project in
+[libs/multidocument](../libs/multidocument/README.md) provides `MultiDocument::Core`,
+`MultiDocument::Archive` and `MultiDocument::Sessions` build-tree targets under the
+C++ namespace `multidocument`. Nine public headers live in
+`libs/multidocument/include/multidocument/`; implementation files and two private
+headers live in `src/` within that project. ToyLisp uses these same targets through
+`add_subdirectory()`, without compiling duplicate library sources. Existing include
+paths beginning with `multidocument/` remain valid.
+
+Core needs only QtCore; Archive adds private QuaZip/zlib; Sessions adds QtGui.
+None needs Widgets, Network, utf8proc, Sanskrit or the ToyLisp services. The
+component options `MULTIDOCUMENT_BUILD_ARCHIVE` and `MULTIDOCUMENT_BUILD_SESSIONS`
+default to ON; Sessions requires Archive. Disable both for Core-only, or just
+Sessions for Core plus Archive. Tests default to ON for a standalone configuration
+and OFF when embedded. ToyLisp follows its own `BUILD_TESTING` setting. C++17 and
+MOC requirements are target properties, leaving the host's compiler defaults intact.
+
+From the ToyLisp root, the current workstation can build the library independently:
+
+```bash
+cmake -S libs/multidocument -B build/multidocument -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="/home/juergen/Qt/Qt5.15.13;$PWD/build/dependencies/quazip-qt5" -DZLIB_ROOT=/home/juergen/Qt/BuildDependencies/Qt5.15.13/usr
+cmake --build build/multidocument
+ctest --test-dir build/multidocument --output-on-failure
+```
+
+The three lower suites and the new build-tree consumer matrix pass independently
+(4/4 CTest suites). Core-only (2/2) and Core plus Archive (3/3) pass without QtGui;
+Core-only also needs no QuaZip. The consumers link only the public aliases and
+exercise value validation, archive roundtrips and current session snapshots/undo.
+Both full application builds (`build`, `cmake-build-debug`) succeed, all 23 root
+CTest suites pass, and the separate Qt-free Sanskrit suite passes. Atomic saves
+and local TCP tests were run outside the restricted sandbox where needed.
+
+C++17, Qt 5.15.13 and the version-1 ZIP format, including the historical
+`toylisp-multidocument` identifier and initial main.txt/style.css bytes, are retained.
+Installation, export macros and `find_package(MultiDocument)` follow in 1.3;
+shared-library packaging and installed consumer checks remain pending. Qt 6 comes
+later. Rendering, widgets and ToyLisp integration remain in their current targets
+until 2.x. Domain syntax, initial Devanagari CSS and editor/job hooks are explicit
+follow-up boundaries.
 
 ## Current capabilities
 
@@ -663,8 +708,8 @@ ctest --test-dir build --output-on-failure
 It covers M01/F01–F03: initial objects, stable IDs, selection/rename invariants,
 transactional manifest parsing and model changes, format/type/selection errors,
 Unicode paths, relative resolution, file/directory collisions and size limits.
-Its QuaZip smoke check verifies the discovered Qt5 dependency without archive I/O.
-The separate `toylisp_multidocument_archive_tests` covers M02/A01–A06:
+It no longer links QuaZip. The separate `toylisp_multidocument_archive_tests`
+owns the QuaZip dependency smoke check and covers M02/A01–A06:
 byte-exact mixed-object roundtrips, transactional loads, malformed archives,
 CRC checks and limits, cancellation, save-as/export, and injected open, write,
 ZIP-finalization and commit failures. It uses real `QSaveFile` staging, including
@@ -678,6 +723,10 @@ conflict choices, both undo histories, content-version lifetime/invalidation,
 exact saved-state comparisons, current draft export and failed/cancelled saves.
 It also checks UTF-8 errors, untouched byte preservation and LF/CRLF behavior.
 M06 binds existing Editor widgets directly to these source documents.
+These three suites and their ZIP helper now live under `libs/multidocument/tests/`.
+`multidocument_build_configuration_tests` additionally builds separate source-tree
+consumers for each enabled component, checks dependency isolation and C++17
+propagation, and rejects Sessions ON with Archive OFF. It does not test installation.
 The `toylisp_document_tab_tests` checks M04's common contract with mixed tab
 fixtures: outer-document save/close and titles, editor/view switching, disabled
 text actions, modal cancellation/failure, tab moves, hidden jobs, macro restart

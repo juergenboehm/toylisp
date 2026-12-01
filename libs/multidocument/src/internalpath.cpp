@@ -1,6 +1,6 @@
-#include "internalpath.h"
+#include "multidocument/internalpath.h"
 
-#include "documentlimits.h"
+#include "multidocument/documentlimits.h"
 #include <QStringList>
 
 namespace multidocument {

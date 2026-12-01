@@ -1,6 +1,6 @@
-#include "multidocument.h"
+#include "multidocument/multidocument.h"
 
-#include "documentlimits.h"
+#include "multidocument/documentlimits.h"
 #include <utility>
 #include <QUuid>
 

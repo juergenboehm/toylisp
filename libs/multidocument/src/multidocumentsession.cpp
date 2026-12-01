@@ -1,7 +1,7 @@
-#include "multidocumentsession.h"
+#include "multidocument/multidocumentsession.h"
 
-#include "documentlimits.h"
-#include "internalpath.h"
+#include "multidocument/documentlimits.h"
+#include "multidocument/internalpath.h"
 #include <utility>
 #include <QFile>
 #include <QScopedValueRollback>

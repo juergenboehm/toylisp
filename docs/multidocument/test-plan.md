@@ -1,6 +1,6 @@
 # MultiDocument: Testplan und Abnahme
 
-Stand: 30. November 2026. F01–F03 sind mit M01, A01–A06 auf Archivebene mit M02
+Stand: 1. Dezember 2026. F01–F03 sind mit M01, A01–A06 auf Archivebene mit M02
 implementiert und ausgeführt. M03 ergänzt U01–U06 und die Sitzungsteile von
 A02–A05. M04 ergänzt die gemeinsame Tabebene von G01/G02/E01.
 M05 ergänzt die reale Shell-Ebene von G01–G03/A01–A04. M06 ergänzt reale
@@ -11,13 +11,17 @@ M10 ergänzt die reale Gesamtansicht und ihren Aktualisierungs-/Fehlerzyklus.
 M11 vervollständigt Bildansicht, gemeinsame Bildprüfung und Medienverwaltung.
 M12 ergänzt Linknavigation, Verlaufszustände und globale Back-/Forward-Actions.
 M13 ergänzt lokale Wiederherstellung einschließlich Schließ-/Abbruchregeln.
-M14 ergänzt die zusammenhängende Gesamtabnahme X01/X02. Alle 22 CTest-Suiten
-und die separate Qt-freie Sanskrit-Suite bestehen. Der aktuelle Desktopstand
+M14 ergänzt die zusammenhängende Gesamtabnahme X01/X02. Bibliotheksauslagerung
+1.2 ergänzt eine Build-/Verbrauchermatrix; alle jetzt 23 Root-CTest-Suiten und
+die separate Qt-freie Sanskrit-Suite bestehen. Die drei unteren Testsuiten
+liegen seit 1.2 unter `libs/multidocument/tests/`; ihre CTest-Namen bleiben gleich.
+Der aktuelle Desktopstand
 einschließlich bestätigter nativer Dateidialoge und Browserprobe steht im
 [Abnahmeprotokoll](acceptance.md).
 
 - Anforderungen: [Spezifikation MD-01 bis MD-16](README.md)
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
+- Bibliotheksauslagerung und K01–K11: [Plan und aktueller Nachweis](library-extraction.md)
 
 ## 1. Testaufteilung
 
@@ -33,6 +37,7 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_tests` | M01 implementiert: Modell, Manifest, Pfade und Grenzen. |
 | `toylisp_multidocument_archive_tests` | M02 implementiert: ZIP-Roundtrip, transaktionales Laden, atomare Sicherung/Export, Fehler/Abbrüche und unabhängiger ZIP-Leser. |
 | `toylisp_multidocument_session_tests` | M03 implementiert: Dateiaktionen, Konflikte, Inhaltssitzungen, beide Historien, gemeinsamer Speicherstatus und Archiv-/Exportschnittstelle; QtGui ohne Widgets. |
+| `multidocument_build_configuration_tests` | 1.2 implementiert: unabhängige Build-Verbraucher für Core und aktivierte höhere Komponenten, C++17-Weitergabe, Abhängigkeitsgrenzen und ungültige Optionskombination. Keine Installationsprüfung. |
 | `toylisp_document_tab_tests` | M04 implementiert: gemeinsamer Tabvertrag, gemischte Testtabs, Dialoge, Zielauflösung, Statuszähler und Job-/Worker-Lebensdauer. |
 | `toylisp_multidocument_render_tests` | M07 implementiert: Sprachkontexte, Absatzbildung, Markdown/HTML/lines, CSS, Quellzuordnung und reine Kandidatenerzeugung. Includes/Paketressourcen prüft die M08-Suite, Versberichte die M09-Suite. |
 | `toylisp_multidocument_resource_tests` | M08 implementiert: Includes, Pfade/URLs, Paketbilder/-CSS, Referenzfehler und getrennte Ressourcenlebensdauer. GUI-Verträge prüfen die M10-/M11-Suiten. |
@@ -67,12 +72,16 @@ Sie sind keine Aufforderung, Implementierungsdetails nachzubauen.
 
 ### Format und Modell — MD-01, MD-03, MD-04
 
-**M01-Nachweis:** F01–F03 sind in `tests/multidocumenttests.h/.cpp` umgesetzt:
-92 bestandene Qt-Testprüfungen einschließlich datengetriebener Grenz-/Fehlerfälle.
+**M01-Nachweis:** F01–F03 sind in `libs/multidocument/tests/multidocumenttests.h/.cpp` umgesetzt:
+ursprünglich 92 bestandene Qt-Testprüfungen einschließlich datengetriebener Grenz-/Fehlerfälle.
 Die Suite läuft mit QCoreApplication und verlinkt weder QtGui noch QtWidgets.
-Ein QuaZip-Smoke-Test prüft die installierte Qt5-Abhängigkeit ohne Archiv-I/O.
+Der damalige QuaZip-Smoke-Test prüfte die installierte Qt5-Abhängigkeit ohne Archiv-I/O.
 Der Konfigurationsfehler bei absichtlich deaktivierter QuaZip-Paketsuche wurde
 zusätzlich geprüft.
+
+Seit Auslagerung 1.2 gehört der Smoke-Test zur Archivsuite. Die Modellsuite
+hat jetzt 91 bestandene Prüfungen und benötigt kein QuaZip. Der eigenständige
+Core-only-Build samt Verbraucherprüfung besteht ohne QtGui/QuaZip (2/2 Suiten).
 
 | ID | Prüffall |
 | --- | --- |
@@ -82,7 +91,8 @@ zusätzlich geprüft.
 
 ### Archive und Erhaltung vorhandener Dateien — MD-03, MD-04
 
-**M02-Nachweis:** `tests/multidocumentarchivetests.h/.cpp` enthält 49 bestandene
+**M02-Nachweis:** `libs/multidocument/tests/multidocumentarchivetests.h/.cpp` enthält
+ursprünglich 49, seit 1.2 mit der verlagerten QuaZip-Probe 50 bestandene
 Qt-Testprüfungen. Die Suite benötigt nur QCoreApplication, QuaZip und Qt Test.
 Gemischte Objektbestände, leere Dateien und reine Manifestarchive,
 1024-Byte-Pfade und ein 64-MiB-Objekt überleben den Roundtrip.
@@ -95,7 +105,7 @@ Fehler bei Öffnen, Schreiben, ZIP-Abschluss und Commit werden injiziert;
 Nullschreibvorgänge und Abbrüche sind enthalten. Echte QSaveFile-Stagingdateien
 prüfen den Erhalt bestehender Ziele und das Ausbleiben partieller neuer Dateien.
 Speichern unter, Export aktueller Modellbytes und konsistente Wert-Snapshots
-werden separat geprüft. `zipinterop.py` vergleicht alle geschriebenen Bytes mit
+werden separat geprüft. `libs/multidocument/tests/fixtures/zipinterop.py` vergleicht alle geschriebenen Bytes mit
 Python-stdlib zipfile und erzeugt ein rücklesbares ZIP mit anderer Reihenfolge,
 expliziten Elternverzeichnissen und ZIP64-Headern. Python war verfügbar; der
 Test lief ohne Skip.
@@ -122,7 +132,7 @@ Verzeichniseintragsgrenzen.
 
 ### Dateiaktionshistorie und Speicherstatus — MD-04, MD-14
 
-**M03-Nachweis:** `tests/multidocumentsessiontests.h/.cpp` implementiert die
+**M03-Nachweis:** `libs/multidocument/tests/multidocumentsessiontests.h/.cpp` implementiert die
 Sitzungsebene von U01–U06 und A02–A05 mit 48 bestandenen Qt-Testprüfungen.
 Die Suite läuft mit QGuiApplication/offscreen, ohne QtWidgets oder UI-/Evaluator-
 Verknüpfung. Text-Undo/-Redo wird am wirklichen QTextDocument ausgeführt.

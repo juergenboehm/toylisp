@@ -1,0 +1,73 @@
+cmake_minimum_required(VERSION 3.16)
+
+set(module_source "@PROJECT_SOURCE_DIR@")
+set(consumer_source "@CMAKE_CURRENT_SOURCE_DIR@/cmake/consumer")
+set(matrix_root "@CMAKE_CURRENT_BINARY_DIR@/configuration-cases")
+set(components Core)
+if(@MULTIDOCUMENT_BUILD_ARCHIVE@)
+    list(APPEND components Archive)
+endif()
+if(@MULTIDOCUMENT_BUILD_SESSIONS@)
+    list(APPEND components Sessions)
+endif()
+
+set(generator_options)
+if(NOT "@CMAKE_GENERATOR_PLATFORM@" STREQUAL "")
+    list(APPEND generator_options -A "@CMAKE_GENERATOR_PLATFORM@")
+endif()
+if(NOT "@CMAKE_GENERATOR_TOOLSET@" STREQUAL "")
+    list(APPEND generator_options -T "@CMAKE_GENERATOR_TOOLSET@")
+endif()
+
+foreach(component IN LISTS components)
+    set(disable_gui ON)
+    set(disable_archive OFF)
+    if(component STREQUAL "Sessions")
+        set(disable_gui OFF)
+    elseif(component STREQUAL "Core")
+        set(disable_archive ON)
+    endif()
+    set(case_directory "${matrix_root}/${component}")
+    execute_process(COMMAND "@CMAKE_COMMAND@" -S "${consumer_source}" -B "${case_directory}"
+            -G "@CMAKE_GENERATOR@" ${generator_options}
+            "-DCMAKE_MAKE_PROGRAM=@CMAKE_MAKE_PROGRAM@"
+            "-DCMAKE_TOOLCHAIN_FILE=@CMAKE_TOOLCHAIN_FILE@"
+            "-DCMAKE_CXX_COMPILER=@CMAKE_CXX_COMPILER@"
+            "-DCMAKE_BUILD_TYPE=${CONFIGURATION}"
+            "-DCMAKE_PREFIX_PATH=@CMAKE_PREFIX_PATH@"
+            "-DQt5_DIR=@Qt5_DIR@" "-DZLIB_ROOT=@ZLIB_ROOT@"
+            "-DQuaZip-Qt5_DIR=@QuaZip-Qt5_DIR@"
+            "-DMULTIDOCUMENT_SOURCE_DIR=${module_source}" "-DCHECK_COMPONENT=${component}"
+            -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Widgets=ON
+            -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Network=ON
+            "-DCMAKE_DISABLE_FIND_PACKAGE_Qt5Gui=${disable_gui}"
+            "-DCMAKE_DISABLE_FIND_PACKAGE_QuaZip-Qt5=${disable_archive}"
+            RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+    if(NOT result STREQUAL "0")
+        message(FATAL_ERROR "${component} consumer configuration failed:\n${output}\n${errors}")
+    endif()
+    execute_process(COMMAND "@CMAKE_COMMAND@" --build "${case_directory}"
+            --config "${CONFIGURATION}" --parallel 2
+            RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+    if(NOT result STREQUAL "0")
+        message(FATAL_ERROR "${component} consumer build failed:\n${output}\n${errors}")
+    endif()
+    include("${case_directory}/consumer-${CONFIGURATION}.cmake")
+    execute_process(COMMAND "@CMAKE_COMMAND@" -E env QT_QPA_PLATFORM=offscreen "${consumer_executable}"
+            RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+    if(NOT result STREQUAL "0")
+        message(FATAL_ERROR "${component} consumer failed:\n${output}\n${errors}")
+    endif()
+    message(STATUS "MultiDocument ${component} build-tree consumer passed")
+endforeach()
+
+execute_process(COMMAND "@CMAKE_COMMAND@" -S "${module_source}"
+        -B "${matrix_root}/invalid-options" -G "@CMAKE_GENERATOR@" ${generator_options}
+        -DMULTIDOCUMENT_BUILD_ARCHIVE=OFF -DMULTIDOCUMENT_BUILD_SESSIONS=ON
+        -DMULTIDOCUMENT_BUILD_TESTS=OFF
+        RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+if(result STREQUAL "0"
+        OR NOT "${output}\n${errors}" MATCHES "MULTIDOCUMENT_BUILD_SESSIONS requires MULTIDOCUMENT_BUILD_ARCHIVE")
+    message(FATAL_ERROR "Invalid options were not rejected as expected:\n${output}\n${errors}")
+endif()
+message(STATUS "Invalid Archive/Sessions combination rejected")

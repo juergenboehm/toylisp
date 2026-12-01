@@ -2,6 +2,7 @@
 
 #include "multidocument/documentlimits.h"
 #include <utility>
+#include <QCoreApplication>
 #include <QDataStream>
 #include <QDir>
 #include <QFile>
@@ -15,6 +16,15 @@
 #include <quazip/quazipnewinfo.h>
 
 using namespace multidocument;
+
+void MultiDocumentArchiveTests::quaZipDependency()
+{
+    QuaZip archive;
+    QCOMPARE(archive.getMode(), QuaZip::mdNotOpen);
+    QCOMPARE(
+        QByteArray(QCoreApplication::instance()->metaObject()->className()),
+        QByteArray("QCoreApplication"));
+}
 
 FaultDevice::FaultDevice(QIODevice &base, std::shared_ptr<OutputState> state)
     : base(base)
@@ -644,12 +654,12 @@ void MultiDocumentArchiveTests::exportFailures()
 
 void MultiDocumentArchiveTests::independentZipReader()
 {
-#ifndef TOYLISP_ARCHIVE_TEST_PYTHON
+#ifndef MULTIDOCUMENT_ARCHIVE_TEST_PYTHON
     QSKIP("Python 3 was not found during configuration.");
 #else
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
-    const auto script = QFINDTESTDATA("fixtures/multidocument/zipinterop.py");
+    const auto script = QFINDTESTDATA("fixtures/zipinterop.py");
     QVERIFY(!script.isEmpty());
     const auto document = sampleDocument();
     QJsonObject expected;
@@ -664,7 +674,7 @@ void MultiDocumentArchiveTests::independentZipReader()
     for (const auto &mode : QStringList{"check", "create"}) {
         QProcess process;
         process.start(
-            QString::fromUtf8(TOYLISP_ARCHIVE_TEST_PYTHON),
+            QString::fromUtf8(MULTIDOCUMENT_ARCHIVE_TEST_PYTHON),
             {"-I", "-B", script, mode, mode == "check" ? qtPath : pythonPath, expectedPath});
         QVERIFY(process.waitForFinished(10000));
         const auto diagnostics = process.readAllStandardError();

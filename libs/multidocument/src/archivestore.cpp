@@ -1,8 +1,8 @@
-#include "archivestore.h"
+#include "multidocument/archivestore.h"
 
 #include "archivestore_p.h"
-#include "documentlimits.h"
-#include "internalpath.h"
+#include "multidocument/documentlimits.h"
+#include "multidocument/internalpath.h"
 #include <algorithm>
 #include <utility>
 #include <QFile>

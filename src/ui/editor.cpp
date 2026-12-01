@@ -56,6 +56,7 @@ Editor::Editor(
     }
 
     QFont iastFont("DejaVu Sans Mono");
+    //QFont iastFont("Ubuntu Mono");
 
     setFont(iastFont);
 

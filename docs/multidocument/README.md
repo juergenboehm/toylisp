@@ -18,12 +18,20 @@ nicht verifiziert.
 - [Lokaler Darstellungsstand und Wiederöffnen](display-state.md)
 - [Gesamtabnahme, Beispielarchive und Desktop-Nachweise](acceptance.md)
 - [Build-Abhängigkeiten und lokale Einrichtung](dependencies.md)
+- [Auslagerung als Bibliothek: Grenzen, öffentliche API und nächste Etappen](library-extraction.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
 
 Die Anforderungen MD-01 bis MD-16 halten die vereinbarten Produktentscheidungen
 fest. Die Architektur und Etappen im Umsetzungsplan sind technische Vorschläge
 zu ihrer Realisierung. Spätere Änderungen werden hier nachvollziehbar ergänzt.
+
+Die anschließende [Bibliotheksauslagerung](library-extraction.md) wird separat
+geführt: Etappen 1.1 und 1.2 sind seit dem 1. Dezember 2026 abgeschlossen.
+Core, Archive und Sessions bauen unter `libs/multidocument/` eigenständig und
+innerhalb von ToyLisp über die öffentlichen `MultiDocument::`-Targets.
+Installation/Exporte ab 1.3 sowie Editor-/Renderer-Schnittstellen ab 2.1 sind geplant.
+Die abgeschlossenen Produktetappen M01–M14 bleiben davon unberührt.
 
 Technische Grundlage der Erweiterung ist **Qt 5.15.13**. Dieser Kit
 steht zur Verfügung und wird bereits von beiden lokalen Build-Verzeichnissen
