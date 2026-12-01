@@ -1,4 +1,6 @@
+#include <multidocument/internalpath.h>
 #include <multidocument/multidocument.h>
+#include <multidocument/version.h>
 #include <optional>
 #include <QCoreApplication>
 #include <QDebug>
@@ -18,6 +20,11 @@
 #include <QTextCursor>
 #endif
 
+static_assert(
+    MULTIDOCUMENT_VERSION
+    == ((MULTIDOCUMENT_VERSION_MAJOR << 16) | (MULTIDOCUMENT_VERSION_MINOR << 8)
+        | MULTIDOCUMENT_VERSION_PATCH));
+
 int main(int argc, char **argv)
 {
 #if defined(CHECK_Sessions)
@@ -27,8 +34,29 @@ int main(int argc, char **argv)
 #endif
     const std::optional<multidocument::MultiDocument> initial(std::in_place);
     QString error;
+#ifdef EXPECTED_MULTIDOCUMENT_VERSION
+    if (QStringLiteral(MULTIDOCUMENT_VERSION_STRING)
+        != QStringLiteral(EXPECTED_MULTIDOCUMENT_VERSION)) {
+        qCritical() << "Package/header version mismatch.";
+        return 1;
+    }
+#endif
     if (!initial->validate(error) || initial->objects().size() != 2) {
         qCritical() << "Invalid initial document:" << error;
+        return 1;
+    }
+    multidocument::ObjectType type;
+    QString resolved;
+    QByteArray json;
+    multidocument::Manifest manifest;
+    if (!multidocument::objectTypeFromName(
+            multidocument::objectTypeName(multidocument::ObjectType::Text), type)
+        || type != multidocument::ObjectType::Text
+        || !multidocument::InternalPath::resolve("main.txt", "style.css", resolved, error)
+        || resolved != "style.css" || !initial->manifest().toJson(json, error)
+        || !multidocument::Manifest::fromJson(json, manifest, error)
+        || manifest.documentId != initial->id()) {
+        qCritical() << "Core API failed:" << error;
         return 1;
     }
 
@@ -50,10 +78,19 @@ int main(int argc, char **argv)
             return 3;
         }
     }
+    auto output = multidocument::createAtomicOutput(directory.filePath("export.txt"));
+    if (!output->open(error) || output->device().write("export") != 6 || !output->commit(error)) {
+        qCritical() << "Atomic output failed:" << error;
+        return 3;
+    }
 #endif
 
 #if defined(CHECK_Sessions)
     multidocument::MultiDocumentSession session;
+    int changes = 0;
+    QObject::connect(&session, &multidocument::MultiDocumentSession::contentsChanged, [&changes] {
+        ++changes;
+    });
     if (!session.load(path, store, error)) {
         qCritical() << "Cannot load session:" << error;
         return 4;
@@ -67,7 +104,8 @@ int main(int argc, char **argv)
     QTextCursor cursor(document);
     cursor.insertText("consumer edit");
     multidocument::MultiDocument snapshot;
-    if (!session.isModified() || !session.snapshot(snapshot, error)
+    if (!multidocument::isTextObject(multidocument::ObjectType::Text) || changes == 0
+        || !session.isModified() || !session.snapshot(snapshot, error)
         || snapshot.object(snapshot.mainObjectId())->data != "consumer edit") {
         qCritical() << "Cannot snapshot current source:" << error;
         return 6;

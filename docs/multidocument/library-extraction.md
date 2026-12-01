@@ -1,10 +1,12 @@
 # MultiDocument als eigenständige Bibliothek
 
-Stand: 1. Dezember 2026. **Etappen 1.1 und 1.2 sind abgeschlossen:**
-Architektur/Inventar und eigenständig baubare Core-/Archive-/Sessions-Komponenten.
-Installation/Exporte ab 1.3 und Erweiterungsschnittstellen ab 2.1 sind geplant.
+Stand: 1. Dezember 2026. **Etappen 1.1–1.3 sind abgeschlossen:**
+Architektur/Inventar, eigenständig baubare Core-/Archive-/Sessions-Komponenten
+und Installation mit CMake-Paket und öffentlichen Export-/Versionsheadern.
+Die abschließende Matrixabnahme 1.4 und Erweiterungsschnittstellen ab 2.1 sind geplant.
 Dieses Dokument ergänzt die abgeschlossenen Produktetappen
 M01–M14; deren Nummerierung und Abnahmen bleiben erhalten.
+Abschlussnotizen beschreiben die Nachweise der jeweiligen Etappe zum damaligen Stand.
 
 ## 1. Ziel und vereinbarte Grundlage
 
@@ -22,8 +24,8 @@ Verbindliche Grundlage dieser Auslagerung:
   behalten ihre Bedeutung. Die Grenzen aus [format-v1.md](format-v1.md) gelten weiter.
 - Die Bibliothek führt keine Evaluatoren, Makros oder Provideranfragen aus.
   Editor- und Renderer-Erweiterungen gehören zum zweiten Vorhaben.
-- Die öffentlichen Header und Build-Targets sind mit 1.2 vorhanden.
-  Exportmakros und Installationskommandos folgen in 1.3.
+- Die öffentlichen Header und Build-Targets sind mit 1.2 vorhanden;
+  Exportmakros, Installation und Paketsuche mit 1.3.
 
 Die Projektversion beginnt als Entwicklungsversion 0.1.0. Das ist von
 Manifestversion 1 unabhängig. Vor Abschluss der Editor-/Renderer-Auslagerung
@@ -68,9 +70,10 @@ nicht zur Auslagerung.
 
 ## 3. Öffentliche Komponenten und Header
 
-Die folgende Liste ist die vollständige öffentliche Oberfläche von Vorhaben 1.
-Die Header liegen seit 1.2 unter `libs/multidocument/include/multidocument/`;
+Die folgende Liste beschreibt die neun fachlichen Header von Vorhaben 1.
+Sie liegen seit 1.2 unter `libs/multidocument/include/multidocument/`;
 ihre öffentlichen Include-Pfade behalten das Präfix `multidocument/`.
+Seit 1.3 ergänzen vier generierte Header diese Oberfläche.
 
 ### Core
 
@@ -136,11 +139,24 @@ Die folgenden bestehenden Regeln sind Teil der öffentlichen Semantik:
 - Inhalts-, Speicher- und Historienänderungen werden über die bestehenden
   Signale gemeldet. Die Session erstellt keine Widgets und startet keine Jobs.
 
-In 1.3 kommen generierte öffentliche Export-/Versionsheader hinzu. Für die drei
-Komponenten werden getrennte Exportmakros vorgesehen:
+Seit 1.3 gibt es generierte öffentliche Export-/Versionsheader. Für die drei
+Komponenten gelten getrennte Exportmakros:
 `MULTIDOCUMENT_CORE_EXPORT`, `MULTIDOCUMENT_ARCHIVE_EXPORT` und
 `MULTIDOCUMENT_SESSIONS_EXPORT`. Exportiert werden die öffentlichen Klassen und
 nicht-inline Funktionen; private Hilfstypen erhalten dadurch keine öffentliche API.
+
+| Generierter öffentlicher Header | Komponente/Inhalt |
+| --- | --- |
+| `multidocument/core_export.h` | Core-Exportmakro und Static-Definition. |
+| `multidocument/archive_export.h` | Archive-Exportmakro und Static-Definition. |
+| `multidocument/sessions_export.h` | Sessions-Exportmakro und Static-Definition. |
+| `multidocument/version.h` | Core: Projektversion als Major/Minor/Patch, String und numerischer Wert. |
+
+Diese Dateien entstehen im Build-Include-Verzeichnis und werden mit den
+zugehörigen Komponenten installiert. Statische Targets reichen ihre
+`MULTIDOCUMENT_<KOMPONENTE>_STATIC_DEFINE` automatisch weiter; Shared-Targets
+exportieren die markierten Symbole bei ansonsten verborgener interner Sichtbarkeit.
+Eine vollständige Installation enthält dreizehn öffentliche Header.
 
 ## 4. Private Implementierung und Anwendungsgrenzen
 
@@ -156,7 +172,7 @@ nicht-inline Funktionen; private Hilfstypen erhalten dadurch keine öffentliche 
 | `src/editor/blocks.*` | Bleibt zunächst bestehende gemeinsame ToyLisp-Infrastruktur. Die Abhängigkeit des Renderers wird in 2.2 über die ToyLisp-Erweiterung aufgelöst. |
 | Lokale QSettings, Anzeigezustand, Icons, Schriftvorgaben | UI-/Anwendungspolitik; keine neue Abhängigkeit der unteren Komponenten. Entkopplung in 2.5. |
 
-Ein Header wird künftig ausdrücklich als öffentlich installiert. Ein pauschaler
+Öffentliche Header werden ausdrücklich einzeln installiert. Ein pauschaler
 Installationsglob über alle .h-Dateien und ein öffentliches Include-Verzeichnis
 für das gesamte ToyLisp-src würden diese Grenze aufheben und werden vermieden.
 Eine Pimpl-Umstellung allein aus Anlass der Auslagerung ist nicht vorgesehen;
@@ -171,8 +187,8 @@ libs/multidocument/
   CMakeLists.txt
   include/multidocument/     # ausschließlich öffentliche Header
   src/                      # Implementierung und private Header
-  cmake/                    # QuaZip-Suche; Paketkonfiguration/Exporte folgen in 1.3
-  tests/                    # untere Regressionen und Build-Konfigurationsprüfungen
+  cmake/                    # QuaZip-Suche, Export-/Versions- und Paketkonfiguration
+  tests/                    # Regressionen, Build- und Installationsverbraucher
 ```
 
 Die drei unteren Implementierungen sind dorthin verschoben, nicht kopiert und
@@ -181,9 +197,8 @@ Orten. Bestehende Includes wie `multidocument/multidocument.h` bleiben verwendba
 Schema und Formatvertrag bleiben in `docs/multidocument/` referenzierbar; ein
 späteres eigenes Repository erhält seine zugehörigen Verträge mit.
 
-Der geplante CMake-Paketname ist **MultiDocument**. Das ist unabhängig vom
-vereinbarten kleingeschriebenen C++-Namespace. Die folgenden Build-Targets
-existieren; ihre Installation folgt in 1.3:
+Der CMake-Paketname ist **MultiDocument**. Das ist unabhängig vom vereinbarten
+kleingeschriebenen C++-Namespace. Die folgenden Build- und Install-Targets existieren:
 
 | Komponente | Internes Build-Target | Öffentliches Build-/Install-Target | Öffentliche Abhängigkeiten |
 | --- | --- | --- | --- |
@@ -207,8 +222,8 @@ erhalten, damit Abnahmen weiterhin gezielt aufrufbar sind. Ihre Klassen und der
 unabhängige Python-ZIP-Helfer sind in das Unterprojekt verschoben.
 
 Die Bibliotheken übernehmen das übliche `BUILD_SHARED_LIBS`; ohne gesetzte Option
-bleibt der CMake-Default statisch. Symbol- und Shared-Paketprüfung folgen in
-1.3/1.4. Mindeststandard und AUTOMOC-Einstellungen
+bleibt der CMake-Default statisch. Symbol- und Shared-Paketprüfungen unter Linux
+bestehen seit 1.3; die abschließende Matrix gehört zu 1.4. Mindeststandard und AUTOMOC-Einstellungen
 werden targetbezogen gesetzt. Core/Archive benötigen kein MOC, Sessions schon.
 Das Unterprojekt verändert weder globale Compileroptionen noch den Qt-Kit-Pfad
 der einbettenden Anwendung.
@@ -229,7 +244,7 @@ Unterscheidung eigenständig/eingebettet muss mit CMake 3.16 funktionieren.
 Ein Quellbaum-Verbraucher kann bereits über `add_subdirectory()` und die
 öffentlichen Targets linken; unabhängige Testprojekte prüfen das mit 1.2.
 Portable Build-Kommandos stehen im [Bibliotheks-README](../../libs/multidocument/README.md).
-Ab 1.3 soll ein externer Installations-Verbraucher beispielsweise so linken:
+Ein externer Installations-Verbraucher kann seit 1.3 so linken:
 
 ```cmake
 find_package(MultiDocument 0.1 CONFIG REQUIRED COMPONENTS Sessions)
@@ -247,13 +262,28 @@ Paketkonfiguration dessen Link-Abhängigkeit trotzdem korrekt weiterreichen und
 auffinden. Es werden keine absoluten ToyLisp-, Workstation- oder Build-Pfade in
 die installierte Schnittstelle exportiert und keine Pakete automatisch heruntergeladen.
 
+Installation verwendet `GNUInstallDirs`, separate Target-Exporte je Komponente
+und ein gemeinsames Config-/Version-Paket. Die expliziten Headerlisten enthalten
+keine privaten oder ToyLisp-Header. Fehlende Pflichtkomponenten werden vor
+unnötigen Abhängigkeitssuchen erklärt zurückgewiesen; fehlende optionale
+Komponenten lassen Core verwendbar. Wiederholte Suche kann bereits geladene
+Komponenten um weitere ergänzen. Shared-Archive benötigt beim Verbraucher kein
+QuaZip-Entwicklungspaket; dessen Laufzeitabhängigkeiten bleiben gesondert bereitzustellen.
+
+Die Paketversion 0.1.0 verwendet `SameMinorVersion`: Major/Minor müssen passen,
+die installierte Patch-Version muss mindestens der angeforderten entsprechen.
+Die Shared-SOVERSION ist während dieser Entwicklung Major.Minor (0.1).
+Das ersetzt keine spätere ABI-Festlegung. Bei relativen Installationsverzeichnissen
+ist der Prefix verschiebbar; unter Linux finden Shared-Bibliotheken ihre
+MultiDocument-Geschwister über `$ORIGIN`.
+
 ## 6. Reihenfolge der Umsetzung
 
 | Etappe | Gegenstand und Abschluss | Status |
 | --- | --- | --- |
 | **1.1** | Dieses Inventar, öffentliche/private Grenzen, Besitz-/Kompatibilitätsvertrag, Zielnamen und Prüfplan festlegen. | Abgeschlossen, 1. Dezember 2026. |
 | **1.2** | Eigenständigen Projekteinstieg und Verzeichnisaufteilung schaffen; drei Komponenten und ToyLisp-Integration bauen; unteren Tests eigenständigen Einstieg geben. | Abgeschlossen, 1. Dezember 2026; Nachweis unten. |
-| **1.3** | Exportmakros, öffentliche Installation, Komponentenpaket und externen Installations-Verbraucher hinzufügen. | Geplant. |
+| **1.3** | Exportmakros, öffentliche Installation, Komponentenpaket und externen Installations-Verbraucher hinzufügen. | Abgeschlossen, 1. Dezember 2026; Nachweis unten. |
 | **1.4** | Build-Matrix, öffentliche Header, Archiv-/Session-Regressionen und vollständige ToyLisp-Abnahme einschließlich Qt-freier Suite abschließen. | Geplant. |
 | **2.1** | Renderer-Vertrag einführen und die bestehende View-Komposition darüber anbinden. | Geplant. |
 | **2.2** | Kontextbewusste Quellerweiterungen und ToyLisp-Blocksyntax vom allgemeinen Renderer trennen. | Geplant. |
@@ -349,7 +379,62 @@ eingeschränkten Sandbox ausgeführt. Die gesonderten Verbraucher mit deaktivier
 Untertests bauen und laufen ebenfalls erfolgreich. Dokumentationslinks und
 `git diff --check` sind geprüft.
 
-**Nächster Schritt ist 1.3:** öffentliche Export-/Versionsheader, Installation,
+**Zum Abschluss von 1.2 war der nächste Schritt 1.3:** öffentliche Export-/Versionsheader, Installation,
 Komponentenpaket und Verbraucher mit `find_package(MultiDocument)`. Diese
 Installation, Shared-Symbole, Relokation und Windows sind durch 1.2 nicht geprüft.
 Renderer-/Editor-Schnittstellen bleiben den 2.x-Etappen vorbehalten.
+
+## 10. Abschluss von 1.3
+
+Die Bibliothek lässt sich jetzt mit `cmake --install` in einen eigenen Prefix
+installieren und aus einem unabhängigen Projekt mit `find_package(MultiDocument)`
+verwenden. Build-/Install-Targets tragen dieselben Namen. Export-/Versionsheader
+werden generiert, statische Defines transitiv weitergegeben und Shared-Symbole
+ausdrücklich exportiert. An Modell-, ZIP- oder Session-Implementierungen wurde
+nichts geändert; die fachlichen Header erhalten ausschließlich Exportdeklarationen
+und deren Includes.
+
+Die neue CTest-Suite `multidocument_installation_tests` installiert aus dem
+jeweiligen Bibliotheksbuild ausschließlich in ein isoliertes Testverzeichnis.
+Sie verschiebt den Prefix vor der Verbraucherkonfiguration und kopiert den kleinen
+Verbraucher in ein eigenes Quellverzeichnis. Dieser verwendet kein
+`add_subdirectory()` der Bibliothek, sondern nur installierte Targets/Includes.
+Die Tests prüfen:
+
+- K05: Werte, Manifest-/Pfad-API, ZIP-Laden/Speichern, atomare Ausgabe und aktuelle
+  Session-Snapshots samt Text-Undo/Saved-Vergleich; auch QObject-Signale verbinden
+  und auslösen.
+- K06: exakte öffentliche Headerliste ohne `_p.h`/Anwendungsheader, separate
+  Übersetzungseinheit je Header und übereinstimmende Paket-/Header-Version.
+- K07: Defaultsuche lädt nur Core; inkrementelle explizite Suche ergänzt Archive
+  oder Sessions. Core-Verbraucher deaktivieren die QtGui-/QuaZip-Suche auch bei
+  vollständiger Installation. Eine zweite Installation nur der Core-Komponente
+  prüft fehlende Pflicht-/optionale Komponenten und unbekannte Namen.
+- K08: derselbe Installations-/Link-/Laufzeittest mit statischen und mit
+  Shared-Bibliotheken. Shared-Verbraucher deaktivieren die QuaZip-Suche.
+- K11: Verwendung nach Prefix-Verschiebung und Prüfung installierter Header/
+  CMake-Dateien auf Quell-/Build-Pfade. Laufzeitabhängigkeiten bleiben separat.
+
+Ausgeführt am 1. Dezember 2026 unter Linux mit CMake 3.28.3, GCC 13.3,
+Qt 5.15.13 und QuaZip 1.7.2:
+
+| Build/Prüfung | Ergebnis |
+| --- | --- |
+| Eigenständige statische Bibliothek, `build/multidocument` | 5/5 CTest-Suiten bestanden. |
+| Eigenständige Shared-Bibliothek, `build/multidocument-shared` | 5/5 CTest-Suiten bestanden; installierte Geschwisterbibliotheken verwenden `$ORIGIN`. |
+| Core-only, `build/multidocument-core`, QtGui/QuaZip deaktiviert | 3/3 CTest-Suiten bestanden. |
+| Core plus Archive, `build/multidocument-archive`, QtGui deaktiviert | 4/4 CTest-Suiten bestanden. |
+| Vollständiges ToyLisp | Builds in `build` und `cmake-build-debug` erfolgreich; alle 24 Root-CTest-Suiten bestanden. |
+| Separate Qt-freie Sanskrit-Bibliothek | Build erfolgreich, 1/1 Test bestanden. |
+
+Archiv-/Session-Tests und vollständiger Lauf wurden für atomare Dateioperationen
+beziehungsweise lokale TCP-Tests bei Bedarf außerhalb der eingeschränkten Sandbox
+ausgeführt. Testinstallationen verbleiben unter den Build-Verzeichnissen;
+Systemverzeichnisse werden nicht verändert. Dokumentationslinks und
+`git diff --check` sind geprüft.
+
+**Nächster Schritt ist 1.4:** abschließende Build-/Paketmatrix, Konsolidierung der
+öffentlichen Schnittstelle und ToyLisp-Abnahme auf dem fertigen Paketstand.
+Die hier dokumentierten Prüfungen sind deren vorhandene Grundlage. Windows,
+macOS und Qt 6 bleiben unbestätigt beziehungsweise vertagt. Renderer- und
+Editor-Schnittstellen folgen erst in 2.x.

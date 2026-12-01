@@ -16,54 +16,115 @@ endif()
 
 find_package(Qt5 5.15.13 REQUIRED COMPONENTS Core)
 
-add_library(multidocument_core
+include(GNUInstallDirs)
+include(GenerateExportHeader)
+include(CMakePackageConfigHelpers)
+set(multidocument_package_directory "${CMAKE_INSTALL_LIBDIR}/cmake/MultiDocument")
+set(multidocument_generated_include "${CMAKE_CURRENT_BINARY_DIR}/include")
+
+function(multidocument_component target component)
+    string(TOLOWER "${component}" component_lower)
+    string(TOUPPER "${component}" component_upper)
+    set(export_header "${multidocument_generated_include}/multidocument/${component_lower}_export.h")
+    generate_export_header(${target}
+            BASE_NAME "MULTIDOCUMENT_${component_upper}"
+            EXPORT_FILE_NAME "${export_header}")
+    get_target_property(library_type ${target} TYPE)
+    if(library_type STREQUAL "STATIC_LIBRARY")
+        target_compile_definitions(${target} PUBLIC "MULTIDOCUMENT_${component_upper}_STATIC_DEFINE")
+    endif()
+    target_compile_features(${target} PUBLIC cxx_std_17)
+    target_include_directories(${target} PUBLIC
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+            $<BUILD_INTERFACE:${multidocument_generated_include}>
+            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    set_target_properties(${target} PROPERTIES
+            EXPORT_NAME ${component}
+            VERSION ${PROJECT_VERSION} SOVERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}"
+            CXX_EXTENSIONS OFF CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)
+    if(APPLE)
+        set_target_properties(${target} PROPERTIES INSTALL_RPATH "@loader_path")
+    elseif(UNIX)
+        set_target_properties(${target} PROPERTIES INSTALL_RPATH "$ORIGIN")
+    endif()
+
+    install(TARGETS ${target} EXPORT MultiDocument${component}Targets
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT ${component}
+            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT ${component}
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT ${component})
+    install(EXPORT MultiDocument${component}Targets
+            FILE MultiDocument${component}Targets.cmake NAMESPACE MultiDocument::
+            DESTINATION ${multidocument_package_directory} COMPONENT ${component})
+    install(FILES ${ARGN} "${export_header}"
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/multidocument COMPONENT ${component})
+endfunction()
+
+set(multidocument_core_headers
         include/multidocument/documentobject.h
         include/multidocument/documentlimits.h
         include/multidocument/internalpath.h
         include/multidocument/manifest.h
-        include/multidocument/multidocument.h
+        include/multidocument/multidocument.h)
+add_library(multidocument_core ${multidocument_core_headers}
         src/documentobject.cpp
         src/internalpath.cpp
         src/manifest.cpp
         src/multidocument.cpp)
 add_library(MultiDocument::Core ALIAS multidocument_core)
-target_compile_features(multidocument_core PUBLIC cxx_std_17)
-target_include_directories(multidocument_core PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+multidocument_component(multidocument_core Core ${multidocument_core_headers})
 target_link_libraries(multidocument_core PUBLIC Qt5::Core)
 set_target_properties(multidocument_core PROPERTIES
-        AUTOMOC OFF AUTORCC OFF CXX_EXTENSIONS OFF)
+        AUTOMOC OFF AUTORCC OFF)
 
+set(multidocument_archive_is_static OFF)
 if(MULTIDOCUMENT_BUILD_ARCHIVE)
     include(cmake/QuaZip.cmake)
-    add_library(multidocument_archive
+    set(multidocument_archive_headers
             include/multidocument/atomicoutput.h
-            include/multidocument/archivestore.h
+            include/multidocument/archivestore.h)
+    add_library(multidocument_archive ${multidocument_archive_headers}
             src/atomicoutput_p.h
             src/archivestore_p.h
             src/atomicoutput.cpp
             src/archivestore.cpp)
     add_library(MultiDocument::Archive ALIAS multidocument_archive)
-    target_compile_features(multidocument_archive PUBLIC cxx_std_17)
+    multidocument_component(multidocument_archive Archive ${multidocument_archive_headers})
+    get_target_property(archive_type multidocument_archive TYPE)
+    if(archive_type STREQUAL "STATIC_LIBRARY")
+        set(multidocument_archive_is_static ON)
+    endif()
     target_link_libraries(multidocument_archive
             PUBLIC MultiDocument::Core PRIVATE QuaZip::QuaZip)
     set_target_properties(multidocument_archive PROPERTIES
-            AUTOMOC OFF AUTORCC OFF CXX_EXTENSIONS OFF)
+            AUTOMOC OFF AUTORCC OFF)
 endif()
 
 if(MULTIDOCUMENT_BUILD_SESSIONS)
     find_package(Qt5 5.15.13 REQUIRED COMPONENTS Gui)
-    add_library(multidocument_sessions
+    set(multidocument_sessions_headers
             include/multidocument/objectsession.h
-            include/multidocument/multidocumentsession.h
+            include/multidocument/multidocumentsession.h)
+    add_library(multidocument_sessions ${multidocument_sessions_headers}
             src/objectsession.cpp
             src/multidocumentsession.cpp)
     add_library(MultiDocument::Sessions ALIAS multidocument_sessions)
-    target_compile_features(multidocument_sessions PUBLIC cxx_std_17)
+    multidocument_component(multidocument_sessions Sessions ${multidocument_sessions_headers})
     target_link_libraries(multidocument_sessions PUBLIC MultiDocument::Archive Qt5::Gui)
     set_target_properties(multidocument_sessions PROPERTIES
-            AUTOMOC ON AUTORCC OFF CXX_EXTENSIONS OFF)
+            AUTOMOC ON AUTORCC OFF)
 endif()
+
+configure_file(cmake/version.h.in "${multidocument_generated_include}/multidocument/version.h" @ONLY)
+configure_package_config_file(cmake/MultiDocumentConfig.cmake.in
+        "${CMAKE_CURRENT_BINARY_DIR}/cmake/MultiDocumentConfig.cmake"
+        INSTALL_DESTINATION ${multidocument_package_directory})
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/cmake/MultiDocumentConfigVersion.cmake"
+        VERSION ${PROJECT_VERSION} COMPATIBILITY SameMinorVersion)
+install(FILES "${multidocument_generated_include}/multidocument/version.h"
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/multidocument COMPONENT Core)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/cmake/MultiDocumentConfig.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/cmake/MultiDocumentConfigVersion.cmake"
+        DESTINATION ${multidocument_package_directory} COMPONENT Core)
 
 if(MULTIDOCUMENT_BUILD_TESTS)
     enable_testing()

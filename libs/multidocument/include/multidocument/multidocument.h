@@ -5,7 +5,7 @@
 
 namespace multidocument {
 
-class MultiDocument
+class MULTIDOCUMENT_CORE_EXPORT MultiDocument
 {
 public:
     MultiDocument();

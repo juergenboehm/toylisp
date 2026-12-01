@@ -16,8 +16,8 @@ one independent ZIP-reader test. Qt 6 support comes later.
 | `MultiDocument::Sessions` | Archive, QtGui | Editable sources, retained content incarnations, file undo/redo and saved-state comparison. |
 
 Rendering, widgets and the ToyLisp adapters remain in the application for now.
-Build-tree targets are available; installation, exported symbols and
-`find_package(MultiDocument)` follow in extraction step 1.3. The current development
+Build-tree and installed targets are available, including component-aware
+`find_package(MultiDocument)` support from extraction step 1.3. The current development
 version is 0.1.0. The archive format remains version 1, including its historical
 `toylisp-multidocument` identifier and the existing initial main.txt/style.css data.
 
@@ -45,7 +45,8 @@ ctest --test-dir build-core --output-on-failure
 For Core plus Archive, set only `MULTIDOCUMENT_BUILD_SESSIONS=OFF`. These two
 configurations do not discover QtGui. Core-only also does not discover QuaZip.
 `BUILD_SHARED_LIBS` controls the library type; CMake defaults to static libraries.
-Windows and shared-library packaging have not been verified by this step.
+Static and shared builds, installations and consumers are tested on Linux.
+Windows and macOS remain unverified.
 
 `MULTIDOCUMENT_BUILD_TESTS` defaults to ON for a standalone build, OFF when
 embedded. Set it to OFF explicitly to omit tests and the Qt Test requirement.
@@ -62,9 +63,62 @@ target_link_libraries(myapp PRIVATE MultiDocument::Sessions)
 
 Include public headers through `multidocument/`, for example
 `#include <multidocument/multidocumentsession.h>`. The public include directory
-contains nine headers. The two `_p.h` headers and QuaZip include directories are
+contains nine source headers plus generated version/export headers. The two `_p.h`
+headers and QuaZip include directories are
 private. An embedding project can provide a compatible pre-existing
 `QuaZip::QuaZip` target instead of having the dependency discovered again.
+
+## Installing and using the package
+
+After building, install into a prefix of your choice:
+
+```bash
+cmake --install build --prefix /path/to/multidocument-install
+```
+
+The installation uses `GNUInstallDirs`: public headers in `include/multidocument`,
+libraries in the configured library directory, Windows DLLs in `bin`, and the
+package in `<libdir>/cmake/MultiDocument`. Only enabled components are installed.
+The explicit header list excludes private headers and all ToyLisp sources.
+
+A separate application can use the installed package without the library source:
+
+```cmake
+cmake_minimum_required(VERSION 3.16)
+project(MyApplication LANGUAGES CXX)
+find_package(MultiDocument 0.1 CONFIG REQUIRED COMPONENTS Sessions)
+add_executable(myapp main.cpp)
+target_link_libraries(myapp PRIVATE MultiDocument::Sessions)
+```
+
+```bash
+cmake -S /path/to/myapp -B /path/to/myapp-build -DCMAKE_PREFIX_PATH="/path/to/multidocument-install;/path/to/qt;/path/to/quazip"
+cmake --build /path/to/myapp-build
+```
+
+Without `COMPONENTS`, lookup imports only Core. Archive imports Core; Sessions
+imports both. Core lookup never searches QtGui or QuaZip, even from a full
+installation. Static Archive finds QuaZip/zlib for the final link without exposing
+their headers. Shared Archive needs no QuaZip development package at consumption
+time; its runtime dependencies must still be available. Missing required or unknown
+components report a configuration error. Missing optional components leave Core
+usable. `MultiDocument_VERSION`, `MultiDocument_AVAILABLE_COMPONENTS` and
+`MultiDocument_<Component>_FOUND` describe the package and lookup result.
+
+Each component has its own generated `<component>_export.h`, with
+`MULTIDOCUMENT_CORE_EXPORT`, `MULTIDOCUMENT_ARCHIVE_EXPORT` or
+`MULTIDOCUMENT_SESSIONS_EXPORT`. Static targets propagate their `*_STATIC_DEFINE`
+automatically. `<multidocument/version.h>` defines `MULTIDOCUMENT_VERSION_MAJOR`,
+`_MINOR`, `_PATCH`, `_STRING` and the numeric `MULTIDOCUMENT_VERSION`.
+Package version matching accepts the same major/minor and a sufficient patch
+version. The development ABI is not yet a long-term stability promise.
+
+With relative install directories, the prefix can be moved and found at its new
+location; dependencies remain separate installations. Shared libraries locate
+sibling MultiDocument libraries through a relative loader path. The default install
+includes all built components. A component-specific install, for example
+`--component Core`, installs only that component; higher components additionally
+need their lower components installed in the same prefix.
 
 ## Tests and contracts
 
@@ -80,6 +134,15 @@ propagation, disabled component boundaries, lack of application/Widgets/Network
 dependencies, archive roundtrips and current session snapshots. A separate
 configuration must reject Sessions ON with Archive OFF. These consumers disable
 nested library tests, so the check does not recurse.
+
+`multidocument_installation_tests` installs into an isolated test prefix and moves
+it before configuring independent consumers with `find_package`. It checks all
+enabled components, individual public-header compilation, package/header versions,
+incremental lookups, dependency isolation, runtime I/O/undo and missing required,
+optional or unknown components. Installed metadata is checked for source/build
+paths; the installed header list is checked for private or application files.
+The same test runs for static and shared builds. Test installations stay under the
+build directory; no system installation is performed.
 
 See the [extraction contract](../../docs/multidocument/library-extraction.md),
 [format contract](../../docs/multidocument/format-v1.md) and

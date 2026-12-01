@@ -39,3 +39,9 @@ add_test(NAME multidocument_build_configuration_tests
         COMMAND ${CMAKE_COMMAND} "-DCONFIGURATION=$<CONFIG>"
         -P ${CMAKE_CURRENT_BINARY_DIR}/configurations.cmake)
 set_tests_properties(multidocument_build_configuration_tests PROPERTIES TIMEOUT 180)
+
+configure_file(cmake/installation.cmake.in installation.cmake @ONLY)
+add_test(NAME multidocument_installation_tests
+        COMMAND ${CMAKE_COMMAND} "-DCONFIGURATION=$<CONFIG>"
+        -P ${CMAKE_CURRENT_BINARY_DIR}/installation.cmake)
+set_tests_properties(multidocument_installation_tests PROPERTIES TIMEOUT 180)

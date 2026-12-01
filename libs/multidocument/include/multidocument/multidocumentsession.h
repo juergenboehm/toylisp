@@ -7,14 +7,14 @@
 
 namespace multidocument {
 
-struct ObjectInput
+struct MULTIDOCUMENT_SESSIONS_EXPORT ObjectInput
 {
     QString path;
     ObjectType type = ObjectType::Binary;
     QByteArray data;
 };
 
-struct FileImport
+struct MULTIDOCUMENT_SESSIONS_EXPORT FileImport
 {
     QString sourcePath;
     QString path;
@@ -23,7 +23,7 @@ struct FileImport
 
 enum class ConflictAction { Cancel, Rename, Replace };
 
-struct ConflictResolution
+struct MULTIDOCUMENT_SESSIONS_EXPORT ConflictResolution
 {
     ConflictAction action = ConflictAction::Cancel;
     QString path;
@@ -33,7 +33,7 @@ using ConflictResolver
     = std::function<ConflictResolution(const ObjectInput &, const ObjectMetadata &)>;
 
 // Same-thread QtGui session layer; it neither owns widgets nor runs evaluators.
-class MultiDocumentSession : public QObject
+class MULTIDOCUMENT_SESSIONS_EXPORT MultiDocumentSession : public QObject
 {
     Q_OBJECT
 

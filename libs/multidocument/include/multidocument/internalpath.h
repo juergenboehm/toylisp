@@ -1,10 +1,11 @@
 #pragma once
 
+#include "multidocument/core_export.h"
 #include <QString>
 
 namespace multidocument {
 
-class InternalPath
+class MULTIDOCUMENT_CORE_EXPORT InternalPath
 {
 public:
     static bool validate(const QString &path, QString &error);

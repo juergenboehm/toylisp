@@ -5,7 +5,7 @@
 
 namespace multidocument {
 
-struct Manifest
+struct MULTIDOCUMENT_CORE_EXPORT Manifest
 {
     static constexpr int formatVersion = 1;
 

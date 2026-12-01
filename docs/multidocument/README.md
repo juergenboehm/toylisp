@@ -27,10 +27,12 @@ fest. Die Architektur und Etappen im Umsetzungsplan sind technische Vorschläge
 zu ihrer Realisierung. Spätere Änderungen werden hier nachvollziehbar ergänzt.
 
 Die anschließende [Bibliotheksauslagerung](library-extraction.md) wird separat
-geführt: Etappen 1.1 und 1.2 sind seit dem 1. Dezember 2026 abgeschlossen.
+geführt: Etappen 1.1–1.3 sind seit dem 1. Dezember 2026 abgeschlossen.
 Core, Archive und Sessions bauen unter `libs/multidocument/` eigenständig und
-innerhalb von ToyLisp über die öffentlichen `MultiDocument::`-Targets.
-Installation/Exporte ab 1.3 sowie Editor-/Renderer-Schnittstellen ab 2.1 sind geplant.
+innerhalb von ToyLisp über die öffentlichen `MultiDocument::`-Targets. Installation,
+Export-/Versionsheader und `find_package(MultiDocument)` sind vorhanden und mit
+getrennten Verbrauchern geprüft. Die abschließende Matrixabnahme 1.4 und
+Editor-/Renderer-Schnittstellen ab 2.1 sind geplant.
 Die abgeschlossenen Produktetappen M01–M14 bleiben davon unberührt.
 
 Technische Grundlage der Erweiterung ist **Qt 5.15.13**. Dieser Kit

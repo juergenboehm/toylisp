@@ -1,17 +1,18 @@
 #pragma once
 
 #include "documentobject.h"
+#include "multidocument/sessions_export.h"
 #include <memory>
 #include <QObject>
 #include <QTextDocument>
 
 namespace multidocument {
 
-class MultiDocumentSession;
+class MULTIDOCUMENT_SESSIONS_EXPORT MultiDocumentSession;
 
 // A content incarnation. File undo retains this object and its QTextDocument.
 // Metadata (notably the path) belongs to MultiDocumentSession instead.
-class ObjectSession : public QObject
+class MULTIDOCUMENT_SESSIONS_EXPORT ObjectSession : public QObject
 {
     Q_OBJECT
 
@@ -60,6 +61,6 @@ private:
     quint64 currentGeneration = 0;
 };
 
-bool isTextObject(ObjectType type);
+MULTIDOCUMENT_SESSIONS_EXPORT bool isTextObject(ObjectType type);
 
 } // namespace multidocument

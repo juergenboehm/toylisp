@@ -1,0 +1,131 @@
+cmake_minimum_required(VERSION 3.16)
+
+set(case_root "@CMAKE_CURRENT_BINARY_DIR@/installation-cases")
+set(original_prefix "${case_root}/original")
+set(relocated_prefix "${case_root}/relocated")
+set(core_prefix "${case_root}/core-only")
+set(package_directory "@multidocument_package_directory@")
+if(IS_ABSOLUTE "${package_directory}" OR IS_ABSOLUTE "@CMAKE_INSTALL_INCLUDEDIR@"
+        OR IS_ABSOLUTE "@CMAKE_INSTALL_LIBDIR@" OR IS_ABSOLUTE "@CMAKE_INSTALL_BINDIR@")
+    message(FATAL_ERROR "Isolated installation tests require relative CMAKE_INSTALL_*DIR values.")
+endif()
+file(REMOVE_RECURSE "${case_root}")
+file(MAKE_DIRECTORY "${case_root}")
+file(COPY "@CMAKE_CURRENT_SOURCE_DIR@/cmake/consumer/" DESTINATION "${case_root}/consumer-source")
+
+function(check_result label)
+    if(NOT result STREQUAL "0")
+        message(FATAL_ERROR "${label} failed:\n${output}\n${errors}")
+    endif()
+endfunction()
+
+execute_process(COMMAND "@CMAKE_COMMAND@" --install "@PROJECT_BINARY_DIR@"
+        --config "${CONFIGURATION}" --prefix "${original_prefix}"
+        RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+check_result("Library installation")
+file(RENAME "${original_prefix}" "${relocated_prefix}")
+execute_process(COMMAND "@CMAKE_COMMAND@" --install "@PROJECT_BINARY_DIR@"
+        --config "${CONFIGURATION}" --prefix "${core_prefix}" --component Core
+        RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+check_result("Core-only installation")
+
+set(expected_headers core_export.h version.h documentobject.h documentlimits.h
+        internalpath.h manifest.h multidocument.h)
+if(@MULTIDOCUMENT_BUILD_ARCHIVE@)
+    list(APPEND expected_headers archive_export.h atomicoutput.h archivestore.h)
+endif()
+if(@MULTIDOCUMENT_BUILD_SESSIONS@)
+    list(APPEND expected_headers sessions_export.h objectsession.h multidocumentsession.h)
+endif()
+file(GLOB installed_headers RELATIVE "${relocated_prefix}/@CMAKE_INSTALL_INCLUDEDIR@/multidocument"
+        "${relocated_prefix}/@CMAKE_INSTALL_INCLUDEDIR@/multidocument/*")
+list(SORT expected_headers)
+list(SORT installed_headers)
+if(NOT installed_headers STREQUAL expected_headers)
+    message(FATAL_ERROR "Unexpected installed headers: ${installed_headers}; expected ${expected_headers}")
+endif()
+file(GLOB_RECURSE metadata "${relocated_prefix}/*.cmake" "${relocated_prefix}/*.h")
+foreach(path IN LISTS metadata)
+    file(READ "${path}" contents)
+    foreach(forbidden "@PROJECT_SOURCE_DIR@" "@PROJECT_BINARY_DIR@")
+        string(FIND "${contents}" "${forbidden}" position)
+        if(NOT position EQUAL -1)
+            message(FATAL_ERROR "Source/build path leaked into installed metadata: ${path}")
+        endif()
+    endforeach()
+endforeach()
+
+set(generator_options)
+if(NOT "@CMAKE_GENERATOR_PLATFORM@" STREQUAL "")
+    list(APPEND generator_options -A "@CMAKE_GENERATOR_PLATFORM@")
+endif()
+if(NOT "@CMAKE_GENERATOR_TOOLSET@" STREQUAL "")
+    list(APPEND generator_options -T "@CMAKE_GENERATOR_TOOLSET@")
+endif()
+set(components Core)
+if(@MULTIDOCUMENT_BUILD_ARCHIVE@)
+    list(APPEND components Archive)
+endif()
+if(@MULTIDOCUMENT_BUILD_SESSIONS@)
+    list(APPEND components Sessions)
+endif()
+
+foreach(component IN LISTS components)
+    set(disable_gui ON)
+    set(disable_quazip ON)
+    if(component STREQUAL "Sessions")
+        set(disable_gui OFF)
+    endif()
+    if(NOT component STREQUAL "Core" AND @multidocument_archive_is_static@)
+        set(disable_quazip OFF)
+    endif()
+    set(case_directory "${case_root}/consumer-${component}")
+    execute_process(COMMAND "@CMAKE_COMMAND@" -S "${case_root}/consumer-source" -B "${case_directory}"
+            -G "@CMAKE_GENERATOR@" ${generator_options}
+            "-DCMAKE_MAKE_PROGRAM=@CMAKE_MAKE_PROGRAM@"
+            "-DCMAKE_TOOLCHAIN_FILE=@CMAKE_TOOLCHAIN_FILE@"
+            "-DCMAKE_CXX_COMPILER=@CMAKE_CXX_COMPILER@"
+            "-DCMAKE_BUILD_TYPE=${CONFIGURATION}"
+            "-DCMAKE_PREFIX_PATH=${relocated_prefix};@CMAKE_PREFIX_PATH@"
+            "-DMultiDocument_DIR=${relocated_prefix}/${package_directory}"
+            "-DQt5_DIR=@Qt5_DIR@" "-DZLIB_ROOT=@ZLIB_ROOT@"
+            "-DQuaZip-Qt5_DIR=@QuaZip-Qt5_DIR@"
+            -DCHECK_INSTALLATION=ON "-DCHECK_COMPONENT=${component}"
+            -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Widgets=ON -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Network=ON
+            "-DCMAKE_DISABLE_FIND_PACKAGE_Qt5Gui=${disable_gui}"
+            "-DCMAKE_DISABLE_FIND_PACKAGE_QuaZip-Qt5=${disable_quazip}"
+            RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+    check_result("Installed ${component} consumer configuration")
+    execute_process(COMMAND "@CMAKE_COMMAND@" --build "${case_directory}"
+            --config "${CONFIGURATION}" --parallel 2
+            RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+    check_result("Installed ${component} consumer build")
+    include("${case_directory}/consumer-${CONFIGURATION}.cmake")
+    execute_process(COMMAND "@CMAKE_COMMAND@" -E env QT_QPA_PLATFORM=offscreen "${consumer_executable}"
+            RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+    check_result("Installed ${component} consumer")
+    message(STATUS "Installed ${component} consumer and standalone public headers passed after relocation")
+endforeach()
+
+foreach(component Archive Sessions Unknown)
+    foreach(optional OFF ON)
+        set(case_directory "${case_root}/missing-${component}-${optional}")
+        execute_process(COMMAND "@CMAKE_COMMAND@" -S "@CMAKE_CURRENT_SOURCE_DIR@/cmake/package-probe"
+                -B "${case_directory}" -G "@CMAKE_GENERATOR@" ${generator_options}
+                "-DCMAKE_MAKE_PROGRAM=@CMAKE_MAKE_PROGRAM@"
+                "-DCMAKE_TOOLCHAIN_FILE=@CMAKE_TOOLCHAIN_FILE@"
+                "-DCMAKE_CXX_COMPILER=@CMAKE_CXX_COMPILER@"
+                "-DCMAKE_PREFIX_PATH=${core_prefix};@CMAKE_PREFIX_PATH@"
+                "-DMultiDocument_DIR=${core_prefix}/${package_directory}" "-DQt5_DIR=@Qt5_DIR@"
+                "-DCHECK_COMPONENT=${component}" "-DCHECK_OPTIONAL=${optional}"
+                -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Gui=ON -DCMAKE_DISABLE_FIND_PACKAGE_QuaZip-Qt5=ON
+                RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+        if(optional)
+            check_result("Missing optional ${component} probe")
+        elseif(result STREQUAL "0"
+                OR NOT "${output}\n${errors}" MATCHES "component '${component}' is unavailable")
+            message(FATAL_ERROR "Missing ${component} was not rejected clearly:\n${output}\n${errors}")
+        endif()
+    endforeach()
+endforeach()
+message(STATUS "Missing required/optional and unknown components handled correctly")

@@ -94,15 +94,18 @@ graphics remain outside this first stage.
 
 ## Reusable MultiDocument library
 
-Stages 1.1/1.2 of the [extraction contract](multidocument/library-extraction.md)
+Stages 1.1–1.3 of the [extraction contract](multidocument/library-extraction.md)
 are complete as of December 1, 2026. The independent project in
 [libs/multidocument](../libs/multidocument/README.md) provides `MultiDocument::Core`,
-`MultiDocument::Archive` and `MultiDocument::Sessions` build-tree targets under the
-C++ namespace `multidocument`. Nine public headers live in
+`MultiDocument::Archive` and `MultiDocument::Sessions` build-tree and installed
+targets under the C++ namespace `multidocument`. Nine source public headers live in
 `libs/multidocument/include/multidocument/`; implementation files and two private
 headers live in `src/` within that project. ToyLisp uses these same targets through
 `add_subdirectory()`, without compiling duplicate library sources. Existing include
 paths beginning with `multidocument/` remain valid.
+Three generated component export headers and `version.h` complete the thirteen
+public headers in a full installation. Class/function exports and hidden internal
+visibility are target-specific; static consumers inherit the required defines.
 
 Core needs only QtCore; Archive adds private QuaZip/zlib; Sessions adds QtGui.
 None needs Widgets, Network, utf8proc, Sanskrit or the ToyLisp services. The
@@ -120,18 +123,42 @@ cmake --build build/multidocument
 ctest --test-dir build/multidocument --output-on-failure
 ```
 
-The three lower suites and the new build-tree consumer matrix pass independently
-(4/4 CTest suites). Core-only (2/2) and Core plus Archive (3/3) pass without QtGui;
-Core-only also needs no QuaZip. The consumers link only the public aliases and
-exercise value validation, archive roundtrips and current session snapshots/undo.
-Both full application builds (`build`, `cmake-build-debug`) succeed, all 23 root
-CTest suites pass, and the separate Qt-free Sanskrit suite passes. Atomic saves
-and local TCP tests were run outside the restricted sandbox where needed.
+The three lower suites, build-tree matrix and new installation suite pass in
+static and shared configurations (5/5 CTest suites each). Core-only (3/3) and
+Core plus Archive (4/4) pass without QtGui; Core-only also needs no QuaZip.
+The consumers exercise value validation, archive roundtrips and current session
+snapshots/undo. Both full application builds (`build`, `cmake-build-debug`) succeed,
+all 24 root CTest suites pass, and the separate Qt-free Sanskrit suite passes.
+Atomic saves and local TCP tests were run outside the restricted sandbox where needed.
+
+For a local installation, without writing to system directories:
+
+```bash
+cmake --install build/multidocument --prefix "$PWD/build/multidocument-install"
+```
+
+Other applications can then use
+`find_package(MultiDocument 0.1 CONFIG REQUIRED COMPONENTS Sessions)` and link only
+`MultiDocument::Sessions`, with that prefix and their Qt/QuaZip prefixes in
+`CMAKE_PREFIX_PATH`. No components means Core only; Archive and Sessions import
+their lower dependencies. Core lookup never searches QtGui or QuaZip, including
+from a full installation. Static Archive finds QuaZip for linking; shared Archive
+does not expose that development dependency. Runtime dependencies remain separate.
+Separate target exports and relative GNUInstallDirs paths allow prefix relocation.
+Public headers are installed explicitly; `_p.h` and ToyLisp headers are excluded.
+
+The package and header version is 0.1.0; generated `version.h` supplies numeric,
+major/minor/patch and string macros. Package matching uses SameMinorVersion,
+with a major.minor shared SOVERSION during development. The installation tests
+move the prefix before building external consumers, compile each public header
+alone, compare versions, test repeated component lookup and required/optional/
+unknown component failures, and scan installed metadata for source/build paths.
+They install only under the test build directory.
 
 C++17, Qt 5.15.13 and the version-1 ZIP format, including the historical
 `toylisp-multidocument` identifier and initial main.txt/style.css bytes, are retained.
-Installation, export macros and `find_package(MultiDocument)` follow in 1.3;
-shared-library packaging and installed consumer checks remain pending. Qt 6 comes
+Linux static/shared installation and consumer checks are complete; the final 1.4
+matrix acceptance remains pending. Windows and macOS are unverified. Qt 6 comes
 later. Rendering, widgets and ToyLisp integration remain in their current targets
 until 2.x. Domain syntax, initial Devanagari CSS and editor/job hooks are explicit
 follow-up boundaries.
@@ -727,6 +754,8 @@ These three suites and their ZIP helper now live under `libs/multidocument/tests
 `multidocument_build_configuration_tests` additionally builds separate source-tree
 consumers for each enabled component, checks dependency isolation and C++17
 propagation, and rejects Sessions ON with Archive OFF. It does not test installation.
+`multidocument_installation_tests` owns the installed consumer, public-header,
+dependency isolation, component error and relocation tests described above.
 The `toylisp_document_tab_tests` checks M04's common contract with mixed tab
 fixtures: outer-document save/close and titles, editor/view switching, disabled
 text actions, modal cancellation/failure, tab moves, hidden jobs, macro restart

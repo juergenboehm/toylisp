@@ -1,10 +1,11 @@
 #pragma once
 
+#include "multidocument/core_export.h"
 #include <QtGlobal>
 
 namespace multidocument {
 
-struct DocumentLimits
+struct MULTIDOCUMENT_CORE_EXPORT DocumentLimits
 {
     static constexpr qint64 maxManifestBytes = 1024 * 1024;
     static constexpr int maxObjects = 4096;

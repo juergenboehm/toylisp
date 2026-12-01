@@ -10,7 +10,7 @@ using CancellationCheck = std::function<bool()>;
 
 // Failed loads preserve the output model. Save/export never mutate the model;
 // an uncommitted staging file never replaces its destination.
-class ArchiveStore
+class MULTIDOCUMENT_ARCHIVE_EXPORT ArchiveStore
 {
 public:
     explicit ArchiveStore(AtomicOutputFactory outputFactory = {});

@@ -1,6 +1,6 @@
 # MultiDocument: Build-Abhängigkeiten
 
-Stand: 1. Dezember 2026; M01–M14 und Bibliotheksauslagerung 1.2.
+Stand: 1. Dezember 2026; M01–M14 und Bibliotheksauslagerung 1.3.
 
 ToyLisp verlangt jetzt Qt **5.15.13 oder neuer innerhalb von Qt5** und
 **QuaZip 1.4 oder neuer aus der 1.x-Reihe für Qt5**. Markdown wird mit Qt
@@ -20,6 +20,14 @@ ohne die ToyLisp-Abhängigkeiten konfigurieren. Mit
 sie nur QtCore, weder QuaZip noch QtGui. Nur Sessions abzuschalten erlaubt
 Core plus Archive ohne QtGui. Tests lassen sich mit
 `MULTIDOCUMENT_BUILD_TESTS=OFF` auch ohne Qt Test auslassen.
+
+Seit 1.3 kann diese Bibliothek unabhängig installiert und mit
+`find_package(MultiDocument 0.1 CONFIG REQUIRED COMPONENTS Sessions)` eingebunden
+werden. Ohne Komponentenangabe wird nur Core geladen, auch aus einer vollständigen
+Installation ohne Suche nach QtGui/QuaZip. Statisches Archive sucht QuaZip/zlib
+für den Linkschritt; Shared-Archive benötigt beim Verbraucher kein QuaZip-
+Entwicklungspaket. Laufzeitabhängigkeiten bleiben eigenständige Installationen.
+Installations- und Verbraucherkommandos stehen im Bibliotheks-README.
 
 ## Vorhandenes Entwicklungspaket verwenden
 

@@ -12,7 +12,8 @@ M11 vervollständigt Bildansicht, gemeinsame Bildprüfung und Medienverwaltung.
 M12 ergänzt Linknavigation, Verlaufszustände und globale Back-/Forward-Actions.
 M13 ergänzt lokale Wiederherstellung einschließlich Schließ-/Abbruchregeln.
 M14 ergänzt die zusammenhängende Gesamtabnahme X01/X02. Bibliotheksauslagerung
-1.2 ergänzt eine Build-/Verbrauchermatrix; alle jetzt 23 Root-CTest-Suiten und
+1.2 ergänzt eine Build-/Verbrauchermatrix, 1.3 Installation und getrennte
+Paketverbraucher; alle jetzt 24 Root-CTest-Suiten und
 die separate Qt-freie Sanskrit-Suite bestehen. Die drei unteren Testsuiten
 liegen seit 1.2 unter `libs/multidocument/tests/`; ihre CTest-Namen bleiben gleich.
 Der aktuelle Desktopstand
@@ -38,6 +39,7 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_archive_tests` | M02 implementiert: ZIP-Roundtrip, transaktionales Laden, atomare Sicherung/Export, Fehler/Abbrüche und unabhängiger ZIP-Leser. |
 | `toylisp_multidocument_session_tests` | M03 implementiert: Dateiaktionen, Konflikte, Inhaltssitzungen, beide Historien, gemeinsamer Speicherstatus und Archiv-/Exportschnittstelle; QtGui ohne Widgets. |
 | `multidocument_build_configuration_tests` | 1.2 implementiert: unabhängige Build-Verbraucher für Core und aktivierte höhere Komponenten, C++17-Weitergabe, Abhängigkeitsgrenzen und ungültige Optionskombination. Keine Installationsprüfung. |
+| `multidocument_installation_tests` | 1.3 implementiert: Installation/Prefix-Verschiebung, getrennte find_package-Verbraucher, einzelne öffentliche Header, Versionsvergleich, inkrementelle Suche, Abhängigkeitsgrenzen sowie fehlende Pflicht-/optionale und unbekannte Komponenten. Läuft auch im Shared-Build. |
 | `toylisp_document_tab_tests` | M04 implementiert: gemeinsamer Tabvertrag, gemischte Testtabs, Dialoge, Zielauflösung, Statuszähler und Job-/Worker-Lebensdauer. |
 | `toylisp_multidocument_render_tests` | M07 implementiert: Sprachkontexte, Absatzbildung, Markdown/HTML/lines, CSS, Quellzuordnung und reine Kandidatenerzeugung. Includes/Paketressourcen prüft die M08-Suite, Versberichte die M09-Suite. |
 | `toylisp_multidocument_resource_tests` | M08 implementiert: Includes, Pfade/URLs, Paketbilder/-CSS, Referenzfehler und getrennte Ressourcenlebensdauer. GUI-Verträge prüfen die M10-/M11-Suiten. |
@@ -64,6 +66,19 @@ Der Benutzerbestand und dessen Einstellungen werden nicht verändert.
 Build und Tests der Erweiterung setzen Qt 5.15.13 voraus. Markdown-Prüfungen
 verwenden dessen native Unterstützung; ein Testpfad für Qt 5.12 oder einen
 alternativen Markdown-Parser ist nicht Teil des Plans.
+
+**Nachweis 1.3:** Die eigenständige Bibliothek besteht mit statischen und mit
+Shared-Bibliotheken jeweils 5/5 CTest-Suiten; Core-only 3/3, Core plus Archive
+4/4. Die beiden vollständigen ToyLisp-Builds und alle 24 Root-Suiten sowie die
+separate Qt-freie Sanskrit-Suite bestehen. Die neue Installationssuite installiert
+ausschließlich im Build-Verzeichnis und prüft nach Umbenennen des Prefix die
+tatsächlichen Link-/Laufzeitschnittstellen, einschließlich Datei-I/O und
+QObject-Signalen. Core-Verbraucher deaktivieren die QtGui-/QuaZip-Suche auch bei
+vollständiger Installation; Shared-Archive-Verbraucher deaktivieren QuaZip.
+Eine zusätzliche Installation nur der Core-Komponente dient den Pflicht-/Optional-
+Fehlerfällen. Der [Bibliotheksplan](library-extraction.md) beschreibt K05–K08/K11
+und die noch ausstehende abschließende Etappe 1.4. Linux ist geprüft; Windows
+und macOS sind nicht verifiziert.
 
 ## 2. Prüffälle
 
