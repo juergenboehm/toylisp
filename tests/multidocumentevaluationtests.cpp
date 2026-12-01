@@ -1,6 +1,7 @@
 #include "multidocumentevaluationtests.h"
 
 #include "multidocument/multidocumentsession.h"
+#include "multidocument/render/toylispsourceextension_p.h"
 #include <QAbstractTextDocumentLayout>
 #include <QFile>
 #include <QImage>
@@ -21,7 +22,13 @@ std::unique_ptr<RenderCandidate> MultiDocumentEvaluationTests::compose(
     std::optional<SourceInput> style;
     if (!css.isNull())
         style = SourceInput{"style.css", ObjectType::Css, css};
-    if (!Composer::compose({"notes.txt", ObjectType::Text, source}, style, candidate, error))
+    if (!Composer::compose(
+            {"notes.txt", ObjectType::Text, source},
+            style,
+            candidate,
+            error,
+            {},
+            toyLispSourceExtensions()))
         qFatal("%s", qPrintable(error.toString()));
     return candidate;
 }
@@ -39,7 +46,8 @@ QString MultiDocumentEvaluationTests::fixture(const QString &name)
 const MarkupNode *MultiDocumentEvaluationTests::evaluation(const QVector<MarkupNode> &nodes)
 {
     for (const auto &node : nodes) {
-        if (node.kind == MarkupNode::Kind::Evaluation)
+        const auto *content = dynamic_cast<const StoredEvaluationContent *>(node.extension.get());
+        if (node.kind == MarkupNode::Kind::Extension && content && !content->isStandalone())
             return &node;
         if (const auto *nested = evaluation(node.children))
             return nested;
@@ -64,14 +72,18 @@ void MultiDocumentEvaluationTests::completeBlocks()
                              .replace("\n", separator);
     ParsedSource source;
     Diagnostic error;
-    QVERIFY(SourceParser::parse({"notes.txt", ObjectType::Text, text}, source, error));
+    QVERIFY(
+        SourceParser::parse(
+            {"notes.txt", ObjectType::Text, text}, source, error, toyLispSourceExtensions()));
     const auto *node = evaluation(source.nodes);
     QVERIFY(node);
     QCOMPARE(node->source.offset, text.indexOf(">>"));
-    QCOMPARE(node->evaluation->input, QStringLiteral("  input < x & y"));
-    QCOMPARE(node->evaluation->output, "  42" + separator + "next" + separator);
-    QCOMPARE(node->evaluation->evaluator, QStringLiteral("arith"));
-    QCOMPARE(node->evaluation->outputSource.offset, text.indexOf("  42"));
+    const auto &stored
+        = dynamic_cast<const StoredEvaluationContent *>(node->extension.get())->value();
+    QCOMPARE(stored.input, QStringLiteral("  input < x & y"));
+    QCOMPARE(stored.output, "  42" + separator + "next" + separator);
+    QCOMPARE(stored.evaluator, QStringLiteral("arith"));
+    QCOMPARE(stored.outputSource.offset, text.indexOf("  42"));
     auto candidate = compose(text);
     const auto plain = candidate->document->toPlainText();
     QVERIFY2(plain.contains("  input < x & y"), qPrintable(plain));
@@ -126,7 +138,8 @@ void MultiDocumentEvaluationTests::codeContexts()
     ParsedSource source;
     Diagnostic error;
     QVERIFY2(
-        SourceParser::parse({"code.txt", ObjectType::Text, text}, source, error),
+        SourceParser::parse(
+            {"code.txt", ObjectType::Text, text}, source, error, toyLispSourceExtensions()),
         qPrintable(error.toString()));
     QVERIFY(!evaluation(source.nodes));
     auto candidate = compose(text);
@@ -222,7 +235,9 @@ void MultiDocumentEvaluationTests::literalPayloadAndResources()
     QVERIFY(session.snapshot(model, error));
     std::unique_ptr<RenderCandidate> candidate;
     Diagnostic diagnostic;
-    QVERIFY2(Composer::compose(model, candidate, diagnostic), qPrintable(diagnostic.toString()));
+    QVERIFY2(
+        Composer::compose(model, candidate, diagnostic, {}, toyLispSourceExtensions()),
+        qPrintable(diagnostic.toString()));
     QVERIFY(candidate->packageValidated);
     QVERIFY(candidate->document->toPlainText().contains("<include href='missing-input'>"));
     QVERIFY(candidate->document->toPlainText().contains(
@@ -278,7 +293,7 @@ void MultiDocumentEvaluationTests::includesAndSessionPreservation()
     QVERIFY(session.snapshot(model, error));
     std::unique_ptr<RenderCandidate> candidate;
     Diagnostic diagnostic;
-    QVERIFY(Composer::compose(model, candidate, diagnostic));
+    QVERIFY(Composer::compose(model, candidate, diagnostic, {}, toyLispSourceExtensions()));
     QCOMPARE(child->toPlainText(), source);
     QCOMPARE(child->availableUndoSteps(), undo);
     QCOMPARE(cursor.anchor(), 5);
@@ -315,7 +330,14 @@ void MultiDocumentEvaluationTests::htmlAndMultipleBlocks()
                            + fixture("verse-python-mw.txt") + "\n<p>After</p></body></html>";
     std::unique_ptr<RenderCandidate> candidate;
     Diagnostic error;
-    QVERIFY(Composer::compose({"main.html", ObjectType::Html, source}, {}, candidate, error));
+    QVERIFY(
+        Composer::compose(
+            {"main.html", ObjectType::Html, source},
+            {},
+            candidate,
+            error,
+            {},
+            toyLispSourceExtensions()));
     QCOMPARE(candidate->html.count("class=\"evaluation\""), 2);
     const auto plain = candidate->document->toPlainText();
     QVERIFY(plain.contains("first input"));
@@ -358,10 +380,14 @@ void MultiDocumentEvaluationTests::bareVerseOutput()
     Diagnostic error;
     QVERIFY(
         SourceParser::parse(
-            {"recorded.txt", ObjectType::Text, fixture("verse-python-pwg.txt")}, parsed, error));
+            {"recorded.txt", ObjectType::Text, fixture("verse-python-pwg.txt")},
+            parsed,
+            error,
+            toyLispSourceExtensions()));
     const auto *stored = evaluation(parsed.nodes);
     QVERIFY(stored);
-    const auto bare = stored->evaluation->output;
+    const auto bare
+        = dynamic_cast<const StoredEvaluationContent *>(stored->extension.get())->value().output;
     auto candidate = compose("Before\n\n" + bare + "\n\nAfter");
     const auto plain = candidate->document->toPlainText();
     QVERIFY(plain.startsWith("Before"));

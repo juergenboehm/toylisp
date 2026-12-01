@@ -4,7 +4,8 @@ Stand: 1. Dezember 2026. **Etappe 2.1 ist implementiert.** Die wiederverwendbare
 QtGui-Komponente `MultiDocument::Render` enthält den Renderer-Vertrag und
 allgemeine Ergebnis-/Diagnosetypen. Die bestehenden Gesamt- und Inhaltsviews
 verwenden ihn bereits. Die Text-/HTML-Komposition bleibt zunächst im
-ToyLisp-Adapter; Syntaxerweiterungen und Sanskrit-Profil folgen in 2.2/2.3.
+ToyLisp-Adapter. Seit [2.2](source-extensions.md) gehören der neutrale Parser und
+Quellerweiterungen ebenfalls zu Render; das Sanskrit-Profil folgt in 2.3.
 
 ## Komponente und Typen
 
@@ -24,7 +25,8 @@ target_link_libraries(myapp PRIVATE MultiDocument::Render)
 ```
 
 Die öffentlichen Header sind `multidocument/renderer.h`,
-`multidocument/renderdata.h` und der generierte `multidocument/render_export.h`.
+`multidocument/renderdata.h` und der generierte `multidocument/render_export.h`;
+seit 2.2 zusätzlich `source.h`, `sourceparser.h` und `sourceextension.h`.
 Alle Typen liegen im C++-Namespace `multidocument::render`.
 
 | Typ | Vertrag |
@@ -37,9 +39,10 @@ Alle Typen liegen im C++-Namespace `multidocument::render`.
 
 Die Quell-/Referenztypen sind aus der bisherigen Render-Implementierung
 übernommen. Ihr Layout und die Diagnoseformatierung bleiben erhalten.
-Parserknoten, gespeicherte Auswertungen und Sanskrit-Daten sind keine Typen
-dieser öffentlichen Schnittstelle. Eine vollständige Installation mit den vier
-Komponenten enthält jetzt 16 öffentliche Header; ohne Render bleiben es 13.
+Gespeicherte Auswertungen und Sanskrit-Daten sind keine Typen dieser öffentlichen
+Schnittstelle. 2.2 ergänzt allgemeine Parserknoten und Erweiterungstypen. Eine
+vollständige Installation mit den vier Komponenten enthält damit 19 öffentliche
+Header (zum Abschluss von 2.1 waren es 16); ohne Render bleiben es 13.
 
 ## Aufruf und Fehler
 
@@ -100,7 +103,8 @@ bezeichnet den gewählten Einstieg im Paketnamensraum.
 ## ToyLisp-Adapter und Views
 
 `ToyLispRenderer` liegt in `src/multidocument/render/` und implementiert den
-Vertrag durch Delegation an die Snapshot-Überladung von Composer. Ein privates
+Vertrag durch Delegation an die Snapshot-Überladung von Composer. Seit 2.2
+übergibt er dabei ausdrücklich die ToyLisp-Quellerweiterung. Ein privates
 Ergebnisobjekt hält den bisherigen RenderCandidate einschließlich dessen
 Ressourcenkatalog. Die direkte Composer-Vorschau ohne Snapshot bleibt für
 Sprachtests bestehen; sie ist kein veröffentlichbares Paket-Ergebnis.
@@ -151,5 +155,6 @@ Ausgeführt unter Linux mit Qt 5.15.13, CMake 3.28.3 und GCC 13.3:
 
 Windows und macOS sind weiterhin unbestätigt; Qt 6 bleibt vertagt. Die Abnahme
 1.4 bleibt ein historischer Kernel-Nachweis. Ihr Matrixskript aktiviert Render
-nicht; dessen neue Prüfungen sind oben separat ausgewiesen. Nächster Schritt
-ist 2.2: kontextbewusste Quellerweiterungen und die Trennung der ToyLisp-Blocksyntax.
+nicht; dessen neue Prüfungen sind oben separat ausgewiesen. Die anschließende
+[Etappe 2.2](source-extensions.md) ist ebenfalls umgesetzt; ihr Nachweis ist dort
+getrennt dokumentiert. Das Sanskrit-Profil folgt in 2.3.

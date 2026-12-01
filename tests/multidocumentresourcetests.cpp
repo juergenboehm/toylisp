@@ -1,4 +1,5 @@
 #include "multidocumentresourcetests.h"
+#include "../libs/multidocument/tests/cmake/consumer/testsourceextension.h"
 #include "multidocument/render/toylisprenderer.h"
 
 #include <QAbstractTextDocumentLayout>
@@ -14,6 +15,108 @@
 
 using namespace multidocument;
 using namespace multidocument::render;
+
+void MultiDocumentResourceTests::sourceExtensionsAndResourcePreflight()
+{
+    const auto model = bundle(
+        {{"main.txt", ObjectType::Text, "<include href='parts/child.txt'>"},
+         {"parts/child.txt", ObjectType::Text, "@@demo"},
+         {"parts/picture.png", ObjectType::Image, png(Qt::red)},
+         {"style.css", ObjectType::Css, ".custom { color: #bb2244; }"}},
+        "main.txt",
+        "style.css");
+    auto extension = std::make_shared<FixtureSourceExtension>();
+    extension->html = "<p class='custom'>Custom fragment</p><img src='picture.png'>"
+                      "<a href='child.txt'>Child</a>"
+                      "<include href='missing.txt'><markdown>@@demo</markdown>";
+    std::unique_ptr<RenderCandidate> candidate;
+    Diagnostic error;
+    QVERIFY2(
+        Composer::compose(model, candidate, error, {}, {extension}), qPrintable(error.toString()));
+    QVERIFY(candidate->packageValidated);
+    QCOMPARE(extension->probe->preparedPaths, QStringList({"main.txt", "parts/child.txt"}));
+    QCOMPARE(
+        candidate->document->find("Custom fragment").charFormat().foreground().color(),
+        QColor("#bb2244"));
+    QCOMPARE(images(*candidate->document).size(), 1);
+    const auto imageUrl = QUrl(images(*candidate->document).first().name());
+    QCOMPARE(imageColor(*candidate->document, imageUrl), QColor(Qt::red));
+    QVERIFY(candidate->document->toPlainText().contains("@@demo"));
+    bool imageOrigin = false;
+    bool linkOrigin = false;
+    for (const auto &reference : candidate->references) {
+        if (reference.kind == ReferenceKind::Image) {
+            QCOMPARE(reference.source.path, QStringLiteral("parts/child.txt"));
+            QCOMPARE(reference.path, QStringLiteral("parts/picture.png"));
+            imageOrigin = true;
+        }
+        if (reference.kind == ReferenceKind::Link) {
+            QCOMPARE(reference.path, QStringLiteral("parts/child.txt"));
+            linkOrigin = true;
+        }
+    }
+    QVERIFY(imageOrigin);
+    QVERIFY(linkOrigin);
+    extension->css += ".unused { background-image: url('parts/picture.png'); }";
+    QVERIFY2(
+        Composer::compose(model, candidate, error, {}, {extension}), qPrintable(error.toString()));
+    bool cssAsset = false;
+    for (const auto &reference : candidate->references) {
+        if (reference.kind == ReferenceKind::CssAsset) {
+            QCOMPARE(reference.source.path, QStringLiteral("main.txt"));
+            QCOMPARE(reference.path, QStringLiteral("parts/picture.png"));
+            cssAsset = true;
+        }
+    }
+    QVERIFY(cssAsset);
+    const auto validCss = extension->css;
+    const auto *withCss = candidate.get();
+    extension->css += ".unused { background-image: url('missing.png'); }";
+    QVERIFY(!Composer::compose(model, candidate, error, {}, {extension}));
+    QCOMPARE(candidate.get(), withCss);
+    QCOMPARE(error.source.path, QStringLiteral("main.txt"));
+    extension->css = validCss;
+    const auto *previous = candidate.get();
+    extension->html = "<img src='missing.png'>";
+    QVERIFY(!Composer::compose(model, candidate, error, {}, {extension}));
+    QCOMPARE(candidate.get(), previous);
+    QCOMPARE(error.source.path, QStringLiteral("parts/child.txt"));
+    QVERIFY(error.message.contains("missing.png"));
+    extension->html = "<img src='file:///tmp/host.png'>";
+    QVERIFY(!Composer::compose(model, candidate, error, {}, {extension}));
+    QCOMPARE(candidate.get(), previous);
+}
+
+void MultiDocumentResourceTests::extensionFailurePreservesCandidate()
+{
+    const auto model = bundle({{"main.txt", ObjectType::Text, "\n@@demo"}});
+    auto extension = std::make_shared<FixtureSourceExtension>();
+    auto candidate = render(model);
+    const auto *previous = candidate.get();
+    extension->mode = SourceFixtureMode::RenderError;
+    Diagnostic error;
+    QVERIFY(!Composer::compose(model, candidate, error, {}, {extension}));
+    QCOMPARE(candidate.get(), previous);
+    QCOMPARE(error.source.path, QStringLiteral("main.txt"));
+    QCOMPARE(error.source.line, 2);
+    QCOMPARE(error.message, QStringLiteral("Custom render failure."));
+    QCOMPARE(model.object(model.mainObjectId())->data, QByteArray("\n@@demo"));
+}
+
+void MultiDocumentResourceTests::neutralAndApplicationSyntax()
+{
+    const auto model = bundle({{"main.txt", ObjectType::Text, ">>\n1 + 2\n==arith\n3\n##"}});
+    auto candidate = render(model);
+    QVERIFY(candidate->document->toPlainText().contains("==arith"));
+    QVERIFY(!candidate->html.contains("evaluation-input"));
+    const ToyLispRenderer renderer;
+    Diagnostic error;
+    std::unique_ptr<RenderResult> result;
+    QVERIFY(renderer.render({model, {}}, result, error));
+    QVERIFY(!result->document()->toPlainText().contains("==arith"));
+    QVERIFY(result->html().contains("class=\"evaluation-input\""));
+    QVERIFY(result->document()->toPlainText().contains("1 + 2"));
+}
 
 MultiDocument MultiDocumentResourceTests::bundle(
     const QVector<ObjectInput> &files, const QString &main, const QString &style)

@@ -30,7 +30,8 @@ public:
         const std::optional<SourceInput> &styleSheet,
         std::unique_ptr<RenderCandidate> &output,
         Diagnostic &error,
-        const QString &baseStyleSheet = {});
+        const QString &baseStyleSheet = {},
+        const SourceExtensions &extensions = {});
 
     // Expands/includes and validates package resources from an immutable snapshot.
     // Defaults to its selected main object. Failure preserves the previous output.
@@ -38,7 +39,8 @@ public:
         const MultiDocument &snapshot,
         std::unique_ptr<RenderCandidate> &output,
         Diagnostic &error,
-        const QString &objectId = {});
+        const QString &objectId = {},
+        const SourceExtensions &extensions = {});
 };
 
 } // namespace multidocument::render

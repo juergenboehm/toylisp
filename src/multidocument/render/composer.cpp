@@ -1,5 +1,4 @@
 #include "composer_p.h"
-#include "evaluationrenderer.h"
 #include "packageresolver_p.h"
 
 #include "multidocument/documentlimits.h"
@@ -11,16 +10,25 @@
 namespace multidocument::render {
 namespace {
 
+QString extensionStyles(const SourceExtensions &extensions)
+{
+    QString defaults;
+    for (const auto &extension : extensions) {
+        if (extension)
+            defaults += extension->styleSheet() + "\n";
+    }
+    return defaults;
+}
+
 bool buildCandidate(
     const ParsedSource &source,
     const std::optional<SourceInput> &styleSheet,
-    const QString &baseStyleSheet,
+    const QString &defaults,
     const std::shared_ptr<PackageResources> &package,
     const FragmentTransform &transform,
     std::unique_ptr<RenderCandidate> &output,
     Diagnostic &error)
 {
-    const auto defaults = StoredEvaluationRenderer::styleSheet() + "\n" + baseStyleSheet;
     HtmlComposer composer;
     MappedHtml html;
     if (!composer.render(source, styleSheet, defaults, html, error, package, transform))
@@ -165,16 +173,21 @@ QString HtmlComposer::attributes(const MarkupNode &node, const QString &defaultC
 
 bool HtmlComposer::custom(const MarkupNode &node, MappedHtml &output)
 {
-    if (node.kind == MarkupNode::Kind::Verse)
-        return append(
-            output,
-            "\n\n" + StoredEvaluationRenderer::renderVerse(node.evaluation->output) + "\n\n",
-            node.source);
-    if (node.kind == MarkupNode::Kind::Evaluation)
-        return append(
-            output,
-            "\n\n" + StoredEvaluationRenderer::render(*node.evaluation) + "\n\n",
-            node.source);
+    if (node.kind == MarkupNode::Kind::Extension) {
+        QString html;
+        Diagnostic error;
+        if (!node.extension || !node.extension->render(html, error) || !error.message.isEmpty()) {
+            diagnostic = error;
+            if (diagnostic.source.path.isEmpty())
+                diagnostic.source = node.source;
+            if (diagnostic.message.isEmpty())
+                diagnostic.message = "A source extension could not render its content.";
+            return false;
+        }
+        if (transform && !transform(html, node.source, diagnostic))
+            return false;
+        return append(output, "\n\n" + html + "\n\n", node.source);
+    }
     if (node.kind == MarkupNode::Kind::Included)
         return nodes(node.children, node.inputType == ObjectType::Text, false, output);
     if (node.kind == MarkupNode::Kind::Include) {
@@ -294,7 +307,7 @@ bool HtmlComposer::nodes(
     for (const auto &node : input) {
         if (node.kind == MarkupNode::Kind::Markdown || node.kind == MarkupNode::Kind::Lines
             || node.kind == MarkupNode::Kind::Include || node.kind == MarkupNode::Kind::Included
-            || node.kind == MarkupNode::Kind::Evaluation || node.kind == MarkupNode::Kind::Verse) {
+            || node.kind == MarkupNode::Kind::Extension) {
             if (!flush() || !custom(node, output))
                 return false;
             continue;
@@ -448,10 +461,11 @@ bool Composer::compose(
     const std::optional<SourceInput> &styleSheet,
     std::unique_ptr<RenderCandidate> &output,
     Diagnostic &error,
-    const QString &baseStyleSheet)
+    const QString &baseStyleSheet,
+    const SourceExtensions &extensions)
 {
     ParsedSource parsed;
-    if (!SourceParser::parse(source, parsed, error))
+    if (!SourceParser::parse(source, parsed, error, extensions))
         return false;
     if (styleSheet && styleSheet->type != ObjectType::Css) {
         error = {{styleSheet->path}, "The selected stylesheet is not a CSS object."};
@@ -460,25 +474,30 @@ bool Composer::compose(
     // Qt applies styles as it encounters content, and separate style elements
     // do not reliably give later equal selectors priority. Use one ordered sheet
     // before the body, ending with selected CSS. Specificity remains Qt's.
-    return buildCandidate(parsed, styleSheet, baseStyleSheet, {}, {}, output, error);
+    return buildCandidate(
+        parsed, styleSheet, extensionStyles(extensions) + baseStyleSheet, {}, {}, output, error);
 }
 
 bool Composer::compose(
     const MultiDocument &snapshot,
     std::unique_ptr<RenderCandidate> &output,
     Diagnostic &error,
-    const QString &objectId)
+    const QString &objectId,
+    const SourceExtensions &extensions)
 {
     error = {};
-    PackageResolver resolver(snapshot);
+    PackageResolver resolver(snapshot, extensions);
     ParsedSource source;
     std::optional<SourceInput> style;
     if (!resolver.prepare(objectId, source, style, error))
         return false;
+    auto defaults = extensionStyles(extensions);
+    if (!resolver.rewriteStyleDefaults(defaults, {source.input.path}, error))
+        return false;
     if (!buildCandidate(
             source,
             style,
-            {},
+            defaults,
             resolver.resources(),
             [&resolver](QString &html, const SourceSpan &source, Diagnostic &error) {
                 return resolver.rewriteFragment(html, source, error);

@@ -8,7 +8,7 @@ endif()
 
 option(MULTIDOCUMENT_BUILD_ARCHIVE "Build ZIP archive support" ON)
 option(MULTIDOCUMENT_BUILD_SESSIONS "Build QtGui editing sessions (requires Archive)" ON)
-option(MULTIDOCUMENT_BUILD_RENDER "Build the QtGui renderer contract (no concrete renderer yet)" OFF)
+option(MULTIDOCUMENT_BUILD_RENDER "Build QtGui renderer contracts and extensible source parser" OFF)
 option(MULTIDOCUMENT_BUILD_TESTS "Build MultiDocument tests" ${multidocument_standalone})
 
 if(MULTIDOCUMENT_BUILD_SESSIONS AND NOT MULTIDOCUMENT_BUILD_ARCHIVE)
@@ -119,9 +119,13 @@ if(MULTIDOCUMENT_BUILD_RENDER)
     find_package(Qt5 5.15.13 REQUIRED COMPONENTS Gui)
     set(multidocument_render_headers
             include/multidocument/renderdata.h
-            include/multidocument/renderer.h)
+            include/multidocument/renderer.h
+            include/multidocument/source.h
+            include/multidocument/sourceextension.h
+            include/multidocument/sourceparser.h)
     add_library(multidocument_render ${multidocument_render_headers}
-            src/render/renderdata.cpp src/render/renderer.cpp)
+            src/render/renderdata.cpp src/render/renderer.cpp
+            src/render/sourceextension.cpp src/render/sourceparser.cpp src/render/sourceparser_p.h)
     add_library(MultiDocument::Render ALIAS multidocument_render)
     multidocument_component(multidocument_render Render ${multidocument_render_headers})
     target_link_libraries(multidocument_render PUBLIC MultiDocument::Core Qt5::Gui)

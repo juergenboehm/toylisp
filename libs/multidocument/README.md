@@ -1,4 +1,4 @@
-# MultiDocument Core, Archive and Sessions
+# MultiDocument Core, Archive, Sessions and Render
 
 MultiDocument is a C++17 / Qt5 library for a collection of named text and binary
 objects, stored as an ordinary ZIP with a version-1 manifest. It provides value
@@ -14,11 +14,12 @@ one independent ZIP-reader test. Qt 6 support comes later.
 | `MultiDocument::Core` | Qt 5.15.13+ Core | Objects, manifest, paths, limits and complete value snapshots. |
 | `MultiDocument::Archive` | Core, QuaZip 1.4+ for Qt5 and zlib | Transactional loading, atomic saves and individual export. |
 | `MultiDocument::Sessions` | Archive, QtGui | Editable sources, retained content incarnations, file undo/redo and saved-state comparison. |
-| `MultiDocument::Render` (optional) | Core, QtGui | Snapshot renderer/result contract and source/reference diagnostics; no concrete language renderer yet. |
+| `MultiDocument::Render` (optional) | Core, QtGui | Renderer/result contract, context-aware source parser and opt-in source extensions; no concrete language renderer yet. |
 
 Concrete composition, widgets and the ToyLisp adapters remain in the application
-for now. Stage 2.1 supplies the optional renderer contract; see its
-[API and ownership rules](../../docs/multidocument/renderer-contract.md).
+for now. Stages 2.1/2.2 supply the optional renderer contract and neutral parser; see
+the [API and ownership rules](../../docs/multidocument/renderer-contract.md) and
+[source extension contract](../../docs/multidocument/source-extensions.md).
 Build-tree and installed targets are available, including component-aware
 `find_package(MultiDocument)` support from extraction step 1.3. The current development
 version is 0.1.0. The archive format remains version 1, including its historical
@@ -59,8 +60,9 @@ embedded. Set it to OFF explicitly to omit tests and the Qt Test requirement.
 ToyLisp sets it from its own `BUILD_TESTING` option. Test switches and C++17/MOC
 requirements are applied without changing the embedding project's compiler defaults.
 
-`MULTIDOCUMENT_BUILD_RENDER` defaults to OFF in stage 2.1. Enable it for the
-abstract `multidocument::render::Renderer` contract and owning `RenderResult`.
+`MULTIDOCUMENT_BUILD_RENDER` defaults to OFF. Enable it for the abstract
+`multidocument::render::Renderer` contract, owning `RenderResult` and
+`SourceParser` with `SourceExtension`/`SourceExtensionReader`/`SourceExtensionContent`.
 It is independent of Archive/Sessions and QuaZip. For Core plus Render only:
 
 ```bash
@@ -71,9 +73,10 @@ ctest --test-dir build-render --output-on-failure
 
 Consumers use `find_package(MultiDocument 0.1 CONFIG REQUIRED COMPONENTS Render)`.
 The contract reads a constant value snapshot; an implementation produces its own
-detached document and resource lifetime. Source syntax and Sanskrit profiles are
-separated in subsequent steps. ToyLisp already uses the contract through an adapter
-and enables Render explicitly.
+detached document and resource lifetime. The parser provides general HTML/text
+contexts and opt-in extensions, without ToyLisp block syntax or editor helpers.
+ToyLisp enables Render and supplies its own source extension through its renderer
+adapter. Sanskrit profile separation follows in 2.3.
 
 ## Embedding from source
 
@@ -86,8 +89,8 @@ target_link_libraries(myapp PRIVATE MultiDocument::Sessions)
 Include public headers through `multidocument/`, for example
 `#include <multidocument/multidocumentsession.h>`. The public include directory
 contains nine kernel source headers plus generated version/export headers, thirteen
-in total; optional Render adds three more. The two `_p.h`
-headers and QuaZip include directories are
+in total; optional Render adds six more, making nineteen with all components.
+Implementation headers and QuaZip include directories are
 private. An embedding project can provide a compatible pre-existing
 `QuaZip::QuaZip` target instead of having the dependency discovered again.
 
@@ -130,7 +133,8 @@ usable. `MultiDocument_VERSION`, `MultiDocument_AVAILABLE_COMPONENTS` and
 
 Each component has its own generated `<component>_export.h`, with
 `MULTIDOCUMENT_CORE_EXPORT`, `MULTIDOCUMENT_ARCHIVE_EXPORT` or
-`MULTIDOCUMENT_SESSIONS_EXPORT`. Static targets propagate their `*_STATIC_DEFINE`
+`MULTIDOCUMENT_SESSIONS_EXPORT`, plus `MULTIDOCUMENT_RENDER_EXPORT` for Render.
+Static targets propagate their `*_STATIC_DEFINE`
 automatically. `<multidocument/version.h>` defines `MULTIDOCUMENT_VERSION_MAJOR`,
 `_MINOR`, `_PATCH`, `_STRING` and the numeric `MULTIDOCUMENT_VERSION`.
 Package version matching accepts the same major/minor and a sufficient patch
@@ -171,8 +175,10 @@ With Render enabled, `multidocument_render_contract_tests` checks the transactio
 and ownership contract with an independent renderer. The consumer and installation
 suites also include Render, with Archive/Sessions disabled and QuaZip discovery
 blocked. Its public headers are compiled individually; missing components and
-QtGui dependencies are covered. Static and shared Core+Render builds each pass
-four CTest suites in the 2.1 acceptance.
+QtGui dependencies are covered. Stage 2.2 adds `multidocument_source_extension_tests`
+for independent extensions, protected code contexts, lifetime and transactional
+errors. Static and shared Core+Render builds each pass five CTest suites, including
+external source-extension subclasses in source-tree and installed consumers.
 
 ## Final acceptance matrix
 
@@ -200,7 +206,7 @@ path also exercises path handling. The runner is deliberately separate from CTes
 to avoid recursive execution. To run one build configuration, pass
 `-DMATRIX_CONFIGURATIONS=Release` before `-P`.
 This remains the kernel matrix with Render OFF; the new contract has its separate
-2.1 checks described above.
+2.1/2.2 checks described above.
 
 See the [extraction contract](../../docs/multidocument/library-extraction.md),
 [format contract](../../docs/multidocument/format-v1.md) and

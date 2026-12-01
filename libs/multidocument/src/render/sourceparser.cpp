@@ -1,29 +1,21 @@
 #include "sourceparser_p.h"
 
 #include "multidocument/documentlimits.h"
-#include <algorithm>
 #include <QTextDocumentFragment>
 
 namespace multidocument::render {
 
-SourceScanner::SourceScanner(const SourceInput &input)
+SourceScanner::SourceScanner(
+    const SourceInput &input, const SourceExtensions &extensions, bool sourceSyntax)
     : input(input)
-    , evaluations(input)
-{
-    lineStarts.append(0);
-    for (int i = 0; i < input.text.size(); ++i) {
-        if (input.text[i] == '\r' && i + 1 < input.text.size() && input.text[i + 1] == '\n')
-            ++i;
-        if (input.text[i] == '\n' || input.text[i] == '\r')
-            lineStarts.append(i + 1);
-    }
-}
+    , extensions(extensions)
+    , locations(input.text, {input.path})
+    , sourceSyntax(sourceSyntax)
+{}
 
 SourceSpan SourceScanner::span(int start, int end) const
 {
-    const auto next = std::upper_bound(lineStarts.cbegin(), lineStarts.cend(), start);
-    const int line = int(next - lineStarts.cbegin());
-    return {input.path, start, end - start, line, start - lineStarts[line - 1] + 1};
+    return locations.at(start, end - start);
 }
 
 bool SourceScanner::fail(int offset, const QString &message)
@@ -256,6 +248,41 @@ void SourceScanner::appendText(QVector<MarkupNode> &nodes, int start, int end)
     ++nodeCount;
 }
 
+bool SourceScanner::scanExtension(
+    QVector<MarkupNode> &nodes, int &textStart, const QString &endTag, bool &matched)
+{
+    matched = false;
+    for (const auto &reader : readers) {
+        SourceExtensionMatch match;
+        Diagnostic error;
+        const auto status = reader->match({position, endTag}, match, error);
+        if (status == SourceMatchStatus::Error || !error.message.isEmpty()) {
+            diagnostic = error;
+            if (diagnostic.source.path.isEmpty())
+                diagnostic.source = span(position, position);
+            if (diagnostic.message.isEmpty())
+                diagnostic.message = "A source extension failed.";
+            return false;
+        }
+        if (status == SourceMatchStatus::NoMatch)
+            continue;
+        if (status != SourceMatchStatus::Matched || !match.content || match.end <= position
+            || match.end > input.text.size())
+            return fail(position, "A source extension returned an invalid range or content.");
+        appendText(nodes, textStart, position);
+        MarkupNode node;
+        node.kind = MarkupNode::Kind::Extension;
+        node.source = span(position, match.end);
+        node.extension = std::move(match.content);
+        nodes.append(std::move(node));
+        ++nodeCount;
+        position = textStart = match.end;
+        matched = true;
+        return true;
+    }
+    return true;
+}
+
 bool SourceScanner::scan(QVector<MarkupNode> &nodes, const QString &endTag, int opening, int depth)
 {
     if (depth > 64)
@@ -274,40 +301,13 @@ bool SourceScanner::scan(QVector<MarkupNode> &nodes, const QString &endTag, int 
                 continue;
             }
         }
-        if ((text[position] == '>' || text[position] == 'P') && literals.isEmpty()
-            && rawElement.isEmpty()) {
-            if (const auto *stored = evaluations.at(position)) {
-                int end = stored->end;
-                if (stored->standaloneVerse && !endTag.isEmpty()) {
-                    const auto closer = "</" + endTag;
-                    int at = text.indexOf(closer, position, Qt::CaseInsensitive);
-                    while (at >= 0 && at < end) {
-                        const int after = at + closer.size();
-                        if (after == text.size() || text[after].isSpace() || text[after] == '>'
-                            || text[after] == '/') {
-                            end = at;
-                            break;
-                        }
-                        at = text.indexOf(closer, after, Qt::CaseInsensitive);
-                    }
-                }
-                appendText(nodes, textStart, position);
-                MarkupNode node;
-                node.kind = stored->standaloneVerse ? MarkupNode::Kind::Verse
-                                                    : MarkupNode::Kind::Evaluation;
-                node.source = span(position, end);
-                node.evaluation = stored->evaluation;
-                if (end < stored->end) {
-                    auto clipped = std::make_shared<StoredEvaluation>(*stored->evaluation);
-                    clipped->output = text.mid(position, end - position);
-                    clipped->outputSource = node.source;
-                    node.evaluation = std::move(clipped);
-                }
-                nodes.append(std::move(node));
-                ++nodeCount;
-                position = textStart = end;
+        if (text[position] != '<' && literals.isEmpty() && rawElement.isEmpty()
+            && !readers.empty()) {
+            bool matched = false;
+            if (!scanExtension(nodes, textStart, endTag, matched))
+                return false;
+            if (matched)
                 continue;
-            }
         }
         if (text[position] != '<') {
             ++position;
@@ -342,7 +342,8 @@ bool SourceScanner::scan(QVector<MarkupNode> &nodes, const QString &endTag, int 
                 token.end = closing;
         }
         appendText(nodes, textStart, position);
-        const bool own = isOwnTag(token.name);
+        const bool knownOwn = isOwnTag(token.name);
+        const bool own = sourceSyntax && knownOwn;
         if (own && literals.isEmpty()) {
             if (!token.complete)
                 return fail(position, "Unterminated <" + token.name + "> tag.");
@@ -381,7 +382,8 @@ bool SourceScanner::scan(QVector<MarkupNode> &nodes, const QString &endTag, int 
             continue;
         }
         MarkupNode node;
-        node.kind = own ? MarkupNode::Kind::Literal : MarkupNode::Kind::Html;
+        node.kind = knownOwn && !literals.isEmpty() ? MarkupNode::Kind::Literal
+                                                    : MarkupNode::Kind::Html;
         node.source = span(position, token.end);
         node.text = text.mid(position, token.end - position);
         node.tagName = token.name;
@@ -417,6 +419,21 @@ bool SourceScanner::parse(ParsedSource &output, Diagnostic &error)
         error = {span(0, 0), "Source text exceeds the composition limit."};
         return false;
     }
+    for (const auto &extension : extensions) {
+        if (!extension) {
+            error = {span(0, 0), "A source extension is null."};
+            return false;
+        }
+        auto reader = extension->prepare(input, error);
+        if (!reader || !error.message.isEmpty()) {
+            if (error.source.path.isEmpty())
+                error.source = span(0, 0);
+            if (error.message.isEmpty())
+                error = {span(0, 0), "A source extension could not prepare its reader."};
+            return false;
+        }
+        readers.push_back(std::move(reader));
+    }
     ParsedSource candidate;
     candidate.input = input;
     if (!scan(candidate.nodes, {}, 0, 0)) {
@@ -427,9 +444,24 @@ bool SourceScanner::parse(ParsedSource &output, Diagnostic &error)
     return true;
 }
 
-bool SourceParser::parse(const SourceInput &input, ParsedSource &output, Diagnostic &error)
+bool SourceParser::parse(
+    const SourceInput &input,
+    ParsedSource &output,
+    Diagnostic &error,
+    const SourceExtensions &extensions)
 {
-    SourceScanner scanner(input);
+    SourceScanner scanner(input, extensions);
+    return scanner.parse(output, error);
+}
+
+bool SourceParser::parseHtmlFragment(
+    const SourceInput &input, ParsedSource &output, Diagnostic &error)
+{
+    if (input.type != ObjectType::Html) {
+        error = {{input.path}, "Generated HTML fragments require an HTML source."};
+        return false;
+    }
+    SourceScanner scanner(input, {}, false);
     return scanner.parse(output, error);
 }
 

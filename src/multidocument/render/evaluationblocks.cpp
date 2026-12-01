@@ -2,7 +2,6 @@
 
 #include "editor/blocks.h"
 #include "multidocument/documentlimits.h"
-#include "references_p.h"
 #include <algorithm>
 #include <QTextDocument>
 

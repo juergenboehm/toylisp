@@ -2,6 +2,11 @@
 
 Stand: 29. November 2026. M09 ist implementiert. Die Aufbereitung ist Teil des
 Qt-Dokumentkandidaten; M10 veröffentlicht sie in der [sichtbaren Gesamtansicht](views.md).
+Seit [2.2](source-extensions.md) ist die Erkennung die anwendungsseitige
+ToyLispSourceExtension. ToyLispRenderer aktiviert sie ausdrücklich; der neutrale
+Bibliotheksparser und Composer ohne Erweiterungen kennen diese Syntax nicht.
+Die Sanskrit-Formatierung wird hier unverändert weiterverwendet; ihre eigene
+Profilgrenze folgt in 2.3.
 
 ## Vollständige gespeicherte Blöcke
 

@@ -13,7 +13,7 @@ namespace multidocument::render {
 class PackageResolver
 {
 public:
-    explicit PackageResolver(const MultiDocument &snapshot);
+    explicit PackageResolver(const MultiDocument &snapshot, SourceExtensions extensions = {});
 
     bool prepare(
         const QString &objectId,
@@ -22,6 +22,8 @@ public:
         Diagnostic &error);
 
     bool rewriteFragment(QString &html, const SourceSpan &source, Diagnostic &error);
+
+    bool rewriteStyleDefaults(QString &css, const SourceSpan &source, Diagnostic &error);
 
     std::shared_ptr<PackageResources> resources() const;
 
@@ -62,6 +64,7 @@ private:
     static bool flatten(const QVector<MarkupNode> &nodes, QString &html);
 
     const MultiDocument &snapshot;
+    SourceExtensions extensions;
     std::shared_ptr<PackageResources> catalog;
     QHash<QString, ParsedSource> parsed;
     QHash<QString, SourceInput> inputs;

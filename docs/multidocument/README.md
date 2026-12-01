@@ -21,6 +21,7 @@ nicht verifiziert.
 - [Auslagerung als Bibliothek: Grenzen, öffentliche API und nächste Etappen](library-extraction.md)
 - [Bibliotheksabnahme 1.4: vollständige Build-/Paketmatrix](library-acceptance.md)
 - [Implementierter Renderer-Vertrag 2.1](renderer-contract.md)
+- [Implementierte Quellerweiterungen und ToyLisp-Syntaxtrennung 2.2](source-extensions.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
 
@@ -36,8 +37,9 @@ Export-/Versionsheader und `find_package(MultiDocument)` sind vorhanden und mit
 getrennten Verbrauchern geprüft. Die [vollständige Matrixabnahme](library-acceptance.md)
 umfasst Debug/Release, statische und Shared-Bibliotheken sowie optionale Tests.
 Der [Renderer-Vertrag 2.1](renderer-contract.md) ist implementiert und an die
-bestehenden Gesamt-/Inhaltsviews angebunden. Konkrete Syntax-/Sanskrit-Trennung
-und Editor-Schnittstellen folgen ab 2.2.
+bestehenden Gesamt-/Inhaltsviews angebunden. Seit [2.2](source-extensions.md) sind
+der neutrale Parser und die ToyLisp-Quellerweiterung getrennt. Sanskrit-Profil
+und Editor-Schnittstellen folgen ab 2.3.
 Die abgeschlossenen Produktetappen M01–M14 bleiben davon unberührt.
 
 Technische Grundlage der Erweiterung ist **Qt 5.15.13**. Dieser Kit

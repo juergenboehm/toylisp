@@ -21,10 +21,15 @@ add_library(toylisp_editor_blocks src/editor/blocks.cpp)
 target_include_directories(toylisp_editor_blocks PUBLIC src)
 target_link_libraries(toylisp_editor_blocks PUBLIC Qt5::Gui)
 set_target_properties(toylisp_editor_blocks PROPERTIES AUTOMOC OFF AUTORCC OFF)
-add_library(toylisp_multidocument_render
-        src/multidocument/render/sourceparser.cpp
+add_library(toylisp_multidocument_syntax
         src/multidocument/render/evaluationblocks.cpp
         src/multidocument/render/evaluationrenderer.cpp
+        src/multidocument/render/toylispsourceextension.cpp)
+target_include_directories(toylisp_multidocument_syntax PUBLIC src)
+target_link_libraries(toylisp_multidocument_syntax PUBLIC MultiDocument::Render
+        PRIVATE toylisp_editor_blocks)
+set_target_properties(toylisp_multidocument_syntax PROPERTIES AUTOMOC OFF AUTORCC OFF)
+add_library(toylisp_multidocument_render
         src/multidocument/render/candidatedocument.cpp
         src/multidocument/render/references.cpp
         src/multidocument/render/packageresources.cpp
@@ -34,7 +39,7 @@ add_library(toylisp_multidocument_render
 target_sources(toylisp_multidocument_render PRIVATE src/multidocument/render/toylisprenderer.cpp)
 target_include_directories(toylisp_multidocument_render PUBLIC src)
 target_link_libraries(toylisp_multidocument_render PUBLIC MultiDocument::Render
-        PRIVATE toylisp_editor_blocks)
+        PRIVATE toylisp_multidocument_syntax)
 set_target_properties(toylisp_multidocument_render PROPERTIES AUTOMOC OFF AUTORCC OFF)
 add_library(toylisp_core
         src/evaluators/evaluator.cpp
@@ -97,7 +102,8 @@ if (BUILD_TESTING)
     add_test(NAME toylisp_multidocument_render_tests COMMAND toylisp_multidocument_render_tests)
     set_tests_properties(toylisp_multidocument_render_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
-    add_executable(toylisp_multidocument_resource_tests tests/multidocumentresourcetests.cpp)
+    add_executable(toylisp_multidocument_resource_tests tests/multidocumentresourcetests.cpp
+            libs/multidocument/tests/cmake/consumer/testsourceextension.cpp)
     target_link_libraries(toylisp_multidocument_resource_tests PRIVATE
             toylisp_multidocument_render MultiDocument::Sessions Qt5::Test)
     add_test(NAME toylisp_multidocument_resource_tests COMMAND toylisp_multidocument_resource_tests)

@@ -6,7 +6,7 @@ und Installation mit CMake-Paket und öffentlichen Export-/Versionsheadern sowie
 abschließende Build-/Paketmatrix. Der [Abnahmenachweis für 1.4](library-acceptance.md)
 ordnet alle K01–K11 zu. **Etappe 2.1 ist ebenfalls abgeschlossen:** der
 [allgemeine Renderer-Vertrag](renderer-contract.md) ist an die bestehenden Views
-angebunden. Konkrete Syntax-/Profiltrennung und Editor-Schnittstellen folgen ab 2.2.
+angebunden. Die Quellerweiterungen aus 2.2 sind getrennt; Sanskrit-Profil und Editor-Schnittstellen folgen ab 2.3.
 Dieses Dokument ergänzt die abgeschlossenen Produktetappen
 M01–M14; deren Nummerierung und Abnahmen bleiben erhalten.
 Abschlussnotizen beschreiben die Nachweise der jeweiligen Etappe zum damaligen Stand.
@@ -168,11 +168,11 @@ Eine vollständige Installation enthält dreizehn öffentliche Header.
 | `atomicoutput_p.h` / `SaveFileOutput` | Private Archivimplementierung, wird nicht installiert. |
 | `archivestore_p.h` / `ArchiveEntry` mit `unz64_file_pos` | Privates QuaZip-/ZIP-Detail, wird nicht installiert. |
 | Anonyme Helfer, private Methoden sowie Session-`Entry`/`State`/`FileAction` | Implementierungsdetails; keine separate öffentliche API. Private Klassendaten können zunächst weiterhin im öffentlichen Klassenheader stehen. |
-| `src/multidocument/render/` | Konkrete Komposition bleibt zunächst im ToyLisp-Build. Seit 2.1 bindet ToyLispRenderer sie an den allgemeinen Vertrag in MultiDocument::Render an; Syntax-/Profiltrennung folgen in 2.2/2.3. |
+| `src/multidocument/render/` | Konkrete Komposition bleibt zunächst im ToyLisp-Build. Seit 2.1 bindet ToyLispRenderer sie an den allgemeinen Vertrag in MultiDocument::Render an. Seit 2.2 sind der neutrale Parser und die ToyLisp-Quellerweiterung getrennt; Profiltrennung folgt in 2.3. |
 | `src/ui/multidocument/` | Bleibt zunächst im ToyLisp-Build. Allgemeine Widgets und Anwendungsadapter werden in 2.4–2.5 getrennt. |
 | `Editor`, Evaluatoren, Makrodienste, Sanskrit-Dienste | Bleiben bei ToyLisp beziehungsweise ihren bestehenden Bibliotheken. |
 | `DocumentTab`, `MultiDocumentTab`, MainWindow und Haupttoolbar-Routing | ToyLisp-Integration; kein Bestandteil von Core/Archive/Sessions. |
-| `src/editor/blocks.*` | Bleibt zunächst bestehende gemeinsame ToyLisp-Infrastruktur. Die Abhängigkeit des Renderers wird in 2.2 über die ToyLisp-Erweiterung aufgelöst. |
+| `src/editor/blocks.*` | Bleibt zunächst bestehende gemeinsame ToyLisp-Infrastruktur. Seit 2.2 verwendet nur die Anwendungserweiterung toylisp_multidocument_syntax diesen Blockhelfer; MultiDocument::Render bleibt unabhängig. |
 | Lokale QSettings, Anzeigezustand, Icons, Schriftvorgaben | UI-/Anwendungspolitik; keine neue Abhängigkeit der unteren Komponenten. Entkopplung in 2.5. |
 
 Öffentliche Header werden ausdrücklich einzeln installiert. Ein pauschaler
@@ -294,7 +294,7 @@ MultiDocument-Geschwister über `$ORIGIN`.
 | **1.3** | Exportmakros, öffentliche Installation, Komponentenpaket und externen Installations-Verbraucher hinzufügen. | Abgeschlossen, 1. Dezember 2026; Nachweis unten. |
 | **1.4** | Build-Matrix, öffentliche Header, Archiv-/Session-Regressionen und vollständige ToyLisp-Abnahme einschließlich Qt-freier Suite abschließen. | Abgeschlossen, 1. Dezember 2026; [Abnahme](library-acceptance.md). |
 | **2.1** | Renderer-Vertrag einführen und die bestehende View-Komposition darüber anbinden. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](renderer-contract.md). |
-| **2.2** | Kontextbewusste Quellerweiterungen und ToyLisp-Blocksyntax vom allgemeinen Renderer trennen. | Geplant. |
+| **2.2** | Kontextbewusste Quellerweiterungen und ToyLisp-Blocksyntax vom allgemeinen Renderer trennen. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](source-extensions.md). |
 | **2.3** | Sanskrit-Versformatierung, Devanagari-Policy und zugehörige Initial-/CSS-Vorgaben als anwendungsseitiges Profil anbinden. | Geplant. |
 | **2.4** | Editor-Factory/-Adapter für QPlainTextEdit und ToyLisp-Editor einführen; gemeinsame Dokumente und Job-Lebensdauer erhalten. | Geplant. |
 | **2.5** | Widget-Komponente mit allgemeiner Ressourcen-/Settings-Anbindung verselbstständigen; ToyLisp-Tabadapter bleibt in der Anwendung. | Geplant. |
@@ -478,4 +478,21 @@ Ressourcen und API. Eigenständiges Core+Render besteht statisch und Shared je
 4/4 CTest-Suiten ohne QuaZip, Core-only weiterhin 3/3 ohne QtGui/QuaZip.
 Beide ToyLisp-Builds und alle 25 Root-Suiten bestehen. Die Sprach-, Include-,
 Sanskrit- und Editorlogik wird in diesem Schritt nicht umgebaut.
-**Nächster Schritt ist 2.2: Quellerweiterungen und ToyLisp-Blocksyntax trennen.**
+**Zum Abschluss von 2.1 war der nächste Schritt 2.2: Quellerweiterungen und ToyLisp-Blocksyntax trennen.**
+
+## 13. Abschluss von 2.2
+
+`MultiDocument::Render` enthält jetzt den neutralen kontextbewussten SourceParser,
+allgemeine Quellknoten und vorbereitete Quellerweiterungen. Er kennt keine
+ToyLisp-Marker oder Berichtstypen. Der Composer bekommt seine Erweiterungen
+ausdrücklich; ToyLispRenderer konfiguriert die bisherige Block-/Berichtserkennung
+über das anwendungsseitige Target `toylisp_multidocument_syntax`. Nur dieses
+benötigt den gemeinsamen Editor-Blockhelfer. Erzeugtes HTML durchläuft die
+Paketprüfung ohne erneute Aktivierung der Dokumentsprache.
+
+Der [Vertrag und Nachweis](source-extensions.md) beschreibt Kontextgrenzen, Besitz,
+Trefferbereiche, CSS und Fehlererhalt. Beide ToyLisp-Builds und alle 26 Root-Suiten
+bestehen. Core+Render besteht statisch und Shared je 5/5 Suiten mit unabhängigen
+installierten Quellerweiterungen; Core-only weiterhin 3/3 ohne QtGui/QuaZip.
+**Nächster Schritt ist 2.3: Sanskrit-Darstellung, Devanagari-Regel und
+Initial-/CSS-Vorgaben als Anwendungsprofil trennen.**

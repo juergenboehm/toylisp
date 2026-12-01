@@ -3,10 +3,11 @@
 Stand: 29. November 2026. Sprachkern, Paketauflösung und M09-Auswertungsdarstellung
 sind implementiert. M10 ergänzt die [Gesamtansicht in der Oberfläche](views.md).
 Seit 2.1 delegiert ToyLispRenderer diesen Bestand über den
-[allgemeinen Renderer-Vertrag](renderer-contract.md) an die Views. Die konkreten
-Algorithmen und die direkte Composer-Vorschau bleiben in dieser Etappe erhalten;
-SourceSpan/Diagnostic/SourceMapping und Referenzmetadaten stammen nun aus der
-unabhängigen Komponente MultiDocument::Render. Syntax-/Profiltrennung folgt in 2.2/2.3.
+[allgemeinen Renderer-Vertrag](renderer-contract.md) an die Views. Seit
+[2.2](source-extensions.md) liegen der neutrale SourceParser, allgemeine Knoten
+und Quellerweiterungen in MultiDocument::Render. Die konkrete Komposition bleibt
+vorerst im Anwendungs-Build; der ToyLispRenderer schaltet die bisherige
+Block-/Berichtserkennung ausdrücklich zu. Das Sanskrit-Profil folgt in 2.3.
 
 ## Sprache
 
@@ -73,8 +74,10 @@ scheinbaren eigenen Elementen durchsucht.
 
 Die separate Bibliothek toylisp_multidocument_render unter
 src/multidocument/render/ hängt von QtGui und dem QtCore-Modell ab, nicht von
-Widgets, Archiv-I/O, Editor-Widgets, Evaluatoren oder Makrodiensten. M09 verwendet
-zusätzlich die gemeinsame widgetfreie QtGui-Blockerkennung aus toylisp_editor_blocks.
+Widgets, Archiv-I/O, Editor-Widgets, Evaluatoren oder Makrodiensten. Der neutrale
+Parser stammt seit 2.2 aus MultiDocument::Render. Nur die Anwendungserweiterung
+toylisp_multidocument_syntax verwendet die gemeinsame widgetfreie
+QtGui-Blockerkennung aus toylisp_editor_blocks.
 
 - SourceParser erzeugt kontextbewusste Markup-Knoten aus SourceInput.
   Fehlende Endtags und fehlerhafte eigene Attribute erhalten Pfad, Zeile und
@@ -96,7 +99,9 @@ zusätzlich die gemeinsame widgetfreie QtGui-Blockerkennung aus toylisp_editor_b
 Die Komposition liest ausschließlich den übergebenen Snapshot. Sie verändert
 weder Quelltext, Auswahl/Cursor, Undo, Dirty-Status noch Sitzungsrevision und
 startet keine Evaluierung, Makros oder Providerabfragen.
-M09 erkennt außerdem [gespeicherte Auswertungen und Versberichte](evaluations.md).
+ToyLispSourceExtension erkennt außerdem die aus M09 stammenden
+[gespeicherten Auswertungen und Versberichte](evaluations.md); ohne Erweiterungen
+erkennt Composer keine ToyLisp-Syntax.
 Ihre literalen Daten werden vor der allgemeinen Markup-Verarbeitung aufgenommen.
 
 ## CSS und Qt-Anpassungen

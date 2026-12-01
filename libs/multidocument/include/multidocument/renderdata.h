@@ -25,6 +25,20 @@ struct MULTIDOCUMENT_RENDER_EXPORT Diagnostic
     QString toString() const;
 };
 
+class MULTIDOCUMENT_RENDER_EXPORT SourceLocations
+{
+public:
+    SourceLocations(const QString &text, const SourceSpan &source);
+
+    // Clamps relative offsets and lengths to the supplied text.
+    SourceSpan at(int offset, int length = 0) const;
+
+private:
+    SourceSpan source;
+    QVector<int> lines;
+    int textLength = 0;
+};
+
 struct MULTIDOCUMENT_RENDER_EXPORT SourceMapping
 {
     int htmlOffset = 0;

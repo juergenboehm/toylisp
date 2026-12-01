@@ -178,6 +178,7 @@ and build again. Local Qt paths, CLion setup and troubleshooting are in the
 - [Reusable MultiDocument library: build, install and use](libs/multidocument/README.md)
 - [MultiDocument library acceptance and build matrix](docs/multidocument/library-acceptance.md)
 - [Renderer extension contract and ownership](docs/multidocument/renderer-contract.md)
+- [Context-aware source extensions and ToyLisp syntax separation](docs/multidocument/source-extensions.md)
 - [Contributor guidelines](AGENTS.md)
 
 Sanskrit lookup uses the [Cologne Sanskrit Lexicon services](https://www.sanskrit-lexicon.uni-koeln.de/)

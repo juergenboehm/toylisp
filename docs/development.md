@@ -99,12 +99,12 @@ are complete as of December 1, 2026. The independent project in
 [libs/multidocument](../libs/multidocument/README.md) provides `MultiDocument::Core`,
 `MultiDocument::Archive` and `MultiDocument::Sessions` build-tree and installed
 targets under the C++ namespace `multidocument`. Nine source public headers live in
-`libs/multidocument/include/multidocument/`; implementation files and two private
+`libs/multidocument/include/multidocument/`; implementation files and private
 headers live in `src/` within that project. ToyLisp uses these same targets through
 `add_subdirectory()`, without compiling duplicate library sources. Existing include
 paths beginning with `multidocument/` remain valid.
 Three generated component export headers and `version.h` complete the thirteen
-public headers in a full installation. Class/function exports and hidden internal
+public kernel headers; optional Render adds six more. Class/function exports and hidden internal
 visibility are target-specific; static consumers inherit the required defines.
 
 Core needs only QtCore; Archive adds private QuaZip/zlib; Sessions adds QtGui.
@@ -177,43 +177,60 @@ C++17, Qt 5.15.13 and the version-1 ZIP format, including the historical
 `toylisp-multidocument` identifier and initial main.txt/style.css bytes, are retained.
 Linux static/shared installation, consumer checks and the final 1.4 matrix are
 complete. Windows and macOS are unverified. Qt 6 comes
-later. Rendering, widgets and ToyLisp integration remain in their current targets
-until 2.x. Domain syntax, initial Devanagari CSS and editor/job hooks are explicit
-follow-up boundaries.
+later. Concrete composition, widgets and ToyLisp integration remain application-side
+while the general parser and source-extension interfaces are extracted in 2.2.
+Initial Devanagari CSS and editor/job hooks remain explicit follow-up boundaries.
 
-Stage 2.1 implements the [renderer contract](multidocument/renderer-contract.md).
+Stages 2.1/2.2 implement the [renderer contract](multidocument/renderer-contract.md)
+and [context-aware source extensions](multidocument/source-extensions.md).
 The optional `MultiDocument::Render` target links only Core and QtGui, independent
-of Archive/Sessions/QuaZip. `MULTIDOCUMENT_BUILD_RENDER` defaults to OFF while the
-component provides an interface rather than a concrete general renderer; ToyLisp
-enables it explicitly. Its `renderer.h`, `renderdata.h` and generated export header
-extend a full installation from thirteen to sixteen public headers. Core-only
-dependency requirements remain unchanged. Installed consumers can request
-`find_package(MultiDocument 0.1 CONFIG REQUIRED COMPONENTS Render)`.
+of Archive/Sessions/QuaZip. `MULTIDOCUMENT_BUILD_RENDER` defaults to OFF while no
+concrete general renderer is installed; ToyLisp enables it explicitly. A full
+installation has nineteen public headers, including the neutral parser and
+extension contracts. Core-only dependency requirements remain unchanged. Installed
+consumers can request `find_package(MultiDocument 0.1 CONFIG REQUIRED COMPONENTS Render)`.
 
 `Renderer::render()` accepts a borrowed immutable `RenderRequest`, builds a local
 result and preserves the caller's previous output on failure or malformed results.
 `RenderResult` owns its detached QTextDocument and all required resource state;
 its document and metadata outlive the renderer/snapshot. Source spans, diagnostics,
-mappings and prepared references are neutral library types; parser/evaluation and
-Sanskrit types remain in ToyLisp. The renderer must enforce package-only resource
-loading, including Qt image fallback; the base checks its validation promise.
+mappings, prepared references and general parser nodes are neutral library types.
+Stored evaluation and Sanskrit types remain in ToyLisp. The renderer must enforce
+package-only resource loading, including Qt image fallback; the base checks its
+validation promise.
 
-`ToyLispRenderer` delegates to the existing Composer snapshot overload and hides
-its native candidate behind a private result adapter. MultiDocumentEditor takes an
-optional shared const Renderer as its last constructor parameter, defaults to this
-adapter and passes the same renderer to overall and content views. OverallView
-uses only the generic contract, retaining its existing debounce, revision check,
-last-good result, navigation and reading-state behavior. No evaluator, macro,
-source-format or Sanskrit rendering algorithm changes in this step.
+`SourceParser` now belongs to Render and has no Editor/block-helper dependency.
+Its optional `SourceExtensions` list prepares a reader once per source. Only
+active text contexts invoke readers; HTML attributes/comments/raw text, pre/code
+and Markdown code stay literal. Recognized fragments own their data, become opaque
+extension nodes and later produce HTML. Invalid readers/ranges and errors preserve
+the previous parsed source or candidate. Generated HTML undergoes package resource
+preflight without activating own source tags or further extensions.
 
-Both application builds and all 25 root CTest suites pass. Independent Core+Render
+`toylisp_multidocument_syntax` contains ToyLispSourceExtension, StoredEvaluationIndex
+and the unchanged report formatter, and privately links `toylisp_editor_blocks`.
+The generic Composer defaults to no extensions; ToyLispRenderer explicitly supplies
+`toyLispSourceExtensions()` for main and included sources. Syntax markers and
+Sanskrit report types are absent from the library parser. SourceExtension CSS
+supplies defaults below embedded/selected styles. The report formatting and
+Devanagari policy are assigned to a separate application profile in 2.3.
+
+ToyLispRenderer hides the native Composer candidate behind a private result
+adapter. MultiDocumentEditor takes an optional shared const Renderer as its last
+constructor parameter, defaults to this adapter and passes the same renderer to
+overall and content views. OverallView uses only the generic contract, retaining
+its existing debounce, revision check, last-good result, navigation and reading
+state. Existing evaluation/macro jobs, source/undo and ZIP semantics are preserved.
+
+Both application builds and all 26 root CTest suites pass. Independent Core+Render
 builds, `build/multidocument-render` and `build/multidocument-render-shared`, pass
-4/4 suites each with Archive/Sessions and QuaZip disabled; these include external
-subclasses, individually compiled installed headers and relocated consumers.
-The contract suite has nine Qt checks, the UI view suite nineteen and resources
-fifty-five. Core-only still passes 3/3 with QtGui/QuaZip disabled. The 1.4 matrix
-continues to cover its historical three-component kernel with Render OFF.
-Syntax extension and Sanskrit profile separation follow in 2.2/2.3.
+5/5 suites each with Archive/Sessions and QuaZip disabled; these include external
+renderer/source-extension subclasses, individually compiled installed headers and
+relocated consumers. The source-extension suite has 37 Qt checks, the renderer
+contract nine, the UI view suite nineteen and resources fifty-eight. Core-only
+still passes 3/3 with QtGui/QuaZip disabled. The 1.4 matrix continues to cover its
+historical three-component kernel with Render OFF. Sanskrit profile separation
+and editor interfaces follow from 2.3.
 
 ## Current capabilities
 

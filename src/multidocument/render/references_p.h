@@ -8,18 +8,6 @@ namespace multidocument::render {
 using ReferenceTransform = std::function<
     bool(ReferenceKind, const QString &, const SourceSpan &, QString &, Diagnostic &)>;
 
-class SourceLocations
-{
-public:
-    SourceLocations(const QString &text, const SourceSpan &source);
-
-    SourceSpan at(int offset, int length = 0) const;
-
-private:
-    SourceSpan source;
-    QVector<int> lines;
-};
-
 struct HtmlAttribute
 {
     QString name;

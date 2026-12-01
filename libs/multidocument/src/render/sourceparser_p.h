@@ -1,7 +1,7 @@
 #pragma once
 
-#include "evaluationblocks_p.h"
-#include "sourceparser.h"
+#include "multidocument/sourceparser.h"
+#include <vector>
 
 namespace multidocument::render {
 
@@ -20,7 +20,8 @@ struct HtmlToken
 class SourceScanner
 {
 public:
-    explicit SourceScanner(const SourceInput &input);
+    SourceScanner(
+        const SourceInput &input, const SourceExtensions &extensions, bool sourceSyntax = true);
 
     bool parse(ParsedSource &output, Diagnostic &error);
 
@@ -37,6 +38,9 @@ private:
 
     void appendText(QVector<MarkupNode> &nodes, int start, int end);
 
+    bool scanExtension(
+        QVector<MarkupNode> &nodes, int &textStart, const QString &endTag, bool &matched);
+
     int markdownCodeEnd(int start) const;
 
     int markdownMarker(int start, bool list) const;
@@ -46,11 +50,13 @@ private:
     static bool isOwnTag(const QString &name);
 
     const SourceInput &input;
-    QVector<int> lineStarts;
+    SourceExtensions extensions;
+    SourceLocations locations;
+    bool sourceSyntax;
     int position = 0;
     int nodeCount = 0;
     Diagnostic diagnostic;
-    StoredEvaluationIndex evaluations;
+    std::vector<std::unique_ptr<SourceExtensionReader>> readers;
 };
 
 } // namespace multidocument::render

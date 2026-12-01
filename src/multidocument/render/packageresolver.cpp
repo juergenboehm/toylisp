@@ -9,8 +9,9 @@
 
 namespace multidocument::render {
 
-PackageResolver::PackageResolver(const MultiDocument &snapshot)
+PackageResolver::PackageResolver(const MultiDocument &snapshot, SourceExtensions extensions)
     : snapshot(snapshot)
+    , extensions(std::move(extensions))
     , catalog(std::make_shared<PackageResources>(snapshot.id()))
 {}
 
@@ -306,7 +307,7 @@ bool PackageResolver::include(MarkupNode &node, int depth, Diagnostic &error)
     ParsedSource input;
     if (cached == parsed.constEnd()) {
         SourceInput source;
-        if (!read(*object, source, error) || !SourceParser::parse(source, input, error))
+        if (!read(*object, source, error) || !SourceParser::parse(source, input, error, extensions))
             return false;
         parsed.insert(object->metadata.id, input);
     } else
@@ -382,7 +383,7 @@ bool PackageResolver::rewriteFragment(QString &html, const SourceSpan &source, D
 {
     QScopedValueRollback<std::optional<SourceSpan>> guard(fragmentOrigin, source);
     ParsedSource parsed;
-    if (!SourceParser::parse({source.path, ObjectType::Html, html}, parsed, error))
+    if (!SourceParser::parseHtmlFragment({source.path, ObjectType::Html, html}, parsed, error))
         return false;
     for (auto &node : parsed.nodes)
         node.source = source;
@@ -390,11 +391,17 @@ bool PackageResolver::rewriteFragment(QString &html, const SourceSpan &source, D
         return false;
     QString output;
     if (!flatten(parsed.nodes, output)) {
-        error = {source, "Qt returned an unexpected own element in a Markdown fragment."};
+        error = {source, "Generated HTML contains an unexpected source node."};
         return false;
     }
     html = std::move(output);
     return true;
+}
+
+bool PackageResolver::rewriteStyleDefaults(QString &css, const SourceSpan &source, Diagnostic &error)
+{
+    QScopedValueRollback<std::optional<SourceSpan>> guard(fragmentOrigin, source);
+    return rewriteCss(css, source, error);
 }
 
 bool PackageResolver::prepare(
@@ -409,7 +416,7 @@ bool PackageResolver::prepare(
         return false;
     }
     SourceInput input;
-    if (!read(*object, input, error) || !SourceParser::parse(input, source, error))
+    if (!read(*object, input, error) || !SourceParser::parse(input, source, error, extensions))
         return false;
     parsed.insert(object->metadata.id, source);
     expandedCharacters = input.text.size();

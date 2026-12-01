@@ -28,6 +28,12 @@ private:
     static multidocument::MultiDocument snapshot(const multidocument::MultiDocumentSession &session);
 
 private slots:
+    void sourceExtensionsAndResourcePreflight();
+
+    void extensionFailurePreservesCandidate();
+
+    void neutralAndApplicationSyntax();
+
     void nestedAndRepeatedIncludes();
 
     void markdownAndLiteralReferences();

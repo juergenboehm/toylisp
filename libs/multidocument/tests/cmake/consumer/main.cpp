@@ -6,6 +6,7 @@
 #include <QDebug>
 #if defined(CHECK_Render)
 #include "testrenderer.h"
+#include "testsourceextension.h"
 #endif
 
 #if __has_include("ui/editor.h") || __has_include("atomicoutput_p.h")
@@ -147,6 +148,17 @@ int main(int argc, char **argv)
 #if defined(CHECK_SHARED_LIBRARY) == defined(MULTIDOCUMENT_RENDER_STATIC_DEFINE)
 #error Incorrect Render static export definition.
 #endif
+    multidocument::render::ParsedSource parsed;
+    const auto extension = std::make_shared<FixtureSourceExtension>();
+    QString fragment;
+    if (!multidocument::render::SourceParser::parse(
+            {"main.txt", multidocument::ObjectType::Text, "@@demo"}, parsed, diagnostic, {extension})
+        || parsed.nodes.size() != 1 || !parsed.nodes.first().extension
+        || !parsed.nodes.first().extension->render(fragment, diagnostic)
+        || fragment != extension->html || extension->probe->preparedPaths.size() != 1) {
+        qCritical() << "Source extension contract failed:" << diagnostic.toString();
+        return 9;
+    }
 #endif
     return 0;
 }

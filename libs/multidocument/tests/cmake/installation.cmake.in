@@ -42,7 +42,8 @@ if(@MULTIDOCUMENT_BUILD_SESSIONS@)
     list(APPEND expected_headers sessions_export.h objectsession.h multidocumentsession.h)
 endif()
 if(@MULTIDOCUMENT_BUILD_RENDER@)
-    list(APPEND expected_headers render_export.h renderdata.h renderer.h)
+    list(APPEND expected_headers render_export.h renderdata.h renderer.h
+            source.h sourceextension.h sourceparser.h)
 endif()
 file(GLOB installed_headers RELATIVE "${relocated_prefix}/@CMAKE_INSTALL_INCLUDEDIR@/multidocument"
         "${relocated_prefix}/@CMAKE_INSTALL_INCLUDEDIR@/multidocument/*")

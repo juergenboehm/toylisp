@@ -1,6 +1,7 @@
 #pragma once
 
 #include "source.h"
+#include "storedevaluation.h"
 #include <QHash>
 
 namespace multidocument::render {

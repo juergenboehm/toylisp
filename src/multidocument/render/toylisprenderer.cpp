@@ -1,4 +1,5 @@
 #include "toylisprenderer_p.h"
+#include "toylispsourceextension.h"
 
 namespace multidocument::render {
 
@@ -35,7 +36,8 @@ std::unique_ptr<RenderResult> ToyLispRenderer::build(
     const RenderRequest &request, Diagnostic &error) const
 {
     std::unique_ptr<RenderCandidate> candidate;
-    if (!Composer::compose(request.snapshot, candidate, error, request.objectId))
+    if (!Composer::compose(
+            request.snapshot, candidate, error, request.objectId, toyLispSourceExtensions()))
         return {};
     return std::make_unique<ToyLispRenderResult>(std::move(candidate));
 }

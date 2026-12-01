@@ -44,10 +44,11 @@ editor remains planned.
   in stage 1.2, installable as a component CMake package since 1.3.
   Its `include/multidocument/` contains nine source public headers; CMake generates
   three export headers and version.h in the build tree and installs all thirteen.
-  The opt-in 2.1 Render contract adds renderer.h, renderdata.h and render_export.h
-  (sixteen headers when all four components are enabled). It links Core/QtGui only,
+  The opt-in Render component adds renderer.h, renderdata.h, render_export.h and,
+  since 2.2, source.h/sourceparser.h/sourceextension.h (nineteen public headers
+  with all four components). It links Core/QtGui only,
   independently of Archive/Sessions, and contains no concrete language renderer yet.
-  `src/` contains implementations and two private headers. Core provides the M01
+  `src/` contains implementations and private headers. Core provides the M01
   QtCore-only value model, version-1 manifest validation, canonical internal paths
   and limits. Archive provides M02 transactional ZIP loading, atomic saving and
   single-object export. Sessions provides the M03 widget-independent QtGui session
@@ -58,10 +59,11 @@ editor remains planned.
   three lower regression suites, build-tree consumers and installed-package tests.
   Stage 1.4 adds an explicit acceptance-matrix.cmake runner for 24 independent
   Debug/Release, static/shared, component and tests ON/OFF builds.
-- `src/multidocument/render/` contains the M07 QtGui-only language parser/composer,
-  CSS ordering and detached CandidateDocument. The generic source spans/diagnostics
-  now come from the library Render contract. ToyLispRenderer adapts the existing
-  Composer to that contract; syntax/profile extraction follows in 2.2/2.3. M08 adds
+- `src/multidocument/render/` contains the QtGui-only composer, CSS ordering and
+  detached CandidateDocument. The neutral parser and source/diagnostic types now
+  belong to MultiDocument::Render. ToyLispRenderer explicitly supplies
+  ToyLispSourceExtension to Composer; the toylisp_multidocument_syntax target owns
+  the block index and existing formatter. Sanskrit profile extraction follows in 2.3. M08 adds
   PackageResolver, per-candidate PackageResources and reference/CSS lexing.
   M09 adds a stored-evaluation index and verse renderer, reusing locateBlock.
   M10 publishes candidates in the visible overall view.
@@ -94,7 +96,8 @@ editor remains planned.
   are complete, including independent Core/Archive/Sessions builds, public exports
   and installation. `library-acceptance.md` records the passed K01–K11 matrix
   acceptance. The 2.1 Renderer contract is implemented in renderer-contract.md;
-  source/profile separation and editor interfaces follow from 2.2.
+  source extension separation 2.2 is implemented in source-extensions.md; Sanskrit
+  profile separation and editor interfaces follow from 2.3.
 
 Keep README.md concise and reader-facing. Update it, docs/development.md and this
 file with relevant changes in project progress, layout, commands or capabilities;
@@ -239,14 +242,29 @@ unvalidated packages. Documents/resources outlive renderer and snapshot; detach
 from browsers before release. Renderer implementations must block host/network
 loading and Qt image fallback; the base checks their package-validation promise,
 not a second parser. No session/widget/evaluator/job dependencies enter Render.
-SourceSpan/Diagnostic/SourceMapping and PackageReference remain neutral value
-metadata; parser nodes and stored Sanskrit/evaluation types stay application-side.
+SourceSpan/Diagnostic/SourceMapping, PackageReference and general parser nodes
+remain neutral library types; stored Sanskrit/evaluation types stay application-side.
 MultiDocumentEditor shares its injected/default ToyLispRenderer with every
 OverallView, including content pages. Views own generic results, never Composer
 or native candidates; retain revision filtering, last-good output and navigation.
 multidocument_render_contract_tests and injected-renderer/resource UI tests cover
 ownership, transactional errors and alternative rendering. New package consumers
 exercise Render without Archive/Sessions/QuaZip, statically and shared.
+Read docs/multidocument/source-extensions.md before extending the 2.2 parser API.
+SourceParser belongs to MultiDocument::Render and has no ToyLisp markers, report
+classes or Editor/block-helper dependency. Prepare SourceExtension readers once
+per source; match only in active text, preserving protected HTML/Markdown contexts.
+The first matching reader wins. Validate positive bounded ranges and owned
+SourceExtensionContent; preserve the caller's parsed source on errors. Content
+must outlive providers/readers and emit HTML without jobs or source mutation.
+Composer defaults to no extensions. ToyLispRenderer explicitly configures
+ToyLispSourceExtension for main/includes through toyLispSourceExtensions(). Only
+toylisp_multidocument_syntax links the editor block helper; stored report types and
+legacy formatters stay in the application pending Sanskrit profile stage 2.3.
+Generated HTML uses parseHtmlFragment without own source tags/extensions, then
+normal resource preflight at the originating source. Never reinterpret generated
+HTML as document commands. Keep extension CSS below user styles. The independent
+source-extension suite and external installed subclasses cover these contracts.
 Avoid global compiler/MOC settings in the library and duplicate copies of its sources.
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
@@ -305,8 +323,9 @@ Existing simple-tab zoom/wrap defaults remain unchanged; persistence described
 in the plan applies to MultiDocument subeditors/views.
 
 M07's `toylisp_multidocument_render` links MultiDocument::Render (Core/QtGui), without Widgets,
-archive I/O, Editor widget/evaluator or macro dependencies. M09 reuses only the
-shared widget-independent QtGui block helper. Read `docs/multidocument/render.md`
+archive I/O, Editor widget/evaluator or macro services. Since 2.2, the application
+syntax extension alone reuses the shared QtGui block helper; the neutral parser
+is in MultiDocument::Render. Read `docs/multidocument/render.md`
 before extending it. SourceParser scans contexts and emits source-bearing nodes;
 do not replace it with global tag regex substitution. Text mode adds paragraphs
 outside explicit HTML blocks; HTML mode does not. Only explicit markdown regions
