@@ -9,10 +9,15 @@ endif()
 option(MULTIDOCUMENT_BUILD_ARCHIVE "Build ZIP archive support" ON)
 option(MULTIDOCUMENT_BUILD_SESSIONS "Build QtGui editing sessions (requires Archive)" ON)
 option(MULTIDOCUMENT_BUILD_RENDER "Build QtGui renderer contracts and extensible source parser" OFF)
+option(MULTIDOCUMENT_BUILD_WIDGETS "Build source editor factories/adapters (requires Sessions)" OFF)
 option(MULTIDOCUMENT_BUILD_TESTS "Build MultiDocument tests" ${multidocument_standalone})
 
 if(MULTIDOCUMENT_BUILD_SESSIONS AND NOT MULTIDOCUMENT_BUILD_ARCHIVE)
     message(FATAL_ERROR "MULTIDOCUMENT_BUILD_SESSIONS requires MULTIDOCUMENT_BUILD_ARCHIVE.")
+endif()
+
+if(MULTIDOCUMENT_BUILD_WIDGETS AND NOT MULTIDOCUMENT_BUILD_SESSIONS)
+    message(FATAL_ERROR "MULTIDOCUMENT_BUILD_WIDGETS requires MULTIDOCUMENT_BUILD_SESSIONS.")
 endif()
 
 find_package(Qt5 5.15.13 REQUIRED COMPONENTS Core)
@@ -131,6 +136,19 @@ if(MULTIDOCUMENT_BUILD_RENDER)
     multidocument_component(multidocument_render Render ${multidocument_render_headers})
     target_link_libraries(multidocument_render PUBLIC MultiDocument::Core Qt5::Gui)
     set_target_properties(multidocument_render PROPERTIES AUTOMOC OFF AUTORCC OFF)
+endif()
+
+if(MULTIDOCUMENT_BUILD_WIDGETS)
+    find_package(Qt5 5.15.13 REQUIRED COMPONENTS Widgets)
+    set(multidocument_widgets_headers
+            include/multidocument/sourceeditoradapter.h
+            include/multidocument/sourceeditorfactory.h)
+    add_library(multidocument_widgets ${multidocument_widgets_headers}
+            src/widgets/sourceeditoradapter.cpp src/widgets/sourceeditorfactory.cpp)
+    add_library(MultiDocument::Widgets ALIAS multidocument_widgets)
+    multidocument_component(multidocument_widgets Widgets ${multidocument_widgets_headers})
+    target_link_libraries(multidocument_widgets PUBLIC MultiDocument::Sessions Qt5::Widgets)
+    set_target_properties(multidocument_widgets PROPERTIES AUTOMOC ON AUTORCC OFF)
 endif()
 
 configure_file(cmake/version.h.in "${multidocument_generated_include}/multidocument/version.h" @ONLY)

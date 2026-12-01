@@ -129,7 +129,7 @@ Editor *MultiDocumentDisplayTests::source(MultiDocumentEditor &editor, const QSt
     QString error;
     if (!editor.openObject(id, error) || !editor.activeEditor())
         qFatal("Cannot activate source fixture");
-    return editor.activeEditor();
+    return qobject_cast<Editor *>(editor.activeEditor());
 }
 
 QString MultiDocumentDisplayTests::key(const QString &path, const QString &id)
@@ -687,7 +687,7 @@ void MultiDocumentDisplayTests::deferredRestoreRespectsNewInput()
     window.findChild<QAction *>("closeAction")->trigger();
     auto *restored = open(window, path);
     QVERIFY(restored->activeEditor());
-    auto *newEditor = restored->activeEditor();
+    auto *newEditor = qobject_cast<Editor *>(restored->activeEditor());
     int scroll = 0;
     if (input == "cursor") {
         cursor = newEditor->textCursor();

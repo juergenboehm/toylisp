@@ -1,12 +1,10 @@
 #pragma once
 
-#include "multidocument/objectsession.h"
+#include "multidocument/sourceeditoradapter.h"
 #include <memory>
 #include <QObject>
 #include <QPointer>
 #include <QWidget>
-
-class Editor;
 
 // Content-owned QObject attachment; the widget is parented to the UI stack.
 // No shared pointer back to the owning content, so discarded redo can free it.
@@ -18,13 +16,15 @@ public:
     ObjectView(
         const std::shared_ptr<multidocument::ObjectSession> &content,
         QWidget &page,
-        Editor *editor = nullptr);
+        std::unique_ptr<multidocument::SourceEditorAdapter> editor = {});
 
     ~ObjectView() override;
 
     QWidget *widget() const;
 
-    Editor *textEditor() const;
+    QPlainTextEdit *textEditor() const;
+
+    multidocument::SourceEditorAdapter *editorAdapter() const;
 
     std::shared_ptr<multidocument::ObjectSession> content() const;
 
@@ -36,5 +36,5 @@ signals:
 private:
     std::weak_ptr<multidocument::ObjectSession> source;
     QPointer<QWidget> page;
-    QPointer<Editor> editor;
+    std::unique_ptr<multidocument::SourceEditorAdapter> editor;
 };

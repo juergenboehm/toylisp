@@ -2,6 +2,7 @@
 
 #include "displaystate.h"
 #include "multidocument/multidocumentsession.h"
+#include "multidocument/sourceeditorfactory.h"
 #include "navigation.h"
 #include <QHash>
 #include <QIcon>
@@ -15,7 +16,6 @@ class QStackedWidget;
 class QTreeWidget;
 class QTreeWidgetItem;
 class QToolBar;
-class Editor;
 class EvaluatorRegistry;
 class ObjectView;
 class OverallView;
@@ -30,6 +30,13 @@ class MultiDocumentEditor : public QWidget
     Q_OBJECT
 
 public:
+    explicit MultiDocumentEditor(
+        QWidget *parent = nullptr,
+        const multidocument::ArchiveStore &store = multidocument::ArchiveStore(),
+        std::shared_ptr<const multidocument::render::Renderer> renderer = {},
+        std::shared_ptr<const multidocument::SourceEditorFactory> editorFactory = {},
+        const multidocument::MultiDocument &initialDocument = multidocument::MultiDocument());
+
     explicit MultiDocumentEditor(
         EvaluatorRegistry &registry,
         QWidget *parent = nullptr,
@@ -50,9 +57,13 @@ public:
 
     bool openObject(const QString &id, QString &error);
 
-    Editor *activeEditor() const;
+    QPlainTextEdit *activeEditor() const;
 
-    QList<Editor *> textEditors() const;
+    multidocument::SourceEditorAdapter *activeEditorAdapter() const;
+
+    QList<multidocument::SourceEditorAdapter *> editorAdapters() const;
+
+    QList<QPlainTextEdit *> textEditors() const;
 
     void showFiles();
 
@@ -83,7 +94,7 @@ signals:
 
     void activeEditorChanged();
 
-    void editorCreated(Editor *editor);
+    void editorCreated(multidocument::SourceEditorAdapter *editor);
 
     void diagnostic(const QString &message);
 
@@ -93,6 +104,8 @@ protected:
     void showEvent(QShowEvent *event) override;
 
 private:
+    multidocument::SourceEditorAdapter *editorAdapter(QWidget *page) const;
+
     DisplayState captureDisplayState() const;
 
     DisplayPageState pageState(QWidget &page, DisplayKind kind, const QString &id) const;
@@ -189,9 +202,9 @@ private:
         const std::shared_ptr<multidocument::ObjectSession> &content,
         QString &error);
 
-    EvaluatorRegistry &registry;
     multidocument::ArchiveStore store;
     multidocument::MultiDocumentSession session;
+    std::shared_ptr<const multidocument::SourceEditorFactory> editorFactory;
     std::shared_ptr<const multidocument::render::Renderer> renderer;
     QHash<multidocument::ObjectSession *, QPointer<ObjectView>> views;
     QHash<QString, QTreeWidgetItem *> rows;

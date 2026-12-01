@@ -117,3 +117,15 @@ toylisp_multidocument_editor_tests-Suite prüft die realen Widgets und Dienste.
 Back-/Forward-Actions sind seit M12 implementiert. Die M13-Suite
 toylisp_multidocument_display_tests prüft die lokale Wiederherstellung und ihre
 Schließ-/Abbruchregeln mit realen Dokumenttabs.
+
+## Factory-Anbindung seit 2.4
+
+Der allgemeine MultiDocumentEditor liefert QPlainTextEdit und SourceEditorAdapter,
+auch im neutralen Betrieb ohne Registry. Sein editorCreated-Signal meldet den
+Adapter. MultiDocumentTab ist weiterhin der ToyLisp-Tabadapter: Er erschließt aus
+ToyLispEditorAdapter den konkreten Editor und beobachtet ihn über den bestehenden
+DocumentTab-Vertrag. Deshalb bleiben die oben beschriebenen Haupttoolbar-,
+Aktivitäts- und Abbruchregeln für einfache Tabs und alle ToyLisp-Subeditoren gültig.
+Factory-/Dokumentbesitz und die neutrale Betriebsart stehen in
+[editor-factories.md](editor-factories.md). Die vollständige Widget-Auslagerung
+folgt in 2.5.

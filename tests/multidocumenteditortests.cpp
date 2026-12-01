@@ -212,7 +212,7 @@ Editor *MultiDocumentEditorTests::openText(MultiDocumentEditor &editor, const QS
     QString error;
     if (!editor.openObject(id, error) || !editor.activeEditor())
         qFatal("Could not open test text: %s", qPrintable(error));
-    return editor.activeEditor();
+    return qobject_cast<Editor *>(editor.activeEditor());
 }
 
 QString MultiDocumentEditorTests::writeMacro(const QString &directory)
@@ -434,7 +434,7 @@ void MultiDocumentEditorTests::createAndUndo()
     respond([&] { action(*md, "multiDocumentNewFileAction")->trigger(); }, plan);
     QCOMPARE(plan.warnings, 0);
     const auto id = md->selectedObjectId();
-    auto *editor = md->activeEditor();
+    auto *editor = qobject_cast<Editor *>(md->activeEditor());
     QVERIFY(editor);
     insert(*editor, "<h1>source</h1>");
     const auto fileStep = md->documentSession().undoFileActionText();
@@ -937,6 +937,101 @@ void MultiDocumentEditorTests::contextMenuAndScreenshots()
     QVERIFY(reachable);
     QVERIFY(window.grab().save("toylisp-multidocument-editor-narrow-screenshot.png"));
     QVERIFY(action(*md, "multiDocumentOverallViewAction")->isEnabled());
+}
+
+void MultiDocumentEditorTests::plainFactoryAndFileHistory()
+{
+    MultiDocumentEditor editor;
+    auto &session = editor.documentSession();
+    const auto id = session.manifest().mainObjectId;
+    QString error;
+    const auto original = session.objectSession(id);
+    auto *document = original->textDocument(error);
+    QTextCursor(document).insertText("prior text");
+    const auto revision = session.revision();
+    const auto undo = document->availableUndoSteps();
+    QSignalSpy created(&editor, &MultiDocumentEditor::editorCreated);
+    QVERIFY(editor.openObject(id, error));
+    auto *source = editor.activeEditor();
+    QVERIFY(source);
+    QVERIFY(!qobject_cast<Editor *>(source));
+    QCOMPARE(source->document(), document);
+    QCOMPARE(document->availableUndoSteps(), undo);
+    QCOMPARE(session.revision(), revision);
+    QCOMPARE(created.count(), 1);
+    source->undo();
+    QVERIFY(source->toPlainText().isEmpty());
+    source->redo();
+    QCOMPARE(source->toPlainText(), QStringLiteral("prior text"));
+    editor.activeEditorAdapter()->setTextPointSize(17.25);
+    source->setLineWrapMode(QPlainTextEdit::NoWrap);
+    auto cursor = source->textCursor();
+    cursor.setPosition(2);
+    cursor.setPosition(6, QTextCursor::KeepAnchor);
+    source->setTextCursor(cursor);
+    QVERIFY(session.renameObject(id, "renamed.txt", error));
+    QCOMPARE(editor.activeEditor(), source);
+    QCOMPARE(created.count(), 1);
+    editor.showFiles();
+    QVERIFY(!editor.activeEditor());
+    QVERIFY(editor.openObject(id, error));
+    QCOMPARE(editor.activeEditor(), source);
+    QCOMPARE(source->textCursor().selectedText(), QStringLiteral("ior "));
+    QPointer<QPlainTextEdit> retained(source);
+    QVERIFY(session.replaceObject(id, ObjectType::Text, "replacement", error));
+    QVERIFY(retained->isReadOnly());
+    QVERIFY(editor.activeEditor() != source);
+    QCOMPARE(editor.activeEditor()->toPlainText(), QStringLiteral("replacement"));
+    QPointer<QPlainTextEdit> discarded = editor.activeEditor();
+    QVERIFY(session.undoFileAction(error));
+    QCOMPARE(editor.activeEditor(), source);
+    QCOMPARE(source->font().pointSizeF(), 17.25);
+    QCOMPARE(source->lineWrapMode(), QPlainTextEdit::NoWrap);
+    QCOMPARE(source->textCursor().selectedText(), QStringLiteral("ior "));
+    QVERIFY(!source->isReadOnly());
+    QString added;
+    QVERIFY(session.createObject("new.txt", ObjectType::Text, added, error));
+    QVERIFY(discarded.isNull());
+    QCOMPARE(editor.textEditors().size(), 1);
+    QCOMPARE(original->textDocument(error), document);
+}
+
+void MultiDocumentEditorTests::plainDisplayRestore()
+{
+    QTemporaryDir directory;
+    const auto path = directory.filePath("plain.zip");
+    QString error;
+    QString id;
+    {
+        MultiDocumentEditor editor;
+        editor.resize(720, 480);
+        editor.show();
+        id = editor.documentSession().manifest().mainObjectId;
+        QVERIFY(editor.openObject(id, error));
+        auto *source = editor.activeEditor();
+        source->insertPlainText(QString("long ordinary text line ").repeated(200));
+        editor.activeEditorAdapter()->setTextPointSize(15.25);
+        source->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+        auto cursor = source->textCursor();
+        cursor.setPosition(200);
+        cursor.setPosition(217, QTextCursor::KeepAnchor);
+        source->setTextCursor(cursor);
+        QVERIFY(editor.save(path, error));
+    }
+    MultiDocumentEditor restored;
+    restored.resize(720, 480);
+    QVERIFY(restored.load(path, error));
+    restored.show();
+    QTRY_VERIFY(restored.activeEditor());
+    auto *source = restored.activeEditor();
+    QVERIFY(!qobject_cast<Editor *>(source));
+    QCOMPARE(source->font().pointSizeF(), 15.25);
+    QCOMPARE(source->lineWrapMode(), QPlainTextEdit::WidgetWidth);
+    QCOMPARE(source->textCursor().anchor(), 200);
+    QCOMPARE(source->textCursor().position(), 217);
+    QCOMPARE(source->document()->availableUndoSteps(), 0);
+    QVERIFY(!restored.documentSession().isModified());
+    QCOMPARE(restored.documentSession().manifest().mainObjectId, id);
 }
 
 QTEST_MAIN(MultiDocumentEditorTests)

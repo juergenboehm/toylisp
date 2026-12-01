@@ -1,12 +1,10 @@
 #include "multidocumenteditor.h"
 
 #include "imageview.h"
+#include "multidocument/render/htmlrenderer.h"
 #include "multidocument/render/imagedecoder.h"
-#include "multidocument/render/toylisprenderer.h"
-#include "multidocument/sanskrit/profile.h"
 #include "objectview.h"
 #include "overallview.h"
-#include "ui/editor.h"
 #include <QAction>
 #include <QComboBox>
 #include <QHeaderView>
@@ -23,15 +21,17 @@
 using namespace multidocument;
 
 MultiDocumentEditor::MultiDocumentEditor(
-    EvaluatorRegistry &registry,
     QWidget *parent,
     const ArchiveStore &store,
-    std::shared_ptr<const multidocument::render::Renderer> renderer)
+    std::shared_ptr<const render::Renderer> renderer,
+    std::shared_ptr<const SourceEditorFactory> editorFactory,
+    const MultiDocument &initialDocument)
     : QWidget(parent)
-    , registry(registry)
     , store(store)
-    , session(toylisp::SanskritProfile::newDocument())
-    , renderer(renderer ? std::move(renderer) : std::make_shared<render::ToyLispRenderer>())
+    , session(initialDocument)
+    , editorFactory(
+          editorFactory ? std::move(editorFactory) : std::make_shared<PlainTextEditorFactory>())
+    , renderer(renderer ? std::move(renderer) : std::make_shared<render::HtmlRenderer>())
 {
     setExternalUrlOpener({});
     setObjectName("multiDocumentEditor");
@@ -165,10 +165,8 @@ MultiDocumentEditor::~MultiDocumentEditor()
         if (!view)
             continue;
         disconnect(view, nullptr, this, nullptr);
-        if (auto *editor = view->textEditor()) {
-            editor->cancelEvaluations();
-            editor->cancelMacro();
-        }
+        if (auto *editor = view->editorAdapter())
+            editor->cancelPendingWork();
         delete view.data();
     }
 }
@@ -220,7 +218,7 @@ QString MultiDocumentEditor::selectedObjectId() const
     return objects->currentData().toString();
 }
 
-Editor *MultiDocumentEditor::activeEditor() const
+QPlainTextEdit *MultiDocumentEditor::activeEditor() const
 {
     if (destroying || pages->currentWidget() == filePage)
         return nullptr;
@@ -232,13 +230,39 @@ Editor *MultiDocumentEditor::activeEditor() const
     return nullptr;
 }
 
-QList<Editor *> MultiDocumentEditor::textEditors() const
+QList<QPlainTextEdit *> MultiDocumentEditor::textEditors() const
 {
-    QList<Editor *> result;
+    QList<QPlainTextEdit *> result;
     if (!destroying) {
         for (auto view : views) {
             if (view && view->textEditor())
                 result.append(view->textEditor());
+        }
+    }
+    return result;
+}
+
+SourceEditorAdapter *MultiDocumentEditor::editorAdapter(QWidget *page) const
+{
+    for (auto view : views) {
+        if (view && view->widget() == page)
+            return view->editorAdapter();
+    }
+    return nullptr;
+}
+
+SourceEditorAdapter *MultiDocumentEditor::activeEditorAdapter() const
+{
+    return activeEditor() ? editorAdapter(pages->currentWidget()) : nullptr;
+}
+
+QList<SourceEditorAdapter *> MultiDocumentEditor::editorAdapters() const
+{
+    QList<SourceEditorAdapter *> result;
+    if (!destroying) {
+        for (auto view : views) {
+            if (view && view->editorAdapter())
+                result.append(view->editorAdapter());
         }
     }
     return result;
@@ -368,22 +392,21 @@ bool MultiDocumentEditor::activateObject(const QString &id, QString &error, bool
     auto view = views.value(content.get());
     if (!view) {
         QWidget *page;
-        Editor *editor = nullptr;
+        std::unique_ptr<SourceEditorAdapter> editor;
         if (isTextObject(metadata.type)) {
-            auto *document = content->textDocument(error);
-            if (!document)
+            editor = editorFactory->create(content, metadata, pages, error);
+            if (!editor)
                 return failed();
-            editor = new Editor(registry, *document, content, pages);
-            editor->setProperty("multiDocumentObjectId", id);
-            editor->crlf = content->usesCrlf();
-            page = editor;
+            page = editor->editor();
+            page->setProperty("multiDocumentObjectId", id);
         } else {
             page = imagePage(metadata, content, error);
             if (!page)
                 return failed();
         }
         pages->addWidget(page);
-        view = new ObjectView(content, *page, editor);
+        auto *createdEditor = editor.get();
+        view = new ObjectView(content, *page, std::move(editor));
         views.insert(content.get(), view);
         connect(view, &QObject::destroyed, this, [this, key = content.get()] { views.remove(key); });
         connect(view, &ObjectView::invalidated, this, [this, view] {
@@ -393,8 +416,8 @@ bool MultiDocumentEditor::activateObject(const QString &id, QString &error, bool
                 emit activeEditorChanged();
             }
         });
-        if (editor)
-            emit editorCreated(editor);
+        if (createdEditor)
+            emit editorCreated(createdEditor);
     }
     view->activate();
     if (auto *image = qobject_cast<ImageView *>(view->widget()))

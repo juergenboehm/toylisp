@@ -45,6 +45,9 @@ if(@MULTIDOCUMENT_BUILD_RENDER@)
     list(APPEND expected_headers render_export.h renderdata.h renderer.h
             source.h sourceextension.h sourceparser.h renderprofile.h)
 endif()
+if(@MULTIDOCUMENT_BUILD_WIDGETS@)
+    list(APPEND expected_headers widgets_export.h sourceeditoradapter.h sourceeditorfactory.h)
+endif()
 file(GLOB installed_headers RELATIVE "${relocated_prefix}/@CMAKE_INSTALL_INCLUDEDIR@/multidocument"
         "${relocated_prefix}/@CMAKE_INSTALL_INCLUDEDIR@/multidocument/*")
 list(SORT expected_headers)
@@ -82,13 +85,21 @@ if(@MULTIDOCUMENT_BUILD_RENDER@)
     list(APPEND components Render)
 endif()
 
+if(@MULTIDOCUMENT_BUILD_WIDGETS@)
+    list(APPEND components Widgets)
+endif()
+
 foreach(component IN LISTS components)
+    set(disable_widgets ON)
+    if(component STREQUAL "Widgets")
+        set(disable_widgets OFF)
+    endif()
     set(disable_gui ON)
     set(disable_quazip ON)
-    if(component MATCHES "^(Sessions|Render)$")
+    if(component MATCHES "^(Sessions|Render|Widgets)$")
         set(disable_gui OFF)
     endif()
-    if(component MATCHES "^(Archive|Sessions)$" AND @multidocument_archive_is_static@)
+    if(component MATCHES "^(Archive|Sessions|Widgets)$" AND @multidocument_archive_is_static@)
         set(disable_quazip OFF)
     endif()
     set(case_directory "${case_root}/consumer-${component}")
@@ -104,7 +115,7 @@ foreach(component IN LISTS components)
             "-DQuaZip-Qt5_DIR=@QuaZip-Qt5_DIR@"
             -DCHECK_INSTALLATION=ON "-DCHECK_COMPONENT=${component}"
             "-DCHECK_LIBRARY_TYPE=${library_type}"
-            -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Widgets=ON -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Network=ON
+            "-DCMAKE_DISABLE_FIND_PACKAGE_Qt5Widgets=${disable_widgets}" -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Network=ON
             -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Test=ON
             "-DCMAKE_DISABLE_FIND_PACKAGE_Qt5Gui=${disable_gui}"
             "-DCMAKE_DISABLE_FIND_PACKAGE_QuaZip-Qt5=${disable_quazip}"
@@ -121,7 +132,7 @@ foreach(component IN LISTS components)
     message(STATUS "Installed ${component} consumer and standalone public headers passed after relocation")
 endforeach()
 
-foreach(component Archive Sessions Render Unknown)
+foreach(component Archive Sessions Render Widgets Unknown)
     foreach(optional OFF ON)
         set(case_directory "${case_root}/missing-${component}-${optional}")
         execute_process(COMMAND "@CMAKE_COMMAND@" -S "@CMAKE_CURRENT_SOURCE_DIR@/cmake/package-probe"
@@ -175,9 +186,14 @@ endif()
 if(@MULTIDOCUMENT_BUILD_SESSIONS@ OR @MULTIDOCUMENT_BUILD_RENDER@)
     list(APPEND dependency_cases Qt5)
 endif()
+if(@MULTIDOCUMENT_BUILD_WIDGETS@)
+    list(APPEND dependency_cases Qt5Widgets)
+endif()
 foreach(dependency IN LISTS dependency_cases)
     set(component Archive)
+    set(expected_dependency "${dependency}")
     set(disable_gui OFF)
+    set(disable_widgets ON)
     set(disable_quazip ON)
     if(dependency STREQUAL "Qt5")
         set(component Sessions)
@@ -185,6 +201,10 @@ foreach(dependency IN LISTS dependency_cases)
             set(component Render)
         endif()
         set(disable_gui ON)
+        set(disable_quazip OFF)
+    elseif(dependency STREQUAL "Qt5Widgets")
+        set(component Widgets)
+        set(expected_dependency Qt5)
         set(disable_quazip OFF)
     endif()
     execute_process(COMMAND "@CMAKE_COMMAND@" -S "@CMAKE_CURRENT_SOURCE_DIR@/cmake/package-probe"
@@ -195,8 +215,9 @@ foreach(dependency IN LISTS dependency_cases)
             "-DCMAKE_PREFIX_PATH=${relocated_prefix};@CMAKE_PREFIX_PATH@"
             "-DMultiDocument_DIR=${relocated_prefix}/${package_directory}" "-DQt5_DIR=@Qt5_DIR@"
             "-DQuaZip-Qt5_DIR=@QuaZip-Qt5_DIR@" "-DZLIB_ROOT=@ZLIB_ROOT@"
-            "-DCHECK_COMPONENT=${component}" "-DCHECK_DEPENDENCY=${dependency}"
+            "-DCHECK_COMPONENT=${component}" "-DCHECK_DEPENDENCY=${expected_dependency}"
             "-DCMAKE_DISABLE_FIND_PACKAGE_Qt5Gui=${disable_gui}"
+            "-DCMAKE_DISABLE_FIND_PACKAGE_Qt5Widgets=${disable_widgets}"
             "-DCMAKE_DISABLE_FIND_PACKAGE_QuaZip-Qt5=${disable_quazip}"
             RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
     check_result("Missing ${dependency} probe")

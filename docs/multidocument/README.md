@@ -23,6 +23,7 @@ nicht verifiziert.
 - [Implementierter Renderer-Vertrag 2.1](renderer-contract.md)
 - [Implementierte Quellerweiterungen und ToyLisp-Syntaxtrennung 2.2](source-extensions.md)
 - [Neutrale Vorlagen und Sanskrit-Anwendungsprofil 2.3](profiles.md)
+- [Editor-Factory/-Adapter und Plaintext-/ToyLisp-Betrieb 2.4](editor-factories.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
 
@@ -41,7 +42,8 @@ Der [Renderer-Vertrag 2.1](renderer-contract.md) ist implementiert und an die
 bestehenden Gesamt-/Inhaltsviews angebunden. Seit [2.2](source-extensions.md) sind
 der neutrale Parser und die ToyLisp-Quellerweiterung getrennt. Seit
 [2.3](profiles.md) sind Sanskrit-Darstellung, Absatzklassifikation und Startvorgaben
-ein eigenes Anwendungsprofil. Editor-Schnittstellen folgen ab 2.4.
+ein eigenes Anwendungsprofil. Seit [2.4](editor-factories.md) erzeugen allgemeine
+Factories/Adapter die Subeditoren. Die vollständige Widget-Auslagerung folgt in 2.5.
 Die abgeschlossenen Produktetappen M01–M14 bleiben davon unberührt.
 
 Technische Grundlage der Erweiterung ist **Qt 5.15.13**. Dieser Kit

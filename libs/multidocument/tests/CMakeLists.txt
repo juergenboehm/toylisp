@@ -34,6 +34,14 @@ if(MULTIDOCUMENT_BUILD_SESSIONS)
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 
+if(MULTIDOCUMENT_BUILD_WIDGETS)
+    add_executable(multidocument_editor_factory_tests editorfactorytests.cpp editorfactorytests.h)
+    target_link_libraries(multidocument_editor_factory_tests PRIVATE MultiDocument::Widgets Qt5::Test)
+    set_target_properties(multidocument_editor_factory_tests PROPERTIES AUTOMOC ON AUTORCC OFF)
+    add_test(NAME multidocument_editor_factory_tests COMMAND multidocument_editor_factory_tests)
+    set_tests_properties(multidocument_editor_factory_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
 configure_file(cmake/configurations.cmake.in configurations.cmake @ONLY)
 if(MULTIDOCUMENT_BUILD_RENDER)
     add_executable(multidocument_source_extension_tests sourceextensiontests.cpp sourceextensiontests.h

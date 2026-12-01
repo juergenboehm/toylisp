@@ -143,7 +143,8 @@ Sanskrit-Profil. Main- und Include-Quellen verwenden dieselbe Konfiguration.
 
 Die folgenden Nachweise halten den Abschlussstand von 2.2 fest. Die anschließende
 Profiltrennung und deren eigene Prüfungen sind in [profiles.md](profiles.md)
-dokumentiert. Nächster Schritt ist 2.4, die Editor-Factory/-Adapter.
+dokumentiert. Auch die [Editor-Factory/-Adapter 2.4](editor-factories.md) sind
+umgesetzt; die vollständige Widget-Auslagerung folgt in 2.5.
 
 ## Nachweis für 2.2
 

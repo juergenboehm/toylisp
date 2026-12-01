@@ -1,6 +1,7 @@
 #include "multidocumenttab.h"
 
 #include "multidocumenteditor.h"
+#include "toylispeditorfactory.h"
 #include "ui/editor.h"
 #include <QFileInfo>
 
@@ -18,10 +19,15 @@ MultiDocumentTab::MultiDocumentTab(MultiDocumentEditor &editor, const QString &u
         &editor, &MultiDocumentEditor::activeEditorChanged, this, &DocumentTab::activeEditorChanged);
     connect(&editor, &MultiDocumentEditor::diagnostic, this, &DocumentTab::diagnostic);
     connect(&editor, &MultiDocumentEditor::navigationChanged, this, &DocumentTab::navigationChanged);
-    connect(&editor, &MultiDocumentEditor::editorCreated, this, [this](Editor *source) {
-        observeEditor(*source);
-    });
-    for (auto *source : editor.textEditors())
+    connect(
+        &editor,
+        &MultiDocumentEditor::editorCreated,
+        this,
+        [this](multidocument::SourceEditorAdapter *source) {
+            if (auto *adapter = qobject_cast<ToyLispEditorAdapter *>(source))
+                observeEditor(*adapter->toyLispEditor());
+        });
+    for (auto *source : textEditors())
         observeEditor(*source);
 }
 
@@ -76,12 +82,23 @@ QString MultiDocumentTab::defaultSuffix() const
 
 Editor *MultiDocumentTab::activeEditor() const
 {
-    return editor ? editor->activeEditor() : nullptr;
+    auto *adapter = editor ? qobject_cast<ToyLispEditorAdapter *>(editor->activeEditorAdapter())
+                           : nullptr;
+    return adapter ? adapter->toyLispEditor() : nullptr;
 }
 
 QList<Editor *> MultiDocumentTab::textEditors() const
 {
-    return editor ? editor->textEditors() : QList<Editor *>();
+    QList<Editor *> result;
+    if (editor) {
+        for (auto *source : editor->editorAdapters()) {
+            if (auto *adapter = qobject_cast<ToyLispEditorAdapter *>(source)) {
+                if (auto *target = adapter->toyLispEditor())
+                    result.append(target);
+            }
+        }
+    }
+    return result;
 }
 
 bool MultiDocumentTab::canNavigateBack() const

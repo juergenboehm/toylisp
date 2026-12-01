@@ -156,7 +156,7 @@ Editor *MultiDocumentAcceptanceTests::source(MultiDocumentEditor &editor, const 
     QString error;
     if (!editor.openObject(id, error) || !editor.activeEditor())
         qFatal("Cannot open acceptance source: %s", qPrintable(error));
-    return editor.activeEditor();
+    return qobject_cast<Editor *>(editor.activeEditor());
 }
 
 void MultiDocumentAcceptanceTests::replaceText(Editor &editor, const QString &text)
@@ -295,7 +295,7 @@ void MultiDocumentAcceptanceTests::completeWorkflow()
     const auto originalCss = md->documentSession().manifest().styleSheetObjectId;
     plan.path = "draft.txt";
     respond([&] { action(*md, "multiDocumentNewFileAction")->trigger(); }, plan);
-    auto *draft = md->activeEditor();
+    auto *draft = qobject_cast<Editor *>(md->activeEditor());
     QVERIFY(draft);
     const auto draftId = object(*md, "draft.txt").id;
     replaceText(*draft, ">>\nm14value + 4\n==arith");

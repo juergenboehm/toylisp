@@ -7,7 +7,7 @@ abschließende Build-/Paketmatrix. Der [Abnahmenachweis für 1.4](library-accept
 ordnet alle K01–K11 zu. **Etappe 2.1 ist ebenfalls abgeschlossen:** der
 [allgemeine Renderer-Vertrag](renderer-contract.md) ist an die bestehenden Views
 angebunden. Quellerweiterungen und Sanskrit-Profil sind seit 2.2/2.3 getrennt;
-Editor-Schnittstellen folgen ab 2.4.
+Editor-Factory/-Adapter sind seit 2.4 getrennt; die vollständige Widget-Auslagerung folgt in 2.5.
 Dieses Dokument ergänzt die abgeschlossenen Produktetappen
 M01–M14; deren Nummerierung und Abnahmen bleiben erhalten.
 Abschlussnotizen beschreiben die Nachweise der jeweiligen Etappe zum damaligen Stand.
@@ -296,7 +296,7 @@ MultiDocument-Geschwister über `$ORIGIN`.
 | **2.1** | Renderer-Vertrag einführen und die bestehende View-Komposition darüber anbinden. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](renderer-contract.md). |
 | **2.2** | Kontextbewusste Quellerweiterungen und ToyLisp-Blocksyntax vom allgemeinen Renderer trennen. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](source-extensions.md). |
 | **2.3** | Sanskrit-Versformatierung, Devanagari-Policy und zugehörige Initial-/CSS-Vorgaben als anwendungsseitiges Profil anbinden. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](profiles.md). |
-| **2.4** | Editor-Factory/-Adapter für QPlainTextEdit und ToyLisp-Editor einführen; gemeinsame Dokumente und Job-Lebensdauer erhalten. | Geplant. |
+| **2.4** | Editor-Factory/-Adapter für QPlainTextEdit und ToyLisp-Editor einführen; gemeinsame Dokumente und Job-Lebensdauer erhalten. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](editor-factories.md). |
 | **2.5** | Widget-Komponente mit allgemeiner Ressourcen-/Settings-Anbindung verselbstständigen; ToyLisp-Tabadapter bleibt in der Anwendung. | Geplant. |
 | **2.6** | Allgemeine und ToyLisp-spezifische Betriebsart gemeinsam abnehmen. | Geplant. |
 
@@ -512,4 +512,21 @@ Beide ToyLisp-Builds und alle 27 Root-Suiten bestehen. Die neue Profilsuite hat
 historienfreie Initialisierung. Core+Render besteht statisch und Shared je 5/5,
 Core-only 3/3 ohne QtGui/QuaZip, die separate Kernel-Shared-Bibliothek 5/5.
 Installierte Verbraucher prüfen die neuen APIs und externen Klassifikatoren.
-**Nächster Schritt ist 2.4: Editor-Factory/-Adapter einführen.**
+**Zum Abschluss von 2.3 war der nächste Schritt 2.4:** Editor-Factory/-Adapter einführen.
+
+## 15. Abschluss von 2.4
+
+Die optionale Komponente MultiDocument::Widgets enthält jetzt die öffentlichen
+SourceEditorFactory-/SourceEditorAdapter-Verträge und PlainTextEditorFactory.
+Sie benötigt Sessions/Qt Widgets, aber weder Render noch ToyLisp-Services.
+Meta-Widget, ObjectView, Navigation und Wiederherstellung verwenden gemeinsame
+QPlainTextEdit-/Adapter-Schnittstellen. ToyLispEditorFactory und -Adapter erhalten
+Editor, Registry, Makros, Auswertungen und Generationstests anwendungsseitig.
+
+Der [Vertrag und Nachweis](editor-factories.md) beschreibt direkte Dokumentbindung,
+Besitz, Abbruch und Wiederherstellung. Beide Anwendungs-Builds und alle 28 Root-
+Suiten bestehen. Der unabhängige Widgets-Baustein besteht statisch und Shared je
+6/6 Suiten einschließlich installierter Factory-Ableitung; Core-only bleibt 3/3,
+Core+Render Shared 5/5 ohne Widgets. Die vollständige Meta-Widget-Komponente wird
+hier noch nicht installiert. **Nächster Schritt ist 2.5:** Widget-Komponente mit
+allgemeiner Ressourcen-/Settings-Anbindung verselbstständigen.

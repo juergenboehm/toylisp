@@ -3,9 +3,9 @@
 #include "imageview.h"
 #include "objectview.h"
 #include "overallview.h"
-#include "ui/editor.h"
 #include <QComboBox>
 #include <QMap>
+#include <QPlainTextEdit>
 #include <QScopedValueRollback>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -62,7 +62,7 @@ DisplayPageState MultiDocumentEditor::pageState(
     if (const auto metadata = navigationObject(id))
         state.type = metadata->type;
     state.position = capturePosition(&page);
-    if (auto *editor = qobject_cast<Editor *>(&page))
+    if (auto *editor = qobject_cast<QPlainTextEdit *>(&page))
         state.wrap = editor->lineWrapMode() == QPlainTextEdit::WidgetWidth;
     return state;
 }
@@ -141,8 +141,9 @@ void MultiDocumentEditor::saveDisplayState()
 void MultiDocumentEditor::applyPageState(QWidget &page, const DisplayPageState &state, bool position)
 {
     auto saved = state.position;
-    if (auto *editor = qobject_cast<Editor *>(&page)) {
-        editor->setTextPointSize(saved.font.pointSizeF());
+    if (auto *editor = qobject_cast<QPlainTextEdit *>(&page)) {
+        if (auto *adapter = editorAdapter(editor))
+            adapter->setTextPointSize(saved.font.pointSizeF());
         editor->setLineWrapMode(state.wrap ? QPlainTextEdit::WidgetWidth : QPlainTextEdit::NoWrap);
     } else if (auto *view = qobject_cast<OverallView *>(&page)) {
         auto font = view->browser()->font();
@@ -175,7 +176,7 @@ void MultiDocumentEditor::restorePagePosition(QWidget &page, const DisplayPageSt
         if (current.cursor != expected.cursor || current.anchor != expected.anchor
             || current.font.pointSizeF() != expected.font.pointSizeF())
             return;
-        if (auto *editor = qobject_cast<Editor *>(target.data())) {
+        if (auto *editor = qobject_cast<QPlainTextEdit *>(target.data())) {
             if ((editor->lineWrapMode() == QPlainTextEdit::WidgetWidth) != state.wrap)
                 return;
         }

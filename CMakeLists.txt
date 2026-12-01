@@ -13,6 +13,7 @@ if(BUILD_TESTING)
 endif()
 set(MULTIDOCUMENT_BUILD_TESTS ${BUILD_TESTING})
 set(MULTIDOCUMENT_BUILD_RENDER ON)
+set(MULTIDOCUMENT_BUILD_WIDGETS ON)
 add_subdirectory(libs/multidocument)
 if(NOT TARGET MultiDocument::Sessions)
     message(FATAL_ERROR "ToyLisp requires MultiDocument Archive and Sessions. For Core-only builds, configure libs/multidocument directly.")
@@ -69,6 +70,7 @@ add_library(toylisp_ui
         src/ui/multidocument/multidocumenteditor.cpp
         src/ui/multidocument/multidocumenttab.cpp
         src/ui/multidocument/objectview.cpp
+        src/ui/multidocument/toylispeditorfactory.cpp
         src/ui/multidocument/imageview.cpp
         src/ui/multidocument/overallview.cpp
         src/ui/multidocument/navigation.cpp
@@ -83,7 +85,7 @@ add_library(toylisp_ui
         src/editor/brackets.cpp
         resources/icons.qrc)
 target_link_libraries(toylisp_ui PUBLIC toylisp_sanskrit_evaluators sanskrit_qt
-        MultiDocument::Sessions toylisp_multidocument_profile
+        MultiDocument::Widgets toylisp_multidocument_profile
         toylisp_editor_blocks Qt5::Widgets)
 target_compile_definitions(toylisp_ui PRIVATE
         TOYLISP_PYTHON_MACRO_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/src/macro/python"

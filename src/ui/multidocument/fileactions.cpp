@@ -2,7 +2,6 @@
 #include "overallview.h"
 
 #include "multidocument/documentlimits.h"
-#include "ui/editor.h"
 #include <QAction>
 #include <QComboBox>
 #include <QDialog>
@@ -290,10 +289,8 @@ void MultiDocumentEditor::exportFile()
         if (metadata.id == id)
             name = QFileInfo(metadata.path).fileName();
     }
-    for (auto *editor : textEditors()) {
-        editor->cancelEvaluations();
-        editor->cancelMacro();
-    }
+    for (auto *editor : editorAdapters())
+        editor->cancelPendingWork();
     const auto path = QFileDialog::getSaveFileName(this, tr("Export file"), name);
     if (path.isEmpty())
         return;

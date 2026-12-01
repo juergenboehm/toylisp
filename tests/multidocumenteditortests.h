@@ -80,6 +80,10 @@ private:
     static QString writeMacro(const QString &directory);
 
 private slots:
+    void plainFactoryAndFileHistory();
+
+    void plainDisplayRestore();
+
     void initTestCase();
 
     void init();

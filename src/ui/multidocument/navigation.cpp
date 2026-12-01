@@ -2,11 +2,11 @@
 
 #include "imageview.h"
 #include "overallview.h"
-#include "ui/editor.h"
 #include <QAbstractTextDocumentLayout>
 #include <QAction>
 #include <QComboBox>
 #include <QDesktopServices>
+#include <QPlainTextEdit>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSignalBlocker>
@@ -152,7 +152,7 @@ NavigationPosition MultiDocumentEditor::capturePosition(QWidget *page) const
         page = pages->currentWidget();
     NavigationPosition result;
     result.valid = true;
-    if (auto *editor = qobject_cast<Editor *>(page)) {
+    if (auto *editor = qobject_cast<QPlainTextEdit *>(page)) {
         result.cursor = editor->textCursor().position();
         result.anchor = editor->textCursor().anchor();
         const auto top = editor->cursorForPosition(QPoint(0, 0));
@@ -188,8 +188,9 @@ void MultiDocumentEditor::restorePosition(const NavigationPosition &position, QW
         page = pages->currentWidget();
     if (!position.valid)
         return;
-    if (auto *editor = qobject_cast<Editor *>(page)) {
-        editor->setTextPointSize(position.font.pointSizeF());
+    if (auto *editor = qobject_cast<QPlainTextEdit *>(page)) {
+        if (auto *adapter = editorAdapter(editor))
+            adapter->setTextPointSize(position.font.pointSizeF());
         const int end = editor->document()->characterCount() - 1;
         QTextCursor cursor(editor->document());
         cursor.setPosition(qBound(0, position.anchor, end));

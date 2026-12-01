@@ -130,8 +130,9 @@ Dokumentbefehle oder Ressourcenanforderungen. Quellenpositionen werden auch bei
 CRLF und Unicode-Zeilentrennern auf die ursprüngliche Quelle bezogen.
 
 ToyLispRenderer ist ein schlanker HtmlRenderer mit Sanskrit-Profil. Der noch
-anwendungsseitige MultiDocumentEditor verwendet ihn als Default und startet seine
-Session mit SanskritProfile::newDocument(). Gesamt- und Inhaltsviews teilen ihn
+anwendungsseitige ToyLisp-Konstruktor des MultiDocumentEditor verwendet ihn als Default und startet
+seine Session mit SanskritProfile::newDocument(). Seit [2.4](editor-factories.md)
+verwendet dessen allgemeiner Konstruktor dagegen neutrale Vorgaben. Gesamt- und Inhaltsviews teilen ihn
 wie bisher. Es wird kein Profil in Manifest oder QSettings gespeichert. Das Profil
 ist eine Auswahl der Anwendung; es startet keine Analyse oder Providerabfrage und
 hängt nicht von der Sanskrit-Servicebibliothek ab.
@@ -164,5 +165,6 @@ Unter Linux mit Qt 5.15.13, CMake 3.28.3 und GCC 13.3 geprüft:
 
 Die 1.4-Matrix bleibt ihr historischer Nachweis und wurde für 2.3 nicht vollständig
 wiederholt. Windows/macOS und Qt 6 bleiben unbestätigt; eine neue manuelle
-Desktop-Abnahme ist damit nicht verbunden. **Nächster Schritt ist 2.4:**
-Editor-Factory/-Adapter für QPlainTextEdit und ToyLisp-Editor.
+Desktop-Abnahme ist damit nicht verbunden. Der anschließende Schritt
+[2.4: Editor-Factory/-Adapter](editor-factories.md) ist ebenfalls umgesetzt;
+die vollständige Widget-Auslagerung folgt in 2.5.

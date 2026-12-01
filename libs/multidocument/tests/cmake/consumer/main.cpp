@@ -9,11 +9,16 @@
 #include "testsourceextension.h"
 #endif
 
+#if defined(CHECK_Widgets)
+#include "testeditorfactory.h"
+#include <QApplication>
+#endif
+
 #if __has_include("ui/editor.h") || __has_include("atomicoutput_p.h")
 #error The consumer can see application or private headers.
 #endif
 
-#if defined(CHECK_Archive) || defined(CHECK_Sessions)
+#if defined(CHECK_Archive) || defined(CHECK_Sessions) || defined(CHECK_Widgets)
 #include <multidocument/archivestore.h>
 #include <QTemporaryDir>
 #endif
@@ -21,7 +26,7 @@
 #if defined(CHECK_Sessions) || defined(CHECK_Render)
 #include <QGuiApplication>
 #endif
-#if defined(CHECK_Sessions)
+#if defined(CHECK_Sessions) || defined(CHECK_Widgets)
 #include <multidocument/multidocumentsession.h>
 #include <QTextCursor>
 #endif
@@ -29,12 +34,12 @@
 #if defined(CHECK_SHARED_LIBRARY) == defined(MULTIDOCUMENT_CORE_STATIC_DEFINE)
 #error Incorrect Core static export definition.
 #endif
-#if defined(CHECK_Archive) || defined(CHECK_Sessions)
+#if defined(CHECK_Archive) || defined(CHECK_Sessions) || defined(CHECK_Widgets)
 #if defined(CHECK_SHARED_LIBRARY) == defined(MULTIDOCUMENT_ARCHIVE_STATIC_DEFINE)
 #error Incorrect Archive static export definition.
 #endif
 #endif
-#if defined(CHECK_Sessions)
+#if defined(CHECK_Sessions) || defined(CHECK_Widgets)
 #if defined(CHECK_SHARED_LIBRARY) == defined(MULTIDOCUMENT_SESSIONS_STATIC_DEFINE)
 #error Incorrect Sessions static export definition.
 #endif
@@ -47,7 +52,9 @@ static_assert(
 
 int main(int argc, char **argv)
 {
-#if defined(CHECK_Sessions) || defined(CHECK_Render)
+#if defined(CHECK_Widgets)
+    QApplication application(argc, argv);
+#elif defined(CHECK_Sessions) || defined(CHECK_Render)
     QGuiApplication application(argc, argv);
 #else
     QCoreApplication application(argc, argv);
@@ -90,7 +97,7 @@ int main(int argc, char **argv)
         return 10;
     }
 
-#if defined(CHECK_Archive) || defined(CHECK_Sessions)
+#if defined(CHECK_Archive) || defined(CHECK_Sessions) || defined(CHECK_Widgets)
     QTemporaryDir directory;
     const auto path = directory.filePath("consumer.zip");
     const multidocument::ArchiveStore store;
@@ -115,7 +122,7 @@ int main(int argc, char **argv)
     }
 #endif
 
-#if defined(CHECK_Sessions)
+#if defined(CHECK_Sessions) || defined(CHECK_Widgets)
     multidocument::MultiDocumentSession session;
     int changes = 0;
     QObject::connect(&session, &multidocument::MultiDocumentSession::contentsChanged, [&changes] {
@@ -177,6 +184,27 @@ int main(int argc, char **argv)
         qCritical() << "Source extension contract failed:" << diagnostic.toString();
         return 9;
     }
+#endif
+#if defined(CHECK_Widgets)
+#if defined(CHECK_SHARED_LIBRARY) == defined(MULTIDOCUMENT_WIDGETS_STATIC_DEFINE)
+#error Incorrect Widgets static export definition.
+#endif
+    const FixtureEditorFactory factory;
+    QWidget parent;
+    const auto metadata = session.manifest().objects.first();
+    auto editor = factory.create(session.objectSession(metadata.id), metadata, &parent, error);
+    if (!editor || editor->editor()->document() != document
+        || editor->editor()->objectName() != "externalSourceEditor") {
+        qCritical() << "Editor factory contract failed:" << error;
+        return 12;
+    }
+    editor->editor()->insertPlainText("factory edit");
+    editor->editor()->undo();
+    if (session.isModified())
+        return 13;
+    editor->setTextPointSize(19.5);
+    if (editor->editor()->font().pointSizeF() != 19.5)
+        return 14;
 #endif
     return 0;
 }

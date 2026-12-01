@@ -18,6 +18,10 @@ if(@MULTIDOCUMENT_BUILD_RENDER@)
     list(APPEND components Render)
 endif()
 
+if(@MULTIDOCUMENT_BUILD_WIDGETS@)
+    list(APPEND components Widgets)
+endif()
+
 set(generator_options)
 if(NOT "@CMAKE_GENERATOR_PLATFORM@" STREQUAL "")
     list(APPEND generator_options -A "@CMAKE_GENERATOR_PLATFORM@")
@@ -27,9 +31,13 @@ if(NOT "@CMAKE_GENERATOR_TOOLSET@" STREQUAL "")
 endif()
 
 foreach(component IN LISTS components)
+    set(disable_widgets ON)
+    if(component STREQUAL "Widgets")
+        set(disable_widgets OFF)
+    endif()
     set(disable_gui ON)
     set(disable_archive OFF)
-    if(component STREQUAL "Sessions")
+    if(component MATCHES "^(Sessions|Widgets)$")
         set(disable_gui OFF)
     elseif(component STREQUAL "Core")
         set(disable_archive ON)
@@ -49,7 +57,7 @@ foreach(component IN LISTS components)
             "-DQt5_DIR=@Qt5_DIR@" "-DZLIB_ROOT=@ZLIB_ROOT@"
             "-DQuaZip-Qt5_DIR=@QuaZip-Qt5_DIR@"
             "-DMULTIDOCUMENT_SOURCE_DIR=${module_source}" "-DCHECK_COMPONENT=${component}"
-            -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Widgets=ON
+            "-DCMAKE_DISABLE_FIND_PACKAGE_Qt5Widgets=${disable_widgets}"
             -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Network=ON
             -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Test=ON
             "-DCMAKE_DISABLE_FIND_PACKAGE_Qt5Gui=${disable_gui}"
@@ -83,3 +91,14 @@ if(result STREQUAL "0"
     message(FATAL_ERROR "Invalid options were not rejected as expected:\n${output}\n${errors}")
 endif()
 message(STATUS "Invalid Archive/Sessions combination rejected")
+
+execute_process(COMMAND "@CMAKE_COMMAND@" -S "${module_source}"
+        -B "${matrix_root}/invalid-widgets" -G "@CMAKE_GENERATOR@" ${generator_options}
+        -DMULTIDOCUMENT_BUILD_ARCHIVE=OFF -DMULTIDOCUMENT_BUILD_SESSIONS=OFF
+        -DMULTIDOCUMENT_BUILD_WIDGETS=ON -DMULTIDOCUMENT_BUILD_TESTS=OFF
+        RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE errors)
+if(result STREQUAL "0"
+        OR NOT "${output}\n${errors}" MATCHES "MULTIDOCUMENT_BUILD_WIDGETS requires MULTIDOCUMENT_BUILD_SESSIONS")
+    message(FATAL_ERROR "Invalid Widgets options were not rejected as expected:\n${output}\n${errors}")
+endif()
+message(STATUS "Invalid Widgets/Sessions combination rejected")
