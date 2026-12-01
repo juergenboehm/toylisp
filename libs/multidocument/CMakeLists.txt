@@ -8,6 +8,7 @@ endif()
 
 option(MULTIDOCUMENT_BUILD_ARCHIVE "Build ZIP archive support" ON)
 option(MULTIDOCUMENT_BUILD_SESSIONS "Build QtGui editing sessions (requires Archive)" ON)
+option(MULTIDOCUMENT_BUILD_RENDER "Build the QtGui renderer contract (no concrete renderer yet)" OFF)
 option(MULTIDOCUMENT_BUILD_TESTS "Build MultiDocument tests" ${multidocument_standalone})
 
 if(MULTIDOCUMENT_BUILD_SESSIONS AND NOT MULTIDOCUMENT_BUILD_ARCHIVE)
@@ -112,6 +113,19 @@ if(MULTIDOCUMENT_BUILD_SESSIONS)
     target_link_libraries(multidocument_sessions PUBLIC MultiDocument::Archive Qt5::Gui)
     set_target_properties(multidocument_sessions PROPERTIES
             AUTOMOC ON AUTORCC OFF)
+endif()
+
+if(MULTIDOCUMENT_BUILD_RENDER)
+    find_package(Qt5 5.15.13 REQUIRED COMPONENTS Gui)
+    set(multidocument_render_headers
+            include/multidocument/renderdata.h
+            include/multidocument/renderer.h)
+    add_library(multidocument_render ${multidocument_render_headers}
+            src/render/renderdata.cpp src/render/renderer.cpp)
+    add_library(MultiDocument::Render ALIAS multidocument_render)
+    multidocument_component(multidocument_render Render ${multidocument_render_headers})
+    target_link_libraries(multidocument_render PUBLIC MultiDocument::Core Qt5::Gui)
+    set_target_properties(multidocument_render PROPERTIES AUTOMOC OFF AUTORCC OFF)
 endif()
 
 configure_file(cmake/version.h.in "${multidocument_generated_include}/multidocument/version.h" @ONLY)

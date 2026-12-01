@@ -4,6 +4,9 @@
 #include <optional>
 #include <QCoreApplication>
 #include <QDebug>
+#if defined(CHECK_Render)
+#include "testrenderer.h"
+#endif
 
 #if __has_include("ui/editor.h") || __has_include("atomicoutput_p.h")
 #error The consumer can see application or private headers.
@@ -14,9 +17,11 @@
 #include <QTemporaryDir>
 #endif
 
+#if defined(CHECK_Sessions) || defined(CHECK_Render)
+#include <QGuiApplication>
+#endif
 #if defined(CHECK_Sessions)
 #include <multidocument/multidocumentsession.h>
-#include <QGuiApplication>
 #include <QTextCursor>
 #endif
 
@@ -41,7 +46,7 @@ static_assert(
 
 int main(int argc, char **argv)
 {
-#if defined(CHECK_Sessions)
+#if defined(CHECK_Sessions) || defined(CHECK_Render)
     QGuiApplication application(argc, argv);
 #else
     QCoreApplication application(argc, argv);
@@ -129,6 +134,19 @@ int main(int argc, char **argv)
         qCritical() << "Text undo did not recover the saved state.";
         return 7;
     }
+#endif
+#if defined(CHECK_Render)
+    FixtureRenderer renderer;
+    std::unique_ptr<multidocument::render::RenderResult> result;
+    multidocument::render::Diagnostic diagnostic;
+    if (!renderer.render({*initial, {}}, result, diagnostic) || !result->isPackageValidated()
+        || !result->document()->toPlainText().startsWith("Alternative:")) {
+        qCritical() << "Renderer contract failed:" << diagnostic.toString();
+        return 8;
+    }
+#if defined(CHECK_SHARED_LIBRARY) == defined(MULTIDOCUMENT_RENDER_STATIC_DEFINE)
+#error Incorrect Render static export definition.
+#endif
 #endif
     return 0;
 }

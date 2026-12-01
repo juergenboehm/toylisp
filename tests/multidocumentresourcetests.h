@@ -58,6 +58,8 @@ private slots:
 
     void lifetimeAndIsolation();
 
+    void rendererAdapterLifetime();
+
     void sessionEditsAndFileUndo();
 
     void imageReplaceAndUndo();

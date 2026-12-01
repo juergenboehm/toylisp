@@ -20,6 +20,7 @@ nicht verifiziert.
 - [Build-Abhängigkeiten und lokale Einrichtung](dependencies.md)
 - [Auslagerung als Bibliothek: Grenzen, öffentliche API und nächste Etappen](library-extraction.md)
 - [Bibliotheksabnahme 1.4: vollständige Build-/Paketmatrix](library-acceptance.md)
+- [Implementierter Renderer-Vertrag 2.1](renderer-contract.md)
 - [Aktueller Funktionsumfang von ToyLisp](../../README.md)
 - [Repository-Regeln](../../AGENTS.md)
 
@@ -34,7 +35,9 @@ innerhalb von ToyLisp über die öffentlichen `MultiDocument::`-Targets. Install
 Export-/Versionsheader und `find_package(MultiDocument)` sind vorhanden und mit
 getrennten Verbrauchern geprüft. Die [vollständige Matrixabnahme](library-acceptance.md)
 umfasst Debug/Release, statische und Shared-Bibliotheken sowie optionale Tests.
-Editor-/Renderer-Schnittstellen ab 2.1 sind geplant.
+Der [Renderer-Vertrag 2.1](renderer-contract.md) ist implementiert und an die
+bestehenden Gesamt-/Inhaltsviews angebunden. Konkrete Syntax-/Sanskrit-Trennung
+und Editor-Schnittstellen folgen ab 2.2.
 Die abgeschlossenen Produktetappen M01–M14 bleiben davon unberührt.
 
 Technische Grundlage der Erweiterung ist **Qt 5.15.13**. Dieser Kit

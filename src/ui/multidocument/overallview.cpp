@@ -12,9 +12,14 @@
 using namespace multidocument;
 using namespace multidocument::render;
 
-OverallView::OverallView(MultiDocumentSession &session, QWidget *parent, const QString &objectId)
+OverallView::OverallView(
+    MultiDocumentSession &session,
+    std::shared_ptr<const Renderer> renderer,
+    QWidget *parent,
+    const QString &objectId)
     : QWidget(parent)
     , session(session)
+    , renderer(std::move(renderer))
     , requestedObjectId(objectId)
 {
     setObjectName(objectId.isEmpty() ? "multiDocumentOverallView" : "multiDocumentContentView");
@@ -89,7 +94,7 @@ bool OverallView::hasAnchor(const QString &name) const
 {
     if (!candidate)
         return false;
-    for (auto block = candidate->document->begin(); block.isValid(); block = block.next()) {
+    for (auto block = candidate->document()->begin(); block.isValid(); block = block.next()) {
         if (block.charFormat().anchorNames().contains(name))
             return true;
         for (auto fragment = block.begin(); !fragment.atEnd(); ++fragment) {
@@ -106,7 +111,7 @@ bool OverallView::containsObject(const QString &objectId) const
         return false;
     if (targetId == objectId)
         return true;
-    for (const auto &reference : candidate->references) {
+    for (const auto &reference : candidate->references()) {
         if (reference.kind == ReferenceKind::Include && reference.objectId == objectId)
             return true;
     }
@@ -116,7 +121,7 @@ bool OverallView::containsObject(const QString &objectId) const
 bool OverallView::findLink(const QUrl &url, PackageReference &reference) const
 {
     if (candidate) {
-        for (const auto &entry : candidate->references) {
+        for (const auto &entry : candidate->references()) {
             if (entry.kind == ReferenceKind::Link && entry.url == url) {
                 reference = entry;
                 return true;
@@ -188,12 +193,14 @@ void OverallView::rebuild(bool force)
     MultiDocument snapshot;
     QString snapshotError;
     Diagnostic error;
-    std::unique_ptr<RenderCandidate> next;
+    std::unique_ptr<RenderResult> next;
     bool ok = session.snapshot(snapshot, snapshotError);
     emit buildStarted(revision);
-    if (ok)
-        ok = Composer::compose(snapshot, next, error, requestedObjectId);
-    else
+    if (ok) {
+        ok = renderer && renderer->render({snapshot, requestedObjectId}, next, error);
+        if (!renderer)
+            error.message = tr("No renderer is configured.");
+    } else
         error.message = snapshotError;
 
     const bool current = revision == session.revision();
@@ -225,7 +232,7 @@ void OverallView::rebuild(bool force)
     }
 }
 
-void OverallView::publish(std::unique_ptr<RenderCandidate> next, const QString &mainId)
+void OverallView::publish(std::unique_ptr<RenderResult> next, const QString &mainId)
 {
     const bool preserve = candidate && mainId == targetId;
     const auto selection = textBrowser->textCursor();
@@ -235,8 +242,8 @@ void OverallView::publish(std::unique_ptr<RenderCandidate> next, const QString &
     const int topPosition = top.position();
     const int topY = textBrowser->cursorRect(top).top();
     const int horizontal = textBrowser->horizontalScrollBar()->value();
-    next->document->setDefaultFont(textBrowser->font());
-    textBrowser->setDocument(next->document.get());
+    next->document()->setDefaultFont(textBrowser->font());
+    textBrowser->setDocument(next->document());
     candidate = std::move(next);
     targetId = mainId;
     if (preserve) {

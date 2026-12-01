@@ -1,6 +1,6 @@
 #pragma once
 
-#include "multidocument/render/composer.h"
+#include "multidocument/renderer.h"
 #include <QTimer>
 #include <QWidget>
 
@@ -19,6 +19,7 @@ class OverallView : public QWidget
 public:
     explicit OverallView(
         multidocument::MultiDocumentSession &session,
+        std::shared_ptr<const multidocument::render::Renderer> renderer,
         QWidget *parent = nullptr,
         const QString &objectId = {});
 
@@ -71,15 +72,16 @@ private:
 
     void rebuild(bool force);
 
-    void publish(std::unique_ptr<multidocument::render::RenderCandidate> next, const QString &mainId);
+    void publish(std::unique_ptr<multidocument::render::RenderResult> next, const QString &mainId);
 
     void updateStatus();
 
     multidocument::MultiDocumentSession &session;
+    std::shared_ptr<const multidocument::render::Renderer> renderer;
     QTextBrowser *textBrowser;
     QLabel *status;
     QTimer timer;
-    std::unique_ptr<multidocument::render::RenderCandidate> candidate;
+    std::unique_ptr<multidocument::render::RenderResult> candidate;
     QString targetId;
     QString requestedObjectId;
     QString failure;

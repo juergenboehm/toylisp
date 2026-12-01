@@ -1,6 +1,7 @@
 # MultiDocument: Gesamtansicht und Aktualisierung
 
-Stand: 29. November 2026. M10 ist implementiert.
+Stand: 1. Dezember 2026. M10 ist implementiert; 2.1 bindet die Views über den
+[allgemeinen Renderer-Vertrag](renderer-contract.md) an.
 
 ## Ausprobieren
 
@@ -43,7 +44,8 @@ QTextBrowser-Zoom; Anzeigeänderungen erzeugen keinen Kompositionsauftrag.
 ## Zustand und Veröffentlichungsvertrag
 
 `OverallView` unter `src/ui/multidocument/` besitzt einen wiederverwendeten
-QTextBrowser und den letzten erfolgreichen RenderCandidate. Es gehört zum
+QTextBrowser und das letzte erfolgreiche RenderResult. Der Standardadapter hält
+darin den bisherigen RenderCandidate samt Ressourcen. Es gehört zum
 lokalen QStackedWidget, nicht zu den Quelldokumenten oder der Dateihistorie.
 Das Widget entsteht erst beim ersten Aufruf der Gesamtansicht oder beim
 ausdrücklichen Aktualisieren.
@@ -57,12 +59,12 @@ ausdrücklichen Aktualisieren.
   äußeren Tab, bauen erst beim Anzeigen neu. Ein expliziter Refresh ist davon
   unabhängig. Nach einem Fehler gibt es keine automatische Endlosschleife:
   ein weiterer Änderungsimpuls, erneutes Anzeigen oder Refresh erlaubt den Versuch.
-- Der Build liest einen konsistenten Wertsnapshot aus der Sitzung. Der bisherige
-  synchrone QtGui-Composer läuft im UI-Thread ohne eigene Ereignisschleife oder
+- Der Build liest einen konsistenten Wertsnapshot aus der Sitzung. Der injizierte
+  synchrone Renderer läuft im UI-Thread ohne eigene Ereignisschleife oder
   Worker. Direkt vor Veröffentlichung muss die Bestandsrevision noch stimmen.
   Ergebnisse und Fehler überholter Builds werden verworfen; die nächste sichtbare
   Aktualisierung verwendet die neue Revision.
-- Nur die Snapshot-Überladung des Composers wird verwendet. Sie prüft Includes,
+- Der Standardadapter verwendet nur die Snapshot-Überladung des Composers. Sie prüft Includes,
   Referenzen, Bilder und tatsächliche Qt-Dokumenterzeugung vor Veröffentlichung.
   Ressourcen bleiben am Kandidaten; der Browser lädt weder über setSource noch
   über seine automatische Linknavigation externe Inhalte nach.
@@ -100,6 +102,14 @@ Qt-Message-Handler und keine vollständige Konflikt- oder Warnungsweiterleitung;
 normale Qt-Logs bleiben unverändert. Eigene harte Fehler werden im Output
 ausdrücklich als fehlgeschlagener View-Build gemeldet.
 
+Seit 2.1 teilen Gesamtansicht und Inhaltsviews den im MultiDocumentEditor
+konfigurierten Renderer. Ohne besondere Angabe ist dies ToyLispRenderer mit der
+vorhandenen Sprach-/Sanskrit-Komposition. Ein anderer Renderer wird über den
+Konstruktor angebunden; OverallView kennt keine Parser-/Composer-Klassen mehr.
+Ein unvollständiges oder nicht paketvalidiertes Ergebnis wird vor Veröffentlichung
+zurückgewiesen und erhält den letzten guten Stand. Ressourcen und Dokument werden
+vom Ergebnis gehalten; der Browser besitzt sie nicht.
+
 M12 ergänzt [Linknavigation und Zurück/Vorwärts](navigation.md). Automatische
 QTextBrowser-Linköffnung bleibt ausgeschaltet; Klicks laufen durch den eigenen
 Navigationsdienst. Lokale Wiederherstellung nach Schließen ist mit M13
@@ -120,3 +130,6 @@ Die UI-Prüfung erzeugt `build/toylisp-multidocument-view-screenshot.png` und
 `build/toylisp-multidocument-view-narrow-screenshot.png`. Die Bilder zeigen die
 wirkliche Gesamtansicht in der Anwendung; native Desktop- und Windows-Prüfung
 sind damit nicht behauptet.
+2.1 ergänzt eine Prüfung für einen tatsächlich anderen injizierten Renderer in
+Gesamt- und Inhaltsview, Ressourcen-/Rendererbesitz und Quell-/Undo-Erhalt; die
+Suite besteht damit mit 19 Qt-Prüfungen.

@@ -44,6 +44,9 @@ editor remains planned.
   in stage 1.2, installable as a component CMake package since 1.3.
   Its `include/multidocument/` contains nine source public headers; CMake generates
   three export headers and version.h in the build tree and installs all thirteen.
+  The opt-in 2.1 Render contract adds renderer.h, renderdata.h and render_export.h
+  (sixteen headers when all four components are enabled). It links Core/QtGui only,
+  independently of Archive/Sessions, and contains no concrete language renderer yet.
   `src/` contains implementations and two private headers. Core provides the M01
   QtCore-only value model, version-1 manifest validation, canonical internal paths
   and limits. Archive provides M02 transactional ZIP loading, atomic saving and
@@ -56,7 +59,9 @@ editor remains planned.
   Stage 1.4 adds an explicit acceptance-matrix.cmake runner for 24 independent
   Debug/Release, static/shared, component and tests ON/OFF builds.
 - `src/multidocument/render/` contains the M07 QtGui-only language parser/composer,
-  source spans/diagnostics, CSS ordering and detached CandidateDocument. M08 adds
+  CSS ordering and detached CandidateDocument. The generic source spans/diagnostics
+  now come from the library Render contract. ToyLispRenderer adapts the existing
+  Composer to that contract; syntax/profile extraction follows in 2.2/2.3. M08 adds
   PackageResolver, per-candidate PackageResources and reference/CSS lexing.
   M09 adds a stored-evaluation index and verse renderer, reusing locateBlock.
   M10 publishes candidates in the visible overall view.
@@ -88,7 +93,8 @@ editor remains planned.
   `library-extraction.md` records the subsequent reuse plan: stages 1.1–1.4
   are complete, including independent Core/Archive/Sessions builds, public exports
   and installation. `library-acceptance.md` records the passed K01–K11 matrix
-  acceptance; editor/renderer interfaces follow from 2.1.
+  acceptance. The 2.1 Renderer contract is implemented in renderer-contract.md;
+  source/profile separation and editor interfaces follow from 2.2.
 
 Keep README.md concise and reader-facing. Update it, docs/development.md and this
 file with relevant changes in project progress, layout, commands or capabilities;
@@ -193,7 +199,10 @@ Preserve version-1 ZIP semantics and its historical
 during stage 1 and assigned to an application profile in 2.3. The QuaZip probe
 now belongs to Archive tests; Core-only tests discover neither QuaZip nor QtGui.
 Keep rendering, widgets, editor blocks and host adapters outside the first
-package boundary; their extraction follows in 2.x. See the library README for
+kernel boundary. Stage 2.1 adds MultiDocument::Render as an optional QtGui-only
+contract, with MULTIDOCUMENT_BUILD_RENDER default OFF; ToyLisp enables it.
+Concrete composition, widgets and editor blocks remain application-side for now.
+See the library README for
 standalone builds and component options. ToyLisp sets MULTIDOCUMENT_BUILD_TESTS
 from BUILD_TESTING; tests retain their existing CTest names.
 `multidocument_build_configuration_tests` builds separate consumers of the public
@@ -221,6 +230,23 @@ and static export defines, and keep Qt Test disabled. Installed consumers also
 check lookup from sibling directories, version boundaries and missing dependencies.
 Keep phase logs and test prefixes in build directories; the matrix path contains
 a space deliberately. The public headers and implementation remain as in 1.3.
+That statement describes the 1.4 kernel acceptance; the matrix keeps Render OFF.
+Read docs/multidocument/renderer-contract.md before extending the 2.1 contract.
+Renderer consumes a borrowed immutable RenderRequest snapshot synchronously and
+returns an owning RenderResult. Public render() keeps the previous output on
+diagnostic/malformed result, including missing documents, QObject parents or
+unvalidated packages. Documents/resources outlive renderer and snapshot; detach
+from browsers before release. Renderer implementations must block host/network
+loading and Qt image fallback; the base checks their package-validation promise,
+not a second parser. No session/widget/evaluator/job dependencies enter Render.
+SourceSpan/Diagnostic/SourceMapping and PackageReference remain neutral value
+metadata; parser nodes and stored Sanskrit/evaluation types stay application-side.
+MultiDocumentEditor shares its injected/default ToyLispRenderer with every
+OverallView, including content pages. Views own generic results, never Composer
+or native candidates; retain revision filtering, last-good output and navigation.
+multidocument_render_contract_tests and injected-renderer/resource UI tests cover
+ownership, transactional errors and alternative rendering. New package consumers
+exercise Render without Archive/Sessions/QuaZip, statically and shared.
 Avoid global compiler/MOC settings in the library and duplicate copies of its sources.
 
 MultiDocument work is specified in `docs/multidocument/README.md`, with sequential
@@ -278,7 +304,7 @@ selection types and limits. Failed parsing/mutations must preserve prior state.
 Existing simple-tab zoom/wrap defaults remain unchanged; persistence described
 in the plan applies to MultiDocument subeditors/views.
 
-M07's `toylisp_multidocument_render` links QtGui and the model, without Widgets,
+M07's `toylisp_multidocument_render` links MultiDocument::Render (Core/QtGui), without Widgets,
 archive I/O, Editor widget/evaluator or macro dependencies. M09 reuses only the
 shared widget-independent QtGui block helper. Read `docs/multidocument/render.md`
 before extending it. SourceParser scans contexts and emits source-bearing nodes;

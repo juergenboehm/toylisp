@@ -2,6 +2,7 @@
 
 #include "imageview.h"
 #include "multidocument/render/imagedecoder.h"
+#include "multidocument/render/toylisprenderer.h"
 #include "objectview.h"
 #include "overallview.h"
 #include "ui/editor.h"
@@ -21,10 +22,14 @@
 using namespace multidocument;
 
 MultiDocumentEditor::MultiDocumentEditor(
-    EvaluatorRegistry &registry, QWidget *parent, const ArchiveStore &store)
+    EvaluatorRegistry &registry,
+    QWidget *parent,
+    const ArchiveStore &store,
+    std::shared_ptr<const multidocument::render::Renderer> renderer)
     : QWidget(parent)
     , registry(registry)
     , store(store)
+    , renderer(renderer ? std::move(renderer) : std::make_shared<render::ToyLispRenderer>())
 {
     setExternalUrlOpener({});
     setObjectName("multiDocumentEditor");
@@ -251,7 +256,7 @@ void MultiDocumentEditor::showFiles()
 OverallView *MultiDocumentEditor::ensureOverallView()
 {
     if (!overallView) {
-        overallView = new OverallView(session, pages);
+        overallView = new OverallView(session, renderer, pages);
         pages->addWidget(overallView);
         connectView(*overallView);
     }

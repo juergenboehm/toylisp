@@ -35,6 +35,17 @@ if(MULTIDOCUMENT_BUILD_SESSIONS)
 endif()
 
 configure_file(cmake/configurations.cmake.in configurations.cmake @ONLY)
+if(MULTIDOCUMENT_BUILD_RENDER)
+    add_executable(multidocument_render_contract_tests rendercontracttests.cpp rendercontracttests.h
+            cmake/consumer/testrenderer.cpp cmake/consumer/testrenderer.h)
+    target_link_libraries(multidocument_render_contract_tests PRIVATE MultiDocument::Render Qt5::Test)
+    set_target_properties(multidocument_render_contract_tests PROPERTIES
+            AUTOMOC ON AUTORCC OFF CXX_EXTENSIONS OFF)
+    add_test(NAME multidocument_render_contract_tests COMMAND multidocument_render_contract_tests)
+    set_tests_properties(multidocument_render_contract_tests PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
 add_test(NAME multidocument_build_configuration_tests
         COMMAND ${CMAKE_COMMAND} "-DCONFIGURATION=$<CONFIG>"
         -P ${CMAKE_CURRENT_BINARY_DIR}/configurations.cmake)

@@ -21,6 +21,10 @@ class ObjectView;
 class OverallView;
 class ImageView;
 
+namespace multidocument::render {
+class Renderer;
+}
+
 class MultiDocumentEditor : public QWidget
 {
     Q_OBJECT
@@ -29,7 +33,8 @@ public:
     explicit MultiDocumentEditor(
         EvaluatorRegistry &registry,
         QWidget *parent = nullptr,
-        const multidocument::ArchiveStore &store = multidocument::ArchiveStore());
+        const multidocument::ArchiveStore &store = multidocument::ArchiveStore(),
+        std::shared_ptr<const multidocument::render::Renderer> renderer = {});
 
     ~MultiDocumentEditor() override;
 
@@ -187,6 +192,7 @@ private:
     EvaluatorRegistry &registry;
     multidocument::ArchiveStore store;
     multidocument::MultiDocumentSession session;
+    std::shared_ptr<const multidocument::render::Renderer> renderer;
     QHash<multidocument::ObjectSession *, QPointer<ObjectView>> views;
     QHash<QString, QTreeWidgetItem *> rows;
     QComboBox *objects;

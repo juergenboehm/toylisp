@@ -9,8 +9,9 @@ Die spätere Abtrennung aus ToyLisp hat einen eigenen
 Core, Archive und Sessions liegen jetzt im eigenständig baubaren Unterprojekt
 `libs/multidocument/` mit Installation, öffentlichen Export-/Versionsheadern und
 komponentenweiser CMake-Paketsuche. Die abschließende
-[Matrixabnahme 1.4](library-acceptance.md) ist bestanden; neue Editor-/Renderer-
-Schnittstellen folgen ab 2.1.
+[Matrixabnahme 1.4](library-acceptance.md) ist bestanden. Der allgemeine
+[Renderer-Vertrag 2.1](renderer-contract.md) bindet bereits die bestehenden Views
+an; Quell-/Profiltrennung und Editor-Schnittstellen folgen ab 2.2.
 
 Abschlussnotizen älterer Etappen beschreiben den damaligen Stand. Ihre Hinweise
 auf spätere Etappen sind historische Abgrenzungen, keine aktuellen offenen Arbeiten.

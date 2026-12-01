@@ -12,6 +12,7 @@ if(BUILD_TESTING)
     find_package(QuaZip-Qt5 1.4 CONFIG REQUIRED)
 endif()
 set(MULTIDOCUMENT_BUILD_TESTS ${BUILD_TESTING})
+set(MULTIDOCUMENT_BUILD_RENDER ON)
 add_subdirectory(libs/multidocument)
 if(NOT TARGET MultiDocument::Sessions)
     message(FATAL_ERROR "ToyLisp requires MultiDocument Archive and Sessions. For Core-only builds, configure libs/multidocument directly.")
@@ -21,7 +22,6 @@ target_include_directories(toylisp_editor_blocks PUBLIC src)
 target_link_libraries(toylisp_editor_blocks PUBLIC Qt5::Gui)
 set_target_properties(toylisp_editor_blocks PROPERTIES AUTOMOC OFF AUTORCC OFF)
 add_library(toylisp_multidocument_render
-        src/multidocument/render/source.cpp
         src/multidocument/render/sourceparser.cpp
         src/multidocument/render/evaluationblocks.cpp
         src/multidocument/render/evaluationrenderer.cpp
@@ -31,8 +31,9 @@ add_library(toylisp_multidocument_render
         src/multidocument/render/imagedecoder.cpp
         src/multidocument/render/packageresolver.cpp
         src/multidocument/render/composer.cpp)
+target_sources(toylisp_multidocument_render PRIVATE src/multidocument/render/toylisprenderer.cpp)
 target_include_directories(toylisp_multidocument_render PUBLIC src)
-target_link_libraries(toylisp_multidocument_render PUBLIC MultiDocument::Core Qt5::Gui
+target_link_libraries(toylisp_multidocument_render PUBLIC MultiDocument::Render
         PRIVATE toylisp_editor_blocks)
 set_target_properties(toylisp_multidocument_render PROPERTIES AUTOMOC OFF AUTORCC OFF)
 add_library(toylisp_core
@@ -154,6 +155,10 @@ if (BUILD_TESTING)
     set_tests_properties(toylisp_multidocument_media_tests PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(toylisp_multidocument_view_tests tests/multidocumentviewtests.cpp)
+    target_sources(toylisp_multidocument_view_tests PRIVATE
+            libs/multidocument/tests/cmake/consumer/testrenderer.cpp)
+    target_include_directories(toylisp_multidocument_view_tests PRIVATE
+            libs/multidocument/tests/cmake/consumer)
     target_link_libraries(toylisp_multidocument_view_tests PRIVATE toylisp_ui Qt5::Test)
     add_test(NAME toylisp_multidocument_view_tests COMMAND toylisp_multidocument_view_tests)
     set_tests_properties(toylisp_multidocument_view_tests PROPERTIES

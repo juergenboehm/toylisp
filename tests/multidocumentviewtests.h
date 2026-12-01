@@ -55,6 +55,8 @@ private slots:
 
     void lazyReuseAndSourcePreservation();
 
+    void injectedRenderer();
+
     void visibleChangesAreCoalesced();
 
     void hiddenChangesWait_data();

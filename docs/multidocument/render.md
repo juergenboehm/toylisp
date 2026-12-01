@@ -2,6 +2,11 @@
 
 Stand: 29. November 2026. Sprachkern, Paketauflösung und M09-Auswertungsdarstellung
 sind implementiert. M10 ergänzt die [Gesamtansicht in der Oberfläche](views.md).
+Seit 2.1 delegiert ToyLispRenderer diesen Bestand über den
+[allgemeinen Renderer-Vertrag](renderer-contract.md) an die Views. Die konkreten
+Algorithmen und die direkte Composer-Vorschau bleiben in dieser Etappe erhalten;
+SourceSpan/Diagnostic/SourceMapping und Referenzmetadaten stammen nun aus der
+unabhängigen Komponente MultiDocument::Render. Syntax-/Profiltrennung folgt in 2.2/2.3.
 
 ## Sprache
 

@@ -1,10 +1,12 @@
 #include "multidocumentresourcetests.h"
+#include "multidocument/render/toylisprenderer.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QBuffer>
 #include <QFile>
 #include <QImageReader>
 #include <QPainter>
+#include <QPointer>
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -130,6 +132,45 @@ void MultiDocumentResourceTests::nestedAndRepeatedIncludes()
     }
     QCOMPARE(includeCount, 4);
     QVERIFY(includedOrigin);
+}
+
+void MultiDocumentResourceTests::rendererAdapterLifetime()
+{
+    std::unique_ptr<RenderResult> result;
+    QUrl imageUrl;
+    {
+        const auto model = bundle(
+            {{"main.txt", ObjectType::Text, "<include href='child.html'>"},
+             {"child.html",
+              ObjectType::Html,
+              "<h2 id='chapter'>Child</h2><p><img src='p.png'><a href='main.txt'>home</a></p>"},
+             {"p.png", ObjectType::Image, png(Qt::magenta)}});
+        ToyLispRenderer renderer;
+        Diagnostic error;
+        QVERIFY2(renderer.render({model, {}}, result, error), qPrintable(error.toString()));
+        auto expected = render(model);
+        QCOMPARE(result->html(), expected->html);
+        QCOMPARE(result->document()->toPlainText(), expected->document->toPlainText());
+        QCOMPARE(result->sourceMappings().size(), expected->mappings.size());
+        QCOMPARE(result->references().size(), expected->references.size());
+        imageUrl = QUrl(images(*result->document()).first().name());
+        QVERIFY(result->isPackageValidated());
+        const auto child = model.objectAtPath("child.html")->metadata.id;
+        std::unique_ptr<RenderResult> content;
+        QVERIFY(renderer.render({model, child}, content, error));
+        QCOMPARE(content->document()->baseUrl().path(), QStringLiteral("/child.html"));
+        auto *lastGood = result.get();
+        QVERIFY(!renderer.render({model, model.objectAtPath("p.png")->metadata.id}, result, error));
+        QCOMPARE(result.get(), lastGood);
+        QVERIFY(!error.message.isEmpty());
+    }
+    // Neither snapshot, resolver, native comparison candidate nor renderer remain.
+    QCOMPARE(imageColor(*result->document(), imageUrl), QColor(Qt::magenta));
+    QVERIFY(result->document()->toPlainText().contains("Child"));
+    QVERIFY(!result->references().isEmpty());
+    QPointer<QTextDocument> document = result->document();
+    result.reset();
+    QVERIFY(document.isNull());
 }
 
 void MultiDocumentResourceTests::markdownAndLiteralReferences()

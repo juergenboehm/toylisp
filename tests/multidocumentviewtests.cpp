@@ -1,5 +1,6 @@
 #include "multidocumentviewtests.h"
 
+#include "testrenderer.h"
 #include "ui/documenttab.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
@@ -128,6 +129,56 @@ void MultiDocumentViewTests::initTestCase()
 void MultiDocumentViewTests::init()
 {
     QSettings("ToyLisp", "ToyLisp").clear();
+}
+
+void MultiDocumentViewTests::injectedRenderer()
+{
+    EvaluatorRegistry registry;
+    auto renderer = std::make_shared<FixtureRenderer>();
+    std::weak_ptr<FixtureRenderer> lifetime = renderer;
+    QPointer<QTextDocument> finalDocument;
+    {
+        MultiDocumentEditor md(registry, nullptr, ArchiveStore(), renderer);
+        md.show();
+        const auto main = md.documentSession().manifest().mainObjectId;
+        auto *document = source(md, main);
+        setText(*document, "<h1>Literal source</h1>");
+        const auto before = snapshot(md);
+        const auto undo = document->availableUndoSteps();
+        md.showOverallView();
+        auto *overall = view(md);
+        QTRY_VERIFY(!overall->isStale());
+        QVERIFY(overall->browser()->toPlainText().contains("Alternative: <h1>Literal source</h1>"));
+        QVERIFY(renderer->requestedObjects.last().isEmpty());
+        QCOMPARE(snapshot(md), before);
+        QCOMPARE(document->availableUndoSteps(), undo);
+        QPointer<QTextDocument> lastGood = overall->browser()->document();
+        renderer->mode = RenderFixtureMode::Unvalidated;
+        md.refreshOverallView();
+        QVERIFY(overall->isStale());
+        QVERIFY(!overall->errorMessage().isEmpty());
+        QCOMPARE(overall->browser()->document(), lastGood.data());
+        renderer->mode = RenderFixtureMode::Valid;
+        md.refreshOverallView();
+        QVERIFY(!overall->isStale());
+        QVERIFY(lastGood.isNull());
+        const auto child = addObject(md, "child.txt", ObjectType::Text, "child source");
+        md.refreshOverallView();
+        auto link = overall->browser()->document()->baseUrl();
+        link.setPath("/child.txt");
+        QString error;
+        QVERIFY2(md.followLink(link, error), qPrintable(error));
+        auto *content = md.findChild<OverallView *>("multiDocumentContentView");
+        QVERIFY(content);
+        QVERIFY(content != overall);
+        QVERIFY(content->browser()->toPlainText().contains("Alternative: child source"));
+        QCOMPARE(renderer->requestedObjects.last(), child);
+        finalDocument = content->browser()->document();
+        renderer.reset();
+        QVERIFY(!lifetime.expired());
+    }
+    QVERIFY(lifetime.expired());
+    QVERIFY(finalDocument.isNull());
 }
 
 void MultiDocumentViewTests::lazyReuseAndSourcePreservation()

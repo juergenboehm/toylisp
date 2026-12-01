@@ -58,6 +58,7 @@ foreach(configuration IN LISTS MATRIX_CONFIGURATIONS)
                         "-DQuaZip-Qt5_DIR=@QuaZip-Qt5_DIR@" "-DZLIB_ROOT=@ZLIB_ROOT@"
                         "-DMULTIDOCUMENT_BUILD_ARCHIVE=${archive}"
                         "-DMULTIDOCUMENT_BUILD_SESSIONS=${sessions}"
+                        -DMULTIDOCUMENT_BUILD_RENDER=OFF
                         "-DMULTIDOCUMENT_BUILD_TESTS=${tests}"
                         -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Widgets=ON
                         -DCMAKE_DISABLE_FIND_PACKAGE_Qt5Network=ON

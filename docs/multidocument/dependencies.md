@@ -1,6 +1,6 @@
 # MultiDocument: Build-Abhängigkeiten
 
-Stand: 1. Dezember 2026; M01–M14 und Bibliotheksauslagerung 1.3.
+Stand: 1. Dezember 2026; M01–M14, Bibliotheksauslagerung 1.4 und Renderer-Vertrag 2.1.
 
 ToyLisp verlangt jetzt Qt **5.15.13 oder neuer innerhalb von Qt5** und
 **QuaZip 1.4 oder neuer aus der 1.x-Reihe für Qt5**. Markdown wird mit Qt
@@ -28,6 +28,12 @@ Installation ohne Suche nach QtGui/QuaZip. Statisches Archive sucht QuaZip/zlib
 für den Linkschritt; Shared-Archive benötigt beim Verbraucher kein QuaZip-
 Entwicklungspaket. Laufzeitabhängigkeiten bleiben eigenständige Installationen.
 Installations- und Verbraucherkommandos stehen im Bibliotheks-README.
+
+`MULTIDOCUMENT_BUILD_RENDER=ON` aktiviert seit 2.1 die zusätzliche Komponente
+`MultiDocument::Render`. Sie benötigt nur Core und QtGui, weder Archive/Sessions
+noch QuaZip. Der Default ist noch OFF; ToyLisp aktiviert den Renderer-Vertrag
+ausdrücklich. Die Komponente enthält allgemeine Schnittstellen und Ergebnistypen;
+die konkrete Text-/Sanskrit-Komposition bleibt zunächst in ToyLisp.
 
 ## Vorhandenes Entwicklungspaket verwenden
 

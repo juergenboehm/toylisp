@@ -14,7 +14,8 @@ M13 ergänzt lokale Wiederherstellung einschließlich Schließ-/Abbruchregeln.
 M14 ergänzt die zusammenhängende Gesamtabnahme X01/X02. Bibliotheksauslagerung
 1.2 ergänzt eine Build-/Verbrauchermatrix, 1.3 Installation und getrennte
 Paketverbraucher, 1.4 die vollständige Debug-/Release-Matrix mit Tests ON/OFF.
-Alle 24 Root-CTest-Suiten und
+Seit 2.1 sind der allgemeine Renderer-Vertrag und die View-Anbindung ergänzt.
+Alle 25 Root-CTest-Suiten und
 die separate Qt-freie Sanskrit-Suite bestehen. Die drei unteren Testsuiten
 liegen seit 1.2 unter `libs/multidocument/tests/`; ihre CTest-Namen bleiben gleich.
 Der aktuelle Desktopstand
@@ -25,6 +26,7 @@ einschließlich bestätigter nativer Dateidialoge und Browserprobe steht im
 - Reihenfolge und Abschlusskriterien: [Etappen M01 bis M14](implementation-plan.md)
 - Bibliotheksauslagerung und K01–K11: [Plan und aktueller Nachweis](library-extraction.md)
 - Vollständige Bibliotheksmatrix 1.4: [Abnahme K01–K11](library-acceptance.md)
+- Renderer-Vertrag 2.1: [API, Besitz und aktueller Nachweis](renderer-contract.md)
 
 ## 1. Testaufteilung
 
@@ -42,6 +44,7 @@ Targetgruppen und aktueller Stand:
 | `toylisp_multidocument_session_tests` | M03 implementiert: Dateiaktionen, Konflikte, Inhaltssitzungen, beide Historien, gemeinsamer Speicherstatus und Archiv-/Exportschnittstelle; QtGui ohne Widgets. |
 | `multidocument_build_configuration_tests` | 1.2 implementiert: unabhängige Build-Verbraucher für Core und aktivierte höhere Komponenten, C++17-Weitergabe, Abhängigkeitsgrenzen und ungültige Optionskombination. Keine Installationsprüfung. |
 | `multidocument_installation_tests` | 1.3 implementiert: Installation/Prefix-Verschiebung, getrennte find_package-Verbraucher, einzelne öffentliche Header, Versionsvergleich, inkrementelle Suche, Abhängigkeitsgrenzen sowie fehlende Pflicht-/optionale und unbekannte Komponenten. Läuft auch im Shared-Build. |
+| `multidocument_render_contract_tests` | 2.1 implementiert: neun Qt-Prüfungen für den unabhängigen Snapshot-/Ergebnisvertrag, Besitz nach Ende von Renderer/Snapshot und sechs Fehlerformen mit Erhalt der vorherigen Ausgabe. QtGui ohne Widgets/Archive/Sessions. |
 | `toylisp_document_tab_tests` | M04 implementiert: gemeinsamer Tabvertrag, gemischte Testtabs, Dialoge, Zielauflösung, Statuszähler und Job-/Worker-Lebensdauer. |
 | `toylisp_multidocument_render_tests` | M07 implementiert: Sprachkontexte, Absatzbildung, Markdown/HTML/lines, CSS, Quellzuordnung und reine Kandidatenerzeugung. Includes/Paketressourcen prüft die M08-Suite, Versberichte die M09-Suite. |
 | `toylisp_multidocument_resource_tests` | M08 implementiert: Includes, Pfade/URLs, Paketbilder/-CSS, Referenzfehler und getrennte Ressourcenlebensdauer. GUI-Verträge prüfen die M10-/M11-Suiten. |
@@ -93,6 +96,17 @@ Suche aus Unterverzeichnissen. Öffentliche Header und Bibliotheksimplementierun
 bleiben gegenüber 1.3 unverändert. Beide ToyLisp-Builds, alle 24 Root-Suiten und
 die separate Qt-freie Suite bestehen ebenfalls. Das Matrixskript ist bewusst kein
 CTest-Eintrag, damit es keine weitere Matrix rekursiv startet.
+
+**Nachweis 2.1:** Der [Renderer-Vertrag](renderer-contract.md) besteht unabhängig
+mit Core+Render statisch und Shared je 4/4 Suiten, ohne Archive/Sessions/QuaZip.
+Quellbaum- und installierte Verbraucher leiten einen eigenen Renderer ab und
+prüfen dessen transaktionalen Aufruf, öffentliche Header und Abhängigkeitsgrenzen.
+Die UI-Suite prüft zusätzlich einen injizierten alternativen Renderer für Gesamt-
+und Inhaltsview samt Lebensdauer, Fehler/Reparatur und Quell-/Undo-Erhalt. Die
+Ressourcensuite vergleicht den echten Adapter mit dem bisherigen Composer und
+verwendet dessen Bilder nach Ende von Snapshot und Renderer. Aktuell bestehen
+19 View-, 55 Ressourcen- und neun Vertragsprüfungen. Beide ToyLisp-Builds und alle
+25 Root-Suiten bestehen; Core-only bleibt ohne QtGui/QuaZip bei 3/3 Suiten.
 
 ## 2. Prüffälle
 

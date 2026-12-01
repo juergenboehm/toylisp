@@ -6,6 +6,11 @@ Qt-Kandidaten. Die sichtbare [Gesamtansicht und ihr Aktualisierungszyklus](views
 sind mit M10 angebunden.
 M12 nutzt die vorbereiteten Linkreferenzen für die [Navigation](navigation.md);
 Fragmente werden als bereits decodierte Komponenten in kanonische URLs eingesetzt.
+2.1 hält den bisherigen Kandidaten über einen privaten Ergebnisadapter des
+[Renderer-Vertrags](renderer-contract.md). Browser verwenden dessen geliehenes
+QTextDocument und neutrale Referenzmetadaten; Katalog, Decoder und Prüfregeln bleiben
+unverändert. Eine zusätzliche Prüfung hält Bildwerte nach Ende von Renderer und
+Snapshot verwendbar; die Ressourcensuite hat jetzt 55 Qt-Prüfungen.
 
 ## Include und Herkunft
 

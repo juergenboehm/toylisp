@@ -14,8 +14,11 @@ one independent ZIP-reader test. Qt 6 support comes later.
 | `MultiDocument::Core` | Qt 5.15.13+ Core | Objects, manifest, paths, limits and complete value snapshots. |
 | `MultiDocument::Archive` | Core, QuaZip 1.4+ for Qt5 and zlib | Transactional loading, atomic saves and individual export. |
 | `MultiDocument::Sessions` | Archive, QtGui | Editable sources, retained content incarnations, file undo/redo and saved-state comparison. |
+| `MultiDocument::Render` (optional) | Core, QtGui | Snapshot renderer/result contract and source/reference diagnostics; no concrete language renderer yet. |
 
-Rendering, widgets and the ToyLisp adapters remain in the application for now.
+Concrete composition, widgets and the ToyLisp adapters remain in the application
+for now. Stage 2.1 supplies the optional renderer contract; see its
+[API and ownership rules](../../docs/multidocument/renderer-contract.md).
 Build-tree and installed targets are available, including component-aware
 `find_package(MultiDocument)` support from extraction step 1.3. The current development
 version is 0.1.0. The archive format remains version 1, including its historical
@@ -56,6 +59,22 @@ embedded. Set it to OFF explicitly to omit tests and the Qt Test requirement.
 ToyLisp sets it from its own `BUILD_TESTING` option. Test switches and C++17/MOC
 requirements are applied without changing the embedding project's compiler defaults.
 
+`MULTIDOCUMENT_BUILD_RENDER` defaults to OFF in stage 2.1. Enable it for the
+abstract `multidocument::render::Renderer` contract and owning `RenderResult`.
+It is independent of Archive/Sessions and QuaZip. For Core plus Render only:
+
+```bash
+cmake -S . -B build-render -DCMAKE_PREFIX_PATH=/path/to/qt -DMULTIDOCUMENT_BUILD_ARCHIVE=OFF -DMULTIDOCUMENT_BUILD_SESSIONS=OFF -DMULTIDOCUMENT_BUILD_RENDER=ON
+cmake --build build-render
+ctest --test-dir build-render --output-on-failure
+```
+
+Consumers use `find_package(MultiDocument 0.1 CONFIG REQUIRED COMPONENTS Render)`.
+The contract reads a constant value snapshot; an implementation produces its own
+detached document and resource lifetime. Source syntax and Sanskrit profiles are
+separated in subsequent steps. ToyLisp already uses the contract through an adapter
+and enables Render explicitly.
+
 ## Embedding from source
 
 ```cmake
@@ -66,7 +85,8 @@ target_link_libraries(myapp PRIVATE MultiDocument::Sessions)
 
 Include public headers through `multidocument/`, for example
 `#include <multidocument/multidocumentsession.h>`. The public include directory
-contains nine source headers plus generated version/export headers. The two `_p.h`
+contains nine kernel source headers plus generated version/export headers, thirteen
+in total; optional Render adds three more. The two `_p.h`
 headers and QuaZip include directories are
 private. An embedding project can provide a compatible pre-existing
 `QuaZip::QuaZip` target instead of having the dependency discovered again.
@@ -147,6 +167,13 @@ paths; the installed header list is checked for private or application files.
 The same test runs for static and shared builds. Test installations stay under the
 build directory; no system installation is performed.
 
+With Render enabled, `multidocument_render_contract_tests` checks the transaction
+and ownership contract with an independent renderer. The consumer and installation
+suites also include Render, with Archive/Sessions disabled and QuaZip discovery
+blocked. Its public headers are compiled individually; missing components and
+QtGui dependencies are covered. Static and shared Core+Render builds each pass
+four CTest suites in the 2.1 acceptance.
+
 ## Final acceptance matrix
 
 Extraction stage 1.4 provides an explicit matrix runner, generated when tests are
@@ -172,6 +199,8 @@ and per-phase logs, stay below `build/tests/acceptance matrix/`; the space in th
 path also exercises path handling. The runner is deliberately separate from CTest
 to avoid recursive execution. To run one build configuration, pass
 `-DMATRIX_CONFIGURATIONS=Release` before `-P`.
+This remains the kernel matrix with Render OFF; the new contract has its separate
+2.1 checks described above.
 
 See the [extraction contract](../../docs/multidocument/library-extraction.md),
 [format contract](../../docs/multidocument/format-v1.md) and

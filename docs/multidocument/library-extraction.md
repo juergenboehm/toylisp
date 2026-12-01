@@ -4,7 +4,9 @@ Stand: 1. Dezember 2026. **Etappen 1.1–1.4 sind abgeschlossen:**
 Architektur/Inventar, eigenständig baubare Core-/Archive-/Sessions-Komponenten
 und Installation mit CMake-Paket und öffentlichen Export-/Versionsheadern sowie
 abschließende Build-/Paketmatrix. Der [Abnahmenachweis für 1.4](library-acceptance.md)
-ordnet alle K01–K11 zu. Erweiterungsschnittstellen ab 2.1 sind geplant.
+ordnet alle K01–K11 zu. **Etappe 2.1 ist ebenfalls abgeschlossen:** der
+[allgemeine Renderer-Vertrag](renderer-contract.md) ist an die bestehenden Views
+angebunden. Konkrete Syntax-/Profiltrennung und Editor-Schnittstellen folgen ab 2.2.
 Dieses Dokument ergänzt die abgeschlossenen Produktetappen
 M01–M14; deren Nummerierung und Abnahmen bleiben erhalten.
 Abschlussnotizen beschreiben die Nachweise der jeweiligen Etappe zum damaligen Stand.
@@ -166,7 +168,7 @@ Eine vollständige Installation enthält dreizehn öffentliche Header.
 | `atomicoutput_p.h` / `SaveFileOutput` | Private Archivimplementierung, wird nicht installiert. |
 | `archivestore_p.h` / `ArchiveEntry` mit `unz64_file_pos` | Privates QuaZip-/ZIP-Detail, wird nicht installiert. |
 | Anonyme Helfer, private Methoden sowie Session-`Entry`/`State`/`FileAction` | Implementierungsdetails; keine separate öffentliche API. Private Klassendaten können zunächst weiterhin im öffentlichen Klassenheader stehen. |
-| `src/multidocument/render/` | Bleibt zunächst im ToyLisp-Build. Die allgemeine Render-Komponente und ihr öffentlicher Vertrag entstehen erst in 2.1–2.3. |
+| `src/multidocument/render/` | Konkrete Komposition bleibt zunächst im ToyLisp-Build. Seit 2.1 bindet ToyLispRenderer sie an den allgemeinen Vertrag in MultiDocument::Render an; Syntax-/Profiltrennung folgen in 2.2/2.3. |
 | `src/ui/multidocument/` | Bleibt zunächst im ToyLisp-Build. Allgemeine Widgets und Anwendungsadapter werden in 2.4–2.5 getrennt. |
 | `Editor`, Evaluatoren, Makrodienste, Sanskrit-Dienste | Bleiben bei ToyLisp beziehungsweise ihren bestehenden Bibliotheken. |
 | `DocumentTab`, `MultiDocumentTab`, MainWindow und Haupttoolbar-Routing | ToyLisp-Integration; kein Bestandteil von Core/Archive/Sessions. |
@@ -206,6 +208,7 @@ kleingeschriebenen C++-Namespace. Die folgenden Build- und Install-Targets exist
 | Core | `multidocument_core` | `MultiDocument::Core` | Qt5::Core |
 | Archive | `multidocument_archive` | `MultiDocument::Archive` | MultiDocument::Core |
 | Sessions | `multidocument_sessions` | `MultiDocument::Sessions` | MultiDocument::Archive, Qt5::Gui |
+| Render (ab 2.1 optional) | `multidocument_render` | `MultiDocument::Render` | MultiDocument::Core, Qt5::Gui |
 
 ```mermaid
 flowchart TD
@@ -214,6 +217,8 @@ flowchart TD
     A --> C["MultiDocument::Core"]
     C --> Q["Qt5::Core"]
     A -.->|Implementierungsabhängigkeit| Z["QuaZip::QuaZip / zlib"]
+    R["MultiDocument::Render (Vertrag)"] --> C
+    R --> G
 ```
 
 ToyLisp bindet das Unterprojekt über `add_subdirectory()` ein und verwendet
@@ -237,6 +242,7 @@ Für die getrennte Konfiguration gelten diese Optionen:
 | `MULTIDOCUMENT_BUILD_ARCHIVE` | ON | Archive und QuaZip-Abhängigkeit aktivieren. |
 | `MULTIDOCUMENT_BUILD_SESSIONS` | ON | Sessions und QtGui aktivieren; benötigt Archive. |
 | `MULTIDOCUMENT_BUILD_TESTS` | ON bei eigenständiger Konfiguration, sonst OFF | Untere Tests mit Qt Test bauen. ToyLisp schaltet sie passend zu seinem BUILD_TESTING ein. |
+| `MULTIDOCUMENT_BUILD_RENDER` | OFF (2.1) | Allgemeiner Renderer-Vertrag ohne konkrete Sprachimplementierung; QtGui, unabhängig von Archive/Sessions. ToyLisp aktiviert ihn. |
 
 Sessions ON mit Archive OFF wird mit einer verständlichen Konfigurationsmeldung
 zurückgewiesen. Core-only ist Archive OFF und Sessions OFF; dafür sind weder
@@ -287,7 +293,7 @@ MultiDocument-Geschwister über `$ORIGIN`.
 | **1.2** | Eigenständigen Projekteinstieg und Verzeichnisaufteilung schaffen; drei Komponenten und ToyLisp-Integration bauen; unteren Tests eigenständigen Einstieg geben. | Abgeschlossen, 1. Dezember 2026; Nachweis unten. |
 | **1.3** | Exportmakros, öffentliche Installation, Komponentenpaket und externen Installations-Verbraucher hinzufügen. | Abgeschlossen, 1. Dezember 2026; Nachweis unten. |
 | **1.4** | Build-Matrix, öffentliche Header, Archiv-/Session-Regressionen und vollständige ToyLisp-Abnahme einschließlich Qt-freier Suite abschließen. | Abgeschlossen, 1. Dezember 2026; [Abnahme](library-acceptance.md). |
-| **2.1** | Renderer-Vertrag einführen und die bestehende View-Komposition darüber anbinden. | Geplant. |
+| **2.1** | Renderer-Vertrag einführen und die bestehende View-Komposition darüber anbinden. | Abgeschlossen, 1. Dezember 2026; [Vertrag und Nachweis](renderer-contract.md). |
 | **2.2** | Kontextbewusste Quellerweiterungen und ToyLisp-Blocksyntax vom allgemeinen Renderer trennen. | Geplant. |
 | **2.3** | Sanskrit-Versformatierung, Devanagari-Policy und zugehörige Initial-/CSS-Vorgaben als anwendungsseitiges Profil anbinden. | Geplant. |
 | **2.4** | Editor-Factory/-Adapter für QPlainTextEdit und ToyLisp-Editor einführen; gemeinsame Dokumente und Job-Lebensdauer erhalten. | Geplant. |
@@ -455,4 +461,21 @@ neue Prüfungen decken statische Exportdefinitionen, Versionsgrenzen, fehlende
 Abhängigkeiten und wiederholte Paketsuche aus Unterverzeichnissen ab. Ein explizit
 aufrufbares, nicht rekursives Matrixskript macht die gesamte Abnahme wiederholbar.
 Windows/macOS bleiben unbestätigt, Qt 6 vertagt. **Vorhaben 1 ist abgeschlossen;
-der nächste Schritt ist 2.1, der allgemeine Renderer-Vertrag.**
+zum Abschluss von 1.4 war der nächste Schritt 2.1, der allgemeine Renderer-Vertrag.**
+
+## 12. Abschluss von 2.1
+
+`MultiDocument::Render` bietet jetzt eine eigenständig installierbare QtGui-
+Schnittstelle für Snapshot-Anfragen, besitzende Ergebnisse und allgemeine
+Quell-/Referenzdiagnosen. Die zwei fachlichen Header und der generierte Exportheader
+erweitern den Kernel um eine optionale, von Archive/Sessions unabhängige Komponente.
+ToyLispRenderer delegiert die konkrete Komposition weiterhin an den bestehenden
+Composer. OverallView verwendet nur noch Renderer/RenderResult; ein im Meta-Widget
+injizierter Renderer gilt auch für sämtliche Inhaltsviews.
+
+Der [Vertrag und Nachweis](renderer-contract.md) dokumentiert Besitz, Fehlererhalt,
+Ressourcen und API. Eigenständiges Core+Render besteht statisch und Shared je
+4/4 CTest-Suiten ohne QuaZip, Core-only weiterhin 3/3 ohne QtGui/QuaZip.
+Beide ToyLisp-Builds und alle 25 Root-Suiten bestehen. Die Sprach-, Include-,
+Sanskrit- und Editorlogik wird in diesem Schritt nicht umgebaut.
+**Nächster Schritt ist 2.2: Quellerweiterungen und ToyLisp-Blocksyntax trennen.**

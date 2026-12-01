@@ -106,7 +106,7 @@ OverallView *MultiDocumentEditor::contentView(const QString &objectId)
 {
     auto *view = contentViews.value(objectId);
     if (!view) {
-        view = new OverallView(session, pages, objectId);
+        view = new OverallView(session, renderer, pages, objectId);
         pages->addWidget(view);
         contentViews.insert(objectId, view);
         connectView(*view);
