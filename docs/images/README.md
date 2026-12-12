@@ -2,8 +2,9 @@
 
 These curated illustrations belong to the English [project README](../../README.md)
 and the [German introduction](../../toylisp.md).
-They were captured on 30 November 2026 from the actual Qt5 Widgets application,
-using the Fusion style and the offscreen Qt platform. They are direct window
+The original four Sanskrit illustrations were captured on 30 November 2026 from
+the actual Qt5 Widgets application, using the Fusion style and the offscreen Qt
+platform. They are direct window
 captures, without image retouching. The resizable Tools and Output panes are
 collapsed to give the text room.
 
@@ -85,3 +86,22 @@ The helper sources, executable, source-editor capture and generated riverside.zi
 remain under build/readme-multidocument/. Only the two selected documentation PNGs
 are tracked. The README's main.cpp and CMakeLists.txt were separately extracted,
 compiled against a fresh standalone installation and exercised with the example.
+
+## Gemini glossary example
+
+`gemini-verb-glossary.png` is a byte-for-byte copy of the contributed desktop
+screenshot `toylisp-glossar.png`, supplied on 12 December 2026. It shows a ToyLisp
+session with verb-glossary input above the saved Gemini reply. Unlike the newly
+captured illustrations above, this supplied screenshot retains its original
+desktop framing, other windows and diagnostic pane. It has not been cropped,
+retouched or regenerated.
+
+The associated [gemini-glossaries.txt](../examples/gemini-glossaries.txt) is an
+unchanged copy of the supplied `otter-4.txt`. It contains the original word and
+verb lists together with their saved generated replies. Both introductions quote
+short, exact examples from this file; the full supplied output remains available
+through the text link. Neither the screenshot nor the text is a corrected
+linguistic reference or an expected provider-test result.
+
+The original files were only read. No Gemini request, SDK initialization or
+credential access was needed to copy or document them.

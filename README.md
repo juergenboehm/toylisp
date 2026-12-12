@@ -59,8 +59,8 @@ saved with the document. Devanagari and IAST input are supported by the verse ma
 
 Word lookup and verse analysis use online services; opening a saved result does
 not repeat the request. The single-word lookup expects one Devanagari word and
-does not split sandhi or compounds. Verse analysis provides reading aids;
-connected translation is still planned.
+does not split sandhi or compounds. This dictionary-backed verse analysis supplies
+reading aids; the Gemini macros below add translation drafts and further analysis.
 
 ### A complete analysis, in two views
 
@@ -136,6 +136,87 @@ The editor also offers arithmetic blocks with shared variables, find/replace,
 bracket matching, text zoom and optional line wrapping. Despite the project's
 name, Lisp integration into the editor is still planned. A separate **Lisp500**
 command-line interpreter is already available on 64-bit Linux.
+
+## Translate, analyse and build glossaries with Gemini
+
+Four bundled Python macros turn selected text into German translation drafts,
+grammatical explanations or expanded learning materials:
+
+| Macro in the toolbar | Requested result |
+| --- | --- |
+| **gemini-translate-text** | A literal and an idiomatic German translation. |
+| **gemini-analyze-text** | Sandhi segmentation where possible, Devanagari and IAST forms, grammar, both translations and explanations of grammatical details. |
+| **gemini-make-glossar** | Devanagari and restored IAST diacritics for glossary lines beginning with `:`, retaining the supplied German glosses. |
+| **gemini-make-verb-glossar** | Verb entries with Devanagari and IAST, verb class, third-person singular present and past participle, retaining the supplied meanings. |
+
+Select the text, choose the macro and click **Run Macro**, or use it in a
+`==macro` block. Each of these macros returns the original input followed by
+Gemini's answer, so the source remains beside the generated material. The prompts
+currently request German output independently of **Sanskrit → Result Language**.
+
+### Translation and analysis
+
+For a sentence such as **यथा वृक्षस्तथा फलम्**, **gemini-translate-text** requests
+two German versions: a close rendering and a fluent translation.
+**gemini-analyze-text** also requests a breakdown of the words, their forms and
+grammatical relationships. Its prompt asks for uncertain analyses to be marked.
+The source and answer can then stay together with reading notes in an ordinary
+text file or a workbook subeditor.
+
+### From plain spellings to a study glossary
+
+The [supplied glossary lesson](docs/examples/gemini-glossaries.txt) shows both
+the input and saved generated output. For **gemini-make-glossar**, two lines are:
+
+```text
+: aranyam Wildnis, Dunkelheit
+: ullukah Eule
+```
+
+The saved answer adds the Sanskrit spellings and diacritics:
+
+```text
+अरण्यं : araṇyaṁ Wildnis, Dunkelheit
+उल्लूकः : ullūkaḥ Eule
+```
+
+### Verb glossaries
+
+For **gemini-make-verb-glossar**, the same lesson expands
+`: /gam (I gacchati) vi gehen` into:
+
+```text
+गम् ( गच्छति - गत ) /gam (I gacchati - gata-) vi gehen
+```
+
+The slash marks where the root begins; the entry combines the present form and
+past participle in both scripts with the verb class and German meaning.
+
+![ToyLisp showing a verb glossary before and after the Gemini macro, with Devanagari, IAST and additional verb forms](docs/images/gemini-verb-glossary.png)
+
+*A saved verb-glossary session from the supplied example. The full text also
+contains the general glossary; the image and text retain the generated answers.*
+
+### Gemini setup
+
+The configured Python interpreter needs the packages imported by the shared
+runtime, currently **google-genai** and **ollama**:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install google-genai ollama
+```
+
+Set its full executable path under **Macros → Python Interpreter…** and make
+`GEMINI_API_KEY` or `GOOGLE_API_KEY` available in ToyLisp's launch environment.
+The shared client is reused between calls. Prompts and model selection live in
+the macro source files; **Actions → Restart Macro Interpreter** reloads changes
+to the shared runtime. More details are in the
+[Gemini macro reference](docs/development.md#gemini-translation-analysis-and-glossaries).
+
+These calls send the selected text to Google's service. Generated translations,
+analyses and forms are drafts to check against grammar and dictionaries; the
+saved examples illustrate the workflow rather than certify every form.
 
 ## Download, build and run
 

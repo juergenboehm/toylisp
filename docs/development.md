@@ -7,9 +7,10 @@ unless stated otherwise. Workstation paths describe the existing development
 machine; they are not requirements for other installations.
 
 - [Implementation status and capabilities](#implementation-status)
-- [Reusable MultiDocument library: extraction plan](#reusable-multidocument-library-extraction-plan)
+- [Reusable MultiDocument library](#reusable-multidocument-library)
 - [Evaluation blocks](#evaluation-blocks)
 - [Python text macros](#python-text-macros)
+- [Gemini translation, analysis and glossaries](#gemini-translation-analysis-and-glossaries)
 - [Sanskrit lookup](#sanskrit-lookup)
 - [Sanskrit verse analysis](#sanskrit-verse-analysis)
 - [Reusable Sanskrit C++ library](#sanskrit-c-library)
@@ -523,6 +524,10 @@ interpreter. Macros that do not import it, including **devanagari_iast**, do not
 require Gemini. For the example, install `google-genai` in the configured Python
 environment and make credentials such as `GEMINI_API_KEY` or `GOOGLE_API_KEY`
 available in ToyLisp's inherited environment. Keep credentials out of source.
+The current checked-in runtime also imports `ollama.Client` and creates `client_o`
+for the local Ollama endpoint. Using this runtime unchanged therefore requires
+both `google-genai` and `ollama`, including when the selected macro uses only
+the Gemini `client`.
 See the [Google Gen AI SDK documentation](https://googleapis.github.io/python-genai/)
 for authentication options. Initialization errors are reported as macro errors.
 
@@ -574,6 +579,55 @@ or other-script letters, and lines containing ASCII digits are left unchanged.
 Devanagari digits and danda punctuation are allowed. Existing line endings and
 trailing newlines are retained. Repeating the macro inserts another IAST line
 after each qualifying Devanagari line.
+
+### Gemini translation, analysis and glossaries
+
+Four selectable files under `src/macro/python/` import the shared `client` from
+`macro_runtime` and call `client.models.generate_content`:
+
+- `gemini-translate-text.py` requests literal and idiomatic German translations.
+- `gemini-analyze-text.py` requests sandhi segmentation where possible, Devanagari
+  and IAST forms, grammatical analysis, both translations and explanations. Its
+  prompt asks for uncertainty to be marked and word forms not to be invented;
+  these are model instructions, not a validation step.
+- `gemini-make-glossar.py` interprets lines beginning with `:` as plain Latin
+  spellings followed by German glosses. The prompt requests matching Sanskrit
+  words, restored IAST diacritics and preserved German meanings. It asks for
+  final `m` to be represented with anusvāra and for IAST to reflect that spelling.
+- `gemini-make-verb-glossar.py` reads `:` lines with a slash marking the root,
+  a Roman-number verb class, third-person singular present, an optional past
+  participle and German meanings. It requests a single expanded entry per input
+  line, with Devanagari and IAST forms, class, present and past participle.
+
+Each macro returns `text + "\n" + response.text`. Selection replacement therefore
+retains the original input and appends the answer within one text undo operation.
+Block evaluation passes the same input to the macro and stores its entire returned
+string as output. The source and response remain ordinary text; their formatting
+and linguistic correctness are not validated. These prompts are German and do not
+read `macro_context`, so PWG/MW result-language changes do not switch their language.
+
+The current sources configure `model="gemini-3.5-flash"`.
+Prompts and model strings are editable in the individual macro files. Their edits
+are read on the next invocation; shared-runtime edits require restarting the macro
+interpreter. `gemini-all.py` is also selectable, but currently assigns several
+prompts in sequence and submits only the final glossary prompt. It does not run
+the four operations as a pipeline; the introductions document the four explicit
+macro names instead.
+
+The unmodified runtime requires `google-genai` and `ollama` in the interpreter
+selected under **Macros → Python Interpreter…**, plus Gemini credentials in the
+application's inherited environment. Gemini macro bodies call the Google client;
+they do not call `client_o`. Credentials belong outside source files. Requests send
+the input to the configured cloud service; returned analyses, translations and
+inflected forms need normal linguistic review.
+
+The [saved glossary example](examples/gemini-glossaries.txt) is an unchanged copy
+of the contributed `otter-4.txt`, containing original lists and generated replies
+for both glossary types. Its [desktop screenshot](images/gemini-verb-glossary.png)
+is also copied unchanged. They illustrate actual saved output and are not
+linguistic regression expectations. The [image provenance](images/README.md#gemini-glossary-example)
+records their source. Documentation checks use these saved files without SDK
+initialization, credentials, provider calls or any retry of the original requests.
 
 ## Sanskrit lookup
 
@@ -734,7 +788,8 @@ cmake --build build/sanskrit-core
 ctest --test-dir build/sanskrit-core --output-on-failure
 ```
 
-Connected translation of sentences and verses is planned.
+Connected translation of sentences and verses through this C++ API is planned.
+The separate Gemini text macros already provide translation drafts.
 
 ## Development evaluator
 

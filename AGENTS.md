@@ -6,6 +6,8 @@ ToyLisp is a C++17 / Qt5 Widgets desktop application built with CMake. Linux is
 its initial target; Windows compatibility is intended but unverified. Arithmetic
 and asynchronous Sanskrit word lookup, verse analysis, Python text macros and Macro
 block evaluation are implemented.
+Bundled Gemini macros provide German translation/analysis drafts and expansion of
+word and verb glossaries; their generated forms are not linguistically validated.
 Identity, Lisp and Macaulay2 remain planned capabilities.
 The standalone Lisp500 CLI has a Linux LP64 port; Lisp integration into the Qt
 editor remains planned.
@@ -19,7 +21,8 @@ editor remains planned.
   MultiDocumentTab bridges only ToyLisp adapters to application commands/jobs.
 - `src/macro/`: shared Python macro service, per-request jobs, bundled dispatcher
   and editable `macro_runtime.py`; `src/macro/python/` contains selectable macros,
-  including Sanskrit lookup and verse. `src/macro/sanskrit_macros/` contains their
+  including Sanskrit lookup/verse and Gemini translation, analysis and glossary
+  macros. `src/macro/sanskrit_macros/` contains the lookup/verse macros'
   independent, standard-library-only Python implementation.
 - `src/editor/`: widget-independent QtGui block operations in the shared
   `toylisp_editor_blocks` library, reused by the editor and M09 renderer; the
@@ -80,10 +83,12 @@ editor remains planned.
 - `docs/images/`: curated README screenshots and their provenance; generated test
   screenshots and example ZIPs still belong in build directories.
 - `docs/examples/`: reader-facing text examples, including the complete saved
-  Sanskrit analysis illustrated in both README.md and toylisp.md. The neutral
+  Sanskrit analysis and supplied Gemini word/verb glossaries illustrated in both
+  README.md and toylisp.md. The neutral
   multidocument-field-notes/ example supplies five editable text/CSS/SVG files for
   README_multidocument.md; generated ZIPs stay in build directories.
-- `toylisp.md`: short German guide for Sanskrit students, with Python macros and Linux setup.
+- `toylisp.md`: descriptive German guide for Sanskrit students, with Python/Gemini
+  macros and Linux setup; use no direct reader address.
 - `docs/multidocument/`: agreed German specification, staged implementation plan
   and test plan for the ZIP-based MultiDocument editor, plus its M01 format
   contract/schema, dependency setup and M03 session contract.
@@ -104,8 +109,11 @@ editor remains planned.
 Keep README.md concise and reader-facing. Update it, docs/development.md and this
 file with relevant changes in project progress, layout, commands or capabilities;
 put implementation details and workstation-specific instructions in the reference.
-Keep toylisp.md as the German introduction and check its build prerequisites when
-they change. Clearly distinguish implemented and planned work.
+Keep toylisp.md as the descriptive German introduction without second-person
+address, and check its build prerequisites when they change. Clearly distinguish
+implemented and planned work. Document Gemini prompts and supplied saved responses
+separately from dictionary-backed Sanskrit lookup; do not present model outputs
+as verified linguistic results or make provider calls for documentation examples.
 Preserve user changes already present in the working tree.
 
 ## Build, run and test
@@ -601,9 +609,11 @@ offline Python tests require only Python 3 and are registered when CMake finds i
 `src/macro/macro_runtime.py` is outside the selectable macro directory. Import it
 only when a macro explicitly requests it; successful imports and shared objects
 remain cached across calls. It contains a general initialization scaffold and
-the `from google import genai; client = genai.Client()` example. Gemini macros
-require google-genai and credentials in the inherited environment; keep keys out
-of source and never contact Gemini in offline tests. Unrelated macros must work
+the `from google import genai; client = genai.Client()` example. The current
+runtime also imports ollama and initializes client_o. With that runtime unchanged,
+Gemini macros require both google-genai and ollama, plus credentials in the
+inherited environment; keep keys out of source and never contact Gemini in offline
+tests. Unrelated macros must work
 without the SDK or credentials. The worker disables bytecode writes, retains a
 stable import path and reloads only each requested macro's source. Shared helpers
 and runtime edits take effect after Actions → Restart Macro Interpreter.
@@ -709,7 +719,8 @@ and JSON-line process transports and provider-specific adapters in `src/sanskrit
 `toylisp_sanskrit_evaluators` builds the word, verse and Test adapters. They
 format library results and bind the handles to editor jobs. Register them once
 at application setup. The Test evaluator uses strict word transliteration for
-a local round trip via `==test`. Connected text translation remains planned.
+a local round trip via `==test`. Connected text translation through this C++ API
+remains planned; the separate Gemini macros already provide translation drafts.
 
 Sanskrit uses `==sanskrit` and
 one global, saved German PWG / English MW setting. Running jobs capture that
